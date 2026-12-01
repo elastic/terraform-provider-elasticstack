@@ -615,6 +615,7 @@ var transformers = []TransformFunc{
 	fixSyntheticsMonitorParams,
 	fixAlertingRuleBody,
 	fixCasesTemplateTagsQueryParameter,
+	fixCasesAttachmentTypeFilterParameter,
 	fixSloFloatFormats,
 	fixSloResponseArtifacts,
 	transformRemoveExamples,
@@ -1745,6 +1746,20 @@ func transformRemoveAnyOfWhenOneOfPresent(schema *Schema) {
 // same Go type name to the Cases template tags query parameter and schema.
 func fixCasesTemplateTagsQueryParameter(schema *Schema) {
 	schema.Components.Set("parameters.Cases_template_tags.x-go-name", "CasesTemplateTagsQueryParameter")
+}
+
+// fixCasesAttachmentTypeFilterParameter replaces the inline string/array oneOf
+// of the Cases attachment type query parameter with component schema refs.
+// oapi-codegen cannot name inline primitive union members and emits undefined
+// N0/N1 types for them.
+func fixCasesAttachmentTypeFilterParameter(schema *Schema) {
+	if _, ok := schema.Components.Get("parameters.Cases_attachment_type_filter"); !ok {
+		return
+	}
+	schema.Components.Set("parameters.Cases_attachment_type_filter.schema.oneOf", Slice{
+		Map{"$ref": "#/components/schemas/Cases_string"},
+		Map{"$ref": "#/components/schemas/Cases_string_array"},
+	})
 }
 
 func transformRemoveExamples(schema *Schema) {
