@@ -21,6 +21,7 @@ import (
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
+	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/models"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -32,27 +33,32 @@ func apmAvailabilityIndicatorUnion(t *testing.T) kbapi.KibanaHTTPAPIsSLOIndicato
 	t.Helper()
 	ind := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability{
 		Type: "sli.apm.transactionErrorRate",
-		Params: struct {
-			Environment     string  `json:"environment"`
-			Filter          *string `json:"filter,omitempty"`
-			Index           string  `json:"index"`
-			Service         string  `json:"service"`
-			TransactionName string  `json:"transactionName"`
-			TransactionType string  `json:"transactionType"`
-		}{
-			Service:         "svc",
-			Environment:     "env",
-			TransactionType: "req",
-			TransactionName: "tx",
-			Index:           "apm-*",
-		},
 	}
+	ind.Params.Service = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Service](t, "svc")
+	ind.Params.Environment = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Environment](t, "env")
+	ind.Params.TransactionType = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionType](t, "req")
+	ind.Params.TransactionName = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionName](t, "tx")
+	ind.Params.Index = "apm-*"
 	var out kbapi.KibanaHTTPAPIsSLOIndicator
 	require.NoError(t, out.FromKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability(ind))
 	return out
 }
 
-func baseAPIModel(ind kbapi.KibanaHTTPAPIsSLOIndicator) *models.Slo {
+// mustUnion builds a generated kbapi union wrapper from a Go value.
+func mustUnion[T any, PT interface {
+	*T
+	UnmarshalJSON(data []byte) error
+}](t *testing.T, v any) T {
+	t.Helper()
+	out, err := unionFromValue[T, PT](v)
+	require.NoError(t, err)
+	return out
+}
+
+func baseAPIModel(t *testing.T, ind kbapi.KibanaHTTPAPIsSLOIndicator) *models.Slo {
+	t.Helper()
+	tw, err := kibanaoapi.NewSloTimeWindow("rolling", "7d")
+	require.NoError(t, err)
 	return &models.Slo{
 		SloID:           "slo-1",
 		SpaceID:         "default",
@@ -60,7 +66,7 @@ func baseAPIModel(ind kbapi.KibanaHTTPAPIsSLOIndicator) *models.Slo {
 		Description:     "d",
 		BudgetingMethod: kbapi.Occurrences,
 		Indicator:       ind,
-		TimeWindow:      kbapi.KibanaHTTPAPIsSLOTimeWindow{Duration: "7d", Type: "rolling"},
+		TimeWindow:      tw,
 		Objective:       kbapi.KibanaHTTPAPIsSLOObjective{Target: 0.99},
 	}
 }
@@ -128,8 +134,8 @@ func TestTfArtifactsToAPIModel(t *testing.T) {
 func TestPopulateFromAPI_settingsAndEnabled(t *testing.T) {
 	sync := "1m"
 	sf := "@timestamp"
-	api := baseAPIModel(apmAvailabilityIndicatorUnion(t))
-	api.Settings = &kbapi.KibanaHTTPAPIsSLOSettings{SyncDelay: &sync, SyncField: &sf}
+	api := baseAPIModel(t, apmAvailabilityIndicatorUnion(t))
+	api.Settings = &models.SloSettings{SyncDelay: &sync, SyncField: &sf}
 	api.Enabled = true
 
 	m := tfModel{
@@ -145,7 +151,7 @@ func TestPopulateFromAPI_settingsAndEnabled(t *testing.T) {
 
 func TestPopulateFromAPI_artifacts(t *testing.T) {
 	t.Run("maps API references when state had not configured artifacts", func(t *testing.T) {
-		api := baseAPIModel(apmAvailabilityIndicatorUnion(t))
+		api := baseAPIModel(t, apmAvailabilityIndicatorUnion(t))
 		api.Artifacts = &kbapi.KibanaHTTPAPIsSLOArtifacts{Dashboards: &[]struct {
 			//nolint:revive // kibana: generated field
 			Id string `json:"id"`
@@ -165,7 +171,7 @@ func TestPopulateFromAPI_artifacts(t *testing.T) {
 	})
 
 	t.Run("null when API has no references and no prior block", func(t *testing.T) {
-		api := baseAPIModel(apmAvailabilityIndicatorUnion(t))
+		api := baseAPIModel(t, apmAvailabilityIndicatorUnion(t))
 		api.Artifacts = nil
 		m := tfModel{Artifacts: types.ObjectNull(tfArtifactsAttrTypes)}
 		require.False(t, m.populateFromAPI(api).HasError())
@@ -173,7 +179,7 @@ func TestPopulateFromAPI_artifacts(t *testing.T) {
 	})
 
 	t.Run("empty list when state had the block and API has no references", func(t *testing.T) {
-		api := baseAPIModel(apmAvailabilityIndicatorUnion(t))
+		api := baseAPIModel(t, apmAvailabilityIndicatorUnion(t))
 		api.Artifacts = &kbapi.KibanaHTTPAPIsSLOArtifacts{Dashboards: &[]struct {
 			//nolint:revive // kibana: generated field
 			Id string `json:"id"`
@@ -285,4 +291,14 @@ func mustArtifactObject(t *testing.T, dashboardID string) types.Object {
 	art, d := types.ObjectValue(tfArtifactsAttrTypes, map[string]attr.Value{"dashboards": lv})
 	require.False(t, d.HasError())
 	return art
+}
+
+// ptrUnion is mustUnion returning a pointer, for optional union fields.
+func ptrUnion[T any, PT interface {
+	*T
+	UnmarshalJSON(data []byte) error
+}](t *testing.T, v any) *T {
+	t.Helper()
+	out := mustUnion[T, PT](t, v)
+	return &out
 }

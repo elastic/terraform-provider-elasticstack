@@ -31,7 +31,7 @@ import (
 // unionFromValue builds a generated union wrapper of type T from a Go value.
 func unionFromValue[T any, PT interface {
 	*T
-	UnmarshalJSON([]byte) error
+	UnmarshalJSON(data []byte) error
 }](v any) (T, error) {
 	var out T
 	raw, err := json.Marshal(v)
@@ -66,7 +66,7 @@ func unionString(union interface{ MarshalJSON() ([]byte, error) }) string {
 // returns the zero value.
 func unionOrDiag[T any, PT interface {
 	*T
-	UnmarshalJSON([]byte) error
+	UnmarshalJSON(data []byte) error
 }](diags *diag.Diagnostics, path string, v any) T {
 	out, err := unionFromValue[T, PT](v)
 	if err != nil {

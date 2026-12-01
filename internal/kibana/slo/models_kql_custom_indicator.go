@@ -170,7 +170,7 @@ func (m *tfModel) populateFromKqlCustomIndicator(apiIndicator kbapi.KibanaHTTPAP
 // kqlTFFormToUnion converts a Terraform KQL object form to a generated union type.
 func kqlTFFormToUnion[T any, PT interface {
 	*T
-	UnmarshalJSON([]byte) error
+	UnmarshalJSON(data []byte) error
 }](obj types.Object, errPrefix string) (T, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	var zero T

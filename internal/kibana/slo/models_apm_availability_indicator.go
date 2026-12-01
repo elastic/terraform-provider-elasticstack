@@ -47,8 +47,10 @@ func (m tfModel) apmAvailabilityIndicatorToAPI() (bool, kbapi.KibanaHTTPAPIsSLOI
 	p.Index = ind.Index.ValueString()
 	p.Service = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Service](&diags, "apm_availability_indicator.service", ind.Service.ValueString())
 	p.Environment = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Environment](&diags, "apm_availability_indicator.environment", ind.Environment.ValueString())
-	p.TransactionType = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionType](&diags, "apm_availability_indicator.transaction_type", ind.TransactionType.ValueString())
-	p.TransactionName = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionName](&diags, "apm_availability_indicator.transaction_name", ind.TransactionName.ValueString())
+	p.TransactionType = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionType](
+		&diags, "apm_availability_indicator.transaction_type", ind.TransactionType.ValueString())
+	p.TransactionName = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionName](
+		&diags, "apm_availability_indicator.transaction_name", ind.TransactionName.ValueString())
 	if typeutils.IsKnown(ind.Filter) {
 		f := unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Filter](&diags, "apm_availability_indicator.filter", ind.Filter.ValueString())
 		p.Filter = &f

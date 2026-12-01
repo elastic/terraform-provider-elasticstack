@@ -173,7 +173,7 @@ func TransformGroupBy(groupBy []string, supportsGroupByList bool) *kbapi.KibanaH
 // TransformGroupByFromResponse converts the kbapi GroupBy union back to a string slice.
 func TransformGroupByFromResponse(groupBy kbapi.KibanaHTTPAPIsSLOGroupBy) []string {
 	raw, err := groupBy.MarshalJSON()
-	if err != nil {
+	if err != nil || len(raw) == 0 || string(raw) == "null" {
 		return nil
 	}
 

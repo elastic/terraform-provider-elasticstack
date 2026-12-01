@@ -87,18 +87,18 @@ func TestMetricCustomIndicator_ToAPI(t *testing.T) {
 		require.NotNil(t, params.DataViewId)
 		assert.Equal(t, "dv-1", *params.DataViewId)
 		require.NotNil(t, params.Filter)
-		assert.Equal(t, "labels.env:prod", *params.Filter)
+		assert.Equal(t, "labels.env:prod", unionString(*params.Filter))
 
 		require.Len(t, params.Good.Metrics, 1)
-		goodMetric, err := params.Good.Metrics[0].AsKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsGoodMetrics0()
-		require.NoError(t, err)
+		var goodMetric metricItemJSON
+		require.NoError(t, unionToValue(params.Good.Metrics[0], &goodMetric))
 		assert.Equal(t, "a", goodMetric.Name)
 		assert.Nil(t, goodMetric.Filter)
 		assert.Equal(t, "a / b", params.Good.Equation)
 
 		require.Len(t, params.Total.Metrics, 1)
-		totalMetric, err := params.Total.Metrics[0].AsKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsTotalMetrics0()
-		require.NoError(t, err)
+		var totalMetric metricItemJSON
+		require.NoError(t, unionToValue(params.Total.Metrics[0], &totalMetric))
 		assert.Equal(t, "c", totalMetric.Name)
 		require.NotNil(t, totalMetric.Filter)
 		assert.Equal(t, testTimesliceSumFilter, *totalMetric.Filter)
@@ -142,18 +142,18 @@ func TestMetricCustomIndicator_ToAPI(t *testing.T) {
 		params := apiInd.Params
 
 		require.Len(t, params.Good.Metrics, 1)
-		goodMetric, err := params.Good.Metrics[0].AsKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsGoodMetrics1()
-		require.NoError(t, err)
+		var goodMetric metricItemJSON
+		require.NoError(t, unionToValue(params.Good.Metrics[0], &goodMetric))
 		assert.Equal(t, "A", goodMetric.Name)
-		assert.Equal(t, kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsGoodMetrics1AggregationDocCount, goodMetric.Aggregation)
+		assert.Equal(t, "doc_count", goodMetric.Aggregation)
 		require.NotNil(t, goodMetric.Filter)
 		assert.Equal(t, goodFilter, *goodMetric.Filter)
 
 		require.Len(t, params.Total.Metrics, 1)
-		totalMetric, err := params.Total.Metrics[0].AsKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsTotalMetrics1()
-		require.NoError(t, err)
+		var totalMetric metricItemJSON
+		require.NoError(t, unionToValue(params.Total.Metrics[0], &totalMetric))
 		assert.Equal(t, "B", totalMetric.Name)
-		assert.Equal(t, kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsTotalMetrics1AggregationDocCount, totalMetric.Aggregation)
+		assert.Equal(t, "doc_count", totalMetric.Aggregation)
 		assert.Nil(t, totalMetric.Filter)
 	})
 }
@@ -161,49 +161,19 @@ func TestMetricCustomIndicator_ToAPI(t *testing.T) {
 func TestMetricCustomIndicator_PopulateFromAPI(t *testing.T) {
 	buildGoodItem := func(t *testing.T, name, agg, field string, filter *string) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item {
 		t.Helper()
-		var item kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item
-		m0 := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsGoodMetrics0{
-			Name:        name,
-			Aggregation: kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsGoodMetrics0Aggregation(agg),
-			Field:       field,
-			Filter:      filter,
-		}
-		require.NoError(t, item.FromKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsGoodMetrics0(m0))
-		return item
+		return mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item](t, metricItemJSON{Name: name, Aggregation: agg, Field: &field, Filter: filter})
 	}
 	buildTotalItemFn := func(t *testing.T, name, agg, field string, filter *string) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item {
 		t.Helper()
-		var item kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item
-		m0 := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsTotalMetrics0{
-			Name:        name,
-			Aggregation: kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsTotalMetrics0Aggregation(agg),
-			Field:       field,
-			Filter:      filter,
-		}
-		require.NoError(t, item.FromKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsTotalMetrics0(m0))
-		return item
+		return mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item](t, metricItemJSON{Name: name, Aggregation: agg, Field: &field, Filter: filter})
 	}
 	buildGoodItemDocCount := func(t *testing.T, name string, filter *string) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item {
 		t.Helper()
-		var item kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item
-		m1 := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsGoodMetrics1{
-			Name:        name,
-			Aggregation: kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsGoodMetrics1AggregationDocCount,
-			Filter:      filter,
-		}
-		require.NoError(t, item.FromKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsGoodMetrics1(m1))
-		return item
+		return mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item](t, metricItemJSON{Name: name, Aggregation: "doc_count", Filter: filter})
 	}
 	buildTotalItemDocCount := func(t *testing.T, name string, filter *string) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item {
 		t.Helper()
-		var item kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item
-		m1 := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsTotalMetrics1{
-			Name:        name,
-			Aggregation: kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsTotalMetrics1AggregationDocCount,
-			Filter:      filter,
-		}
-		require.NoError(t, item.FromKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricParamsTotalMetrics1(m1))
-		return item
+		return mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item](t, metricItemJSON{Name: name, Aggregation: "doc_count", Filter: filter})
 	}
 
 	t.Run("maps equations, metrics and optional pointers", func(t *testing.T) {
@@ -211,45 +181,15 @@ func TestMetricCustomIndicator_PopulateFromAPI(t *testing.T) {
 		overallFilter := "labels.env:prod"
 		totalFilter := testTimesliceSumFilter
 
-		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric{
-			Params: struct {
-				DataViewId *string `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-				Filter     *string `json:"filter,omitempty"`
-				Good       struct {
-					Equation string                                                                            `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item `json:"metrics"`
-				} `json:"good"`
-				Index          string `json:"index"`
-				TimestampField string `json:"timestampField"`
-				Total          struct {
-					Equation string                                                                             `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item `json:"metrics"`
-				} `json:"total"`
-			}{
-				Index:          "metrics-*",
-				DataViewId:     &dvID,
-				Filter:         &overallFilter,
-				TimestampField: "@timestamp",
-				Good: struct {
-					Equation string                                                                            `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item `json:"metrics"`
-				}{
-					Equation: "a / b",
-					Metrics: []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item{
-						buildGoodItem(t, "a", "sum", "good", nil),
-					},
-				},
-				Total: struct {
-					Equation string                                                                             `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item `json:"metrics"`
-				}{
-					Equation: "c",
-					Metrics: []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item{
-						buildTotalItemFn(t, "c", "sum", "total", &totalFilter),
-					},
-				},
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric
+		api.Params.DataViewId = &dvID
+		api.Params.Filter = ptrUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Filter](t, overallFilter)
+		api.Params.Index = "metrics-*"
+		api.Params.TimestampField = "@timestamp"
+		api.Params.Good.Equation = "a / b"
+		api.Params.Good.Metrics = []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item{buildGoodItem(t, "a", "sum", "good", nil)}
+		api.Params.Total.Equation = "c"
+		api.Params.Total.Metrics = []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item{buildTotalItemFn(t, "c", "sum", "total", &totalFilter)}
 
 		var m tfModel
 		diags := m.populateFromMetricCustomIndicator(api)
@@ -274,41 +214,13 @@ func TestMetricCustomIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("sets optional fields to null when not present", func(t *testing.T) {
-		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric{
-			Params: struct {
-				DataViewId *string `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-				Filter     *string `json:"filter,omitempty"`
-				Good       struct {
-					Equation string                                                                            `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item `json:"metrics"`
-				} `json:"good"`
-				Index          string `json:"index"`
-				TimestampField string `json:"timestampField"`
-				Total          struct {
-					Equation string                                                                             `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item `json:"metrics"`
-				} `json:"total"`
-			}{
-				Index:          "metrics-*",
-				DataViewId:     nil,
-				Filter:         nil,
-				TimestampField: "@timestamp",
-				Good: struct {
-					Equation string                                                                            `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item `json:"metrics"`
-				}{
-					Equation: "a",
-					Metrics:  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item{},
-				},
-				Total: struct {
-					Equation string                                                                             `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item `json:"metrics"`
-				}{
-					Equation: "b",
-					Metrics:  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item{},
-				},
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric
+		api.Params.Index = "metrics-*"
+		api.Params.TimestampField = "@timestamp"
+		api.Params.Good.Equation = "a"
+		api.Params.Good.Metrics = []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item{}
+		api.Params.Total.Equation = "b"
+		api.Params.Total.Metrics = []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item{}
 
 		var m tfModel
 		diags := m.populateFromMetricCustomIndicator(api)
@@ -323,43 +235,13 @@ func TestMetricCustomIndicator_PopulateFromAPI(t *testing.T) {
 	t.Run("maps doc_count metrics without field", func(t *testing.T) {
 		goodFilter := testTimesliceSumFilter
 
-		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric{
-			Params: struct {
-				DataViewId *string `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-				Filter     *string `json:"filter,omitempty"`
-				Good       struct {
-					Equation string                                                                            `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item `json:"metrics"`
-				} `json:"good"`
-				Index          string `json:"index"`
-				TimestampField string `json:"timestampField"`
-				Total          struct {
-					Equation string                                                                             `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item `json:"metrics"`
-				} `json:"total"`
-			}{
-				Index:          "metrics-*",
-				TimestampField: "@timestamp",
-				Good: struct {
-					Equation string                                                                            `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item `json:"metrics"`
-				}{
-					Equation: "A",
-					Metrics: []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item{
-						buildGoodItemDocCount(t, "A", &goodFilter),
-					},
-				},
-				Total: struct {
-					Equation string                                                                             `json:"equation"`
-					Metrics  []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item `json:"metrics"`
-				}{
-					Equation: "B",
-					Metrics: []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item{
-						buildTotalItemDocCount(t, "B", nil),
-					},
-				},
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric
+		api.Params.Index = "metrics-*"
+		api.Params.TimestampField = "@timestamp"
+		api.Params.Good.Equation = "A"
+		api.Params.Good.Metrics = []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item{buildGoodItemDocCount(t, "A", &goodFilter)}
+		api.Params.Total.Equation = "B"
+		api.Params.Total.Metrics = []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item{buildTotalItemDocCount(t, "B", nil)}
 
 		var m tfModel
 		diags := m.populateFromMetricCustomIndicator(api)

@@ -62,15 +62,9 @@ func TestKqlCustomIndicator_ToAPI(t *testing.T) {
 		require.NotNil(t, params.DataViewId)
 		assert.Equal(t, "dv-123", *params.DataViewId)
 		require.NotNil(t, params.Filter)
-		filterStr, ferr := params.Filter.AsKibanaHTTPAPIsSLOKqlWithFilters0()
-		require.NoError(t, ferr)
-		assert.Equal(t, "service.name:foo", filterStr)
-		goodStr, gerr := params.Good.AsKibanaHTTPAPIsSLOKqlWithFiltersGood0()
-		require.NoError(t, gerr)
-		assert.Equal(t, "status:200", goodStr)
-		totalStr, terr := params.Total.AsKibanaHTTPAPIsSLOKqlWithFiltersTotal0()
-		require.NoError(t, terr)
-		assert.Equal(t, "*", totalStr)
+		assert.Equal(t, "service.name:foo", unionString(*params.Filter))
+		assert.Equal(t, "status:200", unionString(params.Good))
+		assert.Equal(t, "*", unionString(params.Total))
 		assert.Equal(t, "@timestamp", params.TimestampField)
 	})
 
@@ -99,12 +93,8 @@ func TestKqlCustomIndicator_ToAPI(t *testing.T) {
 		assert.Nil(t, params.DataViewId)
 		assert.Nil(t, params.Filter)
 		// Good and Total are required fields, so they default to empty strings
-		goodStr, gerr := params.Good.AsKibanaHTTPAPIsSLOKqlWithFiltersGood0()
-		require.NoError(t, gerr)
-		assert.Empty(t, goodStr)
-		totalStr, terr := params.Total.AsKibanaHTTPAPIsSLOKqlWithFiltersTotal0()
-		require.NoError(t, terr)
-		assert.Empty(t, totalStr)
+		assert.Empty(t, unionString(params.Good))
+		assert.Empty(t, unionString(params.Total))
 		assert.Equal(t, "@timestamp", params.TimestampField)
 	})
 
@@ -126,12 +116,8 @@ func TestKqlCustomIndicator_ToAPI(t *testing.T) {
 		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesCustomKql()
 		require.NoError(t, err)
 
-		goodStr, gerr := apiInd.Params.Good.AsKibanaHTTPAPIsSLOKqlWithFiltersGood0()
-		require.NoError(t, gerr)
-		assert.Empty(t, goodStr)
-		totalStr, terr := apiInd.Params.Total.AsKibanaHTTPAPIsSLOKqlWithFiltersTotal0()
-		require.NoError(t, terr)
-		assert.Empty(t, totalStr)
+		assert.Empty(t, unionString(apiInd.Params.Good))
+		assert.Empty(t, unionString(apiInd.Params.Total))
 	})
 
 	t.Run("serializes good_kql object form with filters", func(t *testing.T) {
@@ -162,42 +148,27 @@ func TestKqlCustomIndicator_ToAPI(t *testing.T) {
 
 		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesCustomKql()
 		require.NoError(t, err)
-		g1, err := apiInd.Params.Good.AsKibanaHTTPAPIsSLOKqlWithFiltersGood1()
-		require.NoError(t, err)
-		require.NotNil(t, g1.Filters)
-		require.Len(t, *g1.Filters, 1)
-		require.NotNil(t, g1.KqlQuery)
-		assert.Equal(t, "event.outcome: success", *g1.KqlQuery)
+		var g1 kbapi.KibanaHTTPAPIsSLOKqlWithFilters
+		require.NoError(t, unionToValue(apiInd.Params.Good, &g1))
+		require.Len(t, g1.Filters, 1)
+		assert.Equal(t, "event.outcome: success", g1.KqlQuery)
 	})
 }
 
 func TestKqlCustomIndicator_PopulateFromAPI(t *testing.T) {
 	t.Run("maps all optional fields", func(t *testing.T) {
 		dvID := "dv-123"
-		var filter kbapi.KibanaHTTPAPIsSLOKqlWithFilters
-		require.NoError(t, filter.FromKibanaHTTPAPIsSLOKqlWithFilters0("service.name:foo"))
-		var good kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood
-		require.NoError(t, good.FromKibanaHTTPAPIsSLOKqlWithFiltersGood0("status:200"))
-		var total kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal
-		require.NoError(t, total.FromKibanaHTTPAPIsSLOKqlWithFiltersTotal0("*"))
+		filter := mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Filter](t, "service.name:foo")
+		good := mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Good](t, "status:200")
+		total := mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Total](t, "*")
 
-		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql{
-			Params: struct {
-				DataViewId     *string                                    `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-				Filter         *kbapi.KibanaHTTPAPIsSLOKqlWithFilters     `json:"filter,omitempty"`
-				Good           kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood  `json:"good"`
-				Index          string                                     `json:"index"`
-				TimestampField string                                     `json:"timestampField"`
-				Total          kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal `json:"total"`
-			}{
-				Index:          "logs-*",
-				DataViewId:     &dvID,
-				Filter:         &filter,
-				Good:           good,
-				Total:          total,
-				TimestampField: "@timestamp",
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql
+		api.Params.Index = "logs-*"
+		api.Params.DataViewId = &dvID
+		api.Params.Filter = &filter
+		api.Params.Good = good
+		api.Params.Total = total
+		api.Params.TimestampField = "@timestamp"
 
 		var m tfModel
 		diags := m.populateFromKqlCustomIndicator(api)
@@ -217,26 +188,14 @@ func TestKqlCustomIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("sets optional fields to null when not present", func(t *testing.T) {
-		var emptyGood kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood
-		var emptyTotal kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal
+		var emptyGood kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Good
+		var emptyTotal kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Total
 
-		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql{
-			Params: struct {
-				DataViewId     *string                                    `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-				Filter         *kbapi.KibanaHTTPAPIsSLOKqlWithFilters     `json:"filter,omitempty"`
-				Good           kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood  `json:"good"`
-				Index          string                                     `json:"index"`
-				TimestampField string                                     `json:"timestampField"`
-				Total          kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal `json:"total"`
-			}{
-				Index:          "logs-*",
-				DataViewId:     nil,
-				Filter:         nil,
-				Good:           emptyGood,
-				Total:          emptyTotal,
-				TimestampField: "@timestamp",
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql
+		api.Params.Index = "logs-*"
+		api.Params.Good = emptyGood
+		api.Params.Total = emptyTotal
+		api.Params.TimestampField = "@timestamp"
 
 		var m tfModel
 		diags := m.populateFromKqlCustomIndicator(api)
@@ -255,32 +214,17 @@ func TestKqlCustomIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("maps good as object form when API returns filters", func(t *testing.T) {
-		var good kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood
-		filters := []kbapi.KibanaHTTPAPIsSLOFilter{{Query: func() *map[string]any {
-			m := map[string]any{"match_all": map[string]any{}}
-			return &m
-		}()}}
-		kq := "event.outcome: success"
-		require.NoError(t, good.FromKibanaHTTPAPIsSLOKqlWithFiltersGood1(kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood1{
-			KqlQuery: &kq,
-			Filters:  &filters,
-		}))
+		filters := []kbapi.KibanaHTTPAPIsSLOFilter{{Query: map[string]any{"match_all": map[string]any{}}}}
+		good := mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Good](t, kbapi.KibanaHTTPAPIsSLOKqlWithFilters{
+			KqlQuery: "event.outcome: success",
+			Filters:  filters,
+		})
 
-		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql{
-			Params: struct {
-				DataViewId     *string                                    `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-				Filter         *kbapi.KibanaHTTPAPIsSLOKqlWithFilters     `json:"filter,omitempty"`
-				Good           kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood  `json:"good"`
-				Index          string                                     `json:"index"`
-				TimestampField string                                     `json:"timestampField"`
-				Total          kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal `json:"total"`
-			}{
-				Index:          "logs-*",
-				Good:           good,
-				Total:          mustKqlTotalFromString(t, "*"),
-				TimestampField: "@timestamp",
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql
+		api.Params.Index = "logs-*"
+		api.Params.Good = good
+		api.Params.Total = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Total](t, "*")
+		api.Params.TimestampField = "@timestamp"
 
 		var m tfModel
 		diags := m.populateFromKqlCustomIndicator(api)
@@ -293,40 +237,22 @@ func TestKqlCustomIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("maps filter and total as object form when API returns filters", func(t *testing.T) {
-		var f kbapi.KibanaHTTPAPIsSLOKqlWithFilters
-		fKq := "host.name: *"
-		rowFilters := []kbapi.KibanaHTTPAPIsSLOFilter{{
-			Query: func() *map[string]any { m := map[string]any{"match_all": map[string]any{}}; return &m }(),
-		}}
-		require.NoError(t, f.FromKibanaHTTPAPIsSLOKqlWithFilters1(kbapi.KibanaHTTPAPIsSLOKqlWithFilters1{KqlQuery: &fKq, Filters: &rowFilters}))
-		tot := kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal{}
-		tKq := "event.category: *"
-		t1 := kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal1{
-			KqlQuery: &tKq,
-			Filters: &[]kbapi.KibanaHTTPAPIsSLOFilter{{
-				Query: func() *map[string]any { m := map[string]any{"bool": map[string]any{}}; return &m }(),
-			}},
-		}
-		require.NoError(t, tot.FromKibanaHTTPAPIsSLOKqlWithFiltersTotal1(t1))
-		var g kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood
-		require.NoError(t, g.FromKibanaHTTPAPIsSLOKqlWithFiltersGood0("ok"))
+		f := mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Filter](t, kbapi.KibanaHTTPAPIsSLOKqlWithFilters{
+			KqlQuery: "host.name: *",
+			Filters:  []kbapi.KibanaHTTPAPIsSLOFilter{{Query: map[string]any{"match_all": map[string]any{}}}},
+		})
+		tot := mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Total](t, kbapi.KibanaHTTPAPIsSLOKqlWithFilters{
+			KqlQuery: "event.category: *",
+			Filters:  []kbapi.KibanaHTTPAPIsSLOFilter{{Query: map[string]any{"bool": map[string]any{}}}},
+		})
+		g := mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Good](t, "ok")
 
-		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql{
-			Params: struct {
-				DataViewId     *string                                    `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-				Filter         *kbapi.KibanaHTTPAPIsSLOKqlWithFilters     `json:"filter,omitempty"`
-				Good           kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood  `json:"good"`
-				Index          string                                     `json:"index"`
-				TimestampField string                                     `json:"timestampField"`
-				Total          kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal `json:"total"`
-			}{
-				Index:          "logs-*",
-				Filter:         &f,
-				Good:           g,
-				Total:          tot,
-				TimestampField: "@timestamp",
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql
+		api.Params.Index = "logs-*"
+		api.Params.Filter = &f
+		api.Params.Good = g
+		api.Params.Total = tot
+		api.Params.TimestampField = "@timestamp"
 
 		var m tfModel
 		require.False(t, m.populateFromKqlCustomIndicator(api).HasError())
@@ -428,9 +354,48 @@ func TestKqlTFFormToAPI1_filterQueryDiagnostics(t *testing.T) {
 	assert.Contains(t, diags2[0].Detail(), "null is not valid", "%s", diags2[0].Detail())
 }
 
-func mustKqlTotalFromString(t *testing.T, s string) kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal {
-	t.Helper()
-	var total kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal
-	require.NoError(t, total.FromKibanaHTTPAPIsSLOKqlWithFiltersTotal0(s))
-	return total
+func TestKqlObjectForm_requestAlwaysSendsBothFields(t *testing.T) {
+	// The API requires kqlQuery and filters on the object arm, so a form with only
+	// filters must send kqlQuery "" and one with only kql_query must send filters [].
+	onlyQuery, d := types.ObjectValue(tfKqlKqlObjectAttrTypes, map[string]attr.Value{
+		"kql_query": types.StringValue("a:b"),
+		"filters":   types.ListNull(tfKqlFilterRowObjectType),
+	})
+	require.False(t, d.HasError())
+	union, diags := kqlTFFormToUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Good](onlyQuery, "kql_test")
+	require.False(t, diags.HasError(), "%v", diags)
+	raw, err := union.MarshalJSON()
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"kqlQuery":"a:b","filters":[]}`, string(raw))
+
+	row, d := types.ObjectValue(tfKqlFilterRowObjectType.AttrTypes, map[string]attr.Value{
+		"query": jsontypes.NewNormalizedValue(`{"match_all":{}}`),
+	})
+	require.False(t, d.HasError())
+	list, d := types.ListValue(tfKqlFilterRowObjectType, []attr.Value{row})
+	require.False(t, d.HasError())
+	onlyFilters, d := types.ObjectValue(tfKqlKqlObjectAttrTypes, map[string]attr.Value{
+		"kql_query": types.StringNull(),
+		"filters":   list,
+	})
+	require.False(t, d.HasError())
+	union, diags = kqlTFFormToUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Good](onlyFilters, "kql_test")
+	require.False(t, diags.HasError(), "%v", diags)
+	raw, err = union.MarshalJSON()
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"kqlQuery":"","filters":[{"meta":{},"query":{"match_all":{}}}]}`, string(raw))
+}
+
+func TestKqlUnionToTF_emptyKqlQueryMapsToNull(t *testing.T) {
+	// The API echoes kqlQuery "" when only filters were configured; state must keep it null.
+	union := mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Good](t, map[string]any{
+		"kqlQuery": "",
+		"filters":  []any{map[string]any{"meta": map[string]any{}, "query": map[string]any{"match_all": map[string]any{}}}},
+	})
+
+	s, obj, diags := kqlUnionToTF(union)
+	require.False(t, diags.HasError(), "%v", diags)
+	assert.True(t, s.IsNull())
+	require.False(t, obj.IsNull())
+	assert.True(t, obj.Attributes()["kql_query"].(types.String).IsNull())
 }

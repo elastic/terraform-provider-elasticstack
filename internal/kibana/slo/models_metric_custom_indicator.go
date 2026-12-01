@@ -50,7 +50,7 @@ type tfMetricCustomMetric struct {
 // validateMetricAggregationField checks field presence constraints for a metric aggregation:
 // doc_count must have no field; all other aggregations require one.
 func validateMetricAggregationField(metric tfMetricCustomMetric) error {
-	if metric.Aggregation.ValueString() == "doc_count" {
+	if metric.Aggregation.ValueString() == metricAggregationDocCount {
 		if typeutils.IsKnown(metric.Field) {
 			return fmt.Errorf("field must not be set when aggregation is doc_count")
 		}
@@ -80,7 +80,7 @@ func metricItemFromTF(metric tfMetricCustomMetric) (metricItemJSON, error) {
 		Aggregation: metric.Aggregation.ValueString(),
 		Filter:      typeutils.ValueStringPointer(metric.Filter),
 	}
-	if metric.Aggregation.ValueString() != "doc_count" {
+	if metric.Aggregation.ValueString() != metricAggregationDocCount {
 		field := metric.Field.ValueString()
 		item.Field = &field
 	}
@@ -94,7 +94,7 @@ func metricItemToTF(item metricItemJSON) tfMetricCustomMetric {
 		Field:       types.StringNull(),
 		Filter:      types.StringPointerValue(item.Filter),
 	}
-	if item.Aggregation != "doc_count" && item.Field != nil {
+	if item.Aggregation != metricAggregationDocCount && item.Field != nil {
 		out.Field = types.StringValue(*item.Field)
 	}
 	return out
