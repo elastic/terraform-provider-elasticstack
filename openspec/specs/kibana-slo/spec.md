@@ -510,7 +510,7 @@ The `elasticstack_kibana_slo` implementation SHALL perform Find SLOs (search/lis
 
 ### Requirement: kbapi SLO models replace generated/slo in domain layer (REQ-032)
 
-`internal/models/slo.go` and all SLO Terraform model and indicator mapping code under `internal/kibana/slo` SHALL use kbapi SLO request and response types (including `SLOsSloWithSummaryResponse`, `SLOsSloWithSummaryResponse_Indicator`, `SLOsCreateSloRequest`, `SLOsUpdateSloRequest`, `SLOsGroupBy`, `SLOsSettings`, and related indicator structs) instead of types from `generated/slo`. Indicator mapping SHALL preserve the same logical JSON payloads as the pre-migration implementation for each indicator variant.
+`internal/models/slo.go` and all SLO Terraform model and indicator mapping code under `internal/kibana/slo` SHALL use kbapi SLO request and response types (including `KibanaHTTPAPIsSLOWithSummaryResponse`, the shared `KibanaHTTPAPIsSLOIndicator` union, `CreateSloOpJSONRequestBody`, `UpdateSloOpJSONRequestBody`, `KibanaHTTPAPIsSLOGroupBy`, and related indicator structs) instead of types from `generated/slo`. Where the generated client models a field as an anonymous struct or a string-or-object union, the implementation MAY convert through JSON. Indicator mapping SHALL preserve the same logical JSON payloads as the pre-migration implementation for each indicator variant.
 
 #### Scenario: Model compile-time binding to kbapi
 
