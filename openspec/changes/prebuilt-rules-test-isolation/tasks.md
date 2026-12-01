@@ -1,53 +1,53 @@
 ## 1. Fixture: isolate the `"default"` subtest in its own Kibana space
 
-- [ ] 1.1 Add an `elasticstack_kibana_space` resource named `test` to
+- [x] 1.1 Add an `elasticstack_kibana_space` resource named `test` to
       `internal/kibana/prebuilt_rules/testdata/TestAccResourcePrebuiltRules/default/create/main.tf`,
       with `space_id` set from the existing `space_id` variable and a `name` attribute.
-- [ ] 1.2 Change the `elasticstack_kibana_install_prebuilt_rules.test` resource in that fixture to use
+- [x] 1.2 Change the `elasticstack_kibana_install_prebuilt_rules.test` resource in that fixture to use
       `space_id = elasticstack_kibana_space.test.space_id` (attribute reference) instead of
       `var.space_id`, matching the convention used by `security_detection_rule`'s
       `..._QueryMinimalWithSpace` fixture.
-- [ ] 1.3 In `TestAccResourcePrebuiltRules`'s test table (`acc_test.go`), change the `"default"` entry's
+- [x] 1.3 In `TestAccResourcePrebuiltRules`'s test table (`acc_test.go`), change the `"default"` entry's
       `spaceID` to a randomly-generated value (mirroring `"in_space"`'s
       `"security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum)` pattern),
       keeping the table entry's `name` as `"default"` and adding a code comment that the entry no longer
       targets the Kibana `default` space.
-- [ ] 1.4 Set the `"default"` entry's `constraints` field to `prebuiltRulesInSpaceConstraints`, the
+- [x] 1.4 Set the `"default"` entry's `constraints` field to `prebuiltRulesInSpaceConstraints`, the
       same constraint already applied to `"in_space"`.
 
 ## 2. Deterministic rule selection in `deleteSingleDetectionRule`
 
-- [ ] 2.1 Change the `FindRulesWithResponse` call in `deleteSingleDetectionRule`
+- [x] 2.1 Change the `FindRulesWithResponse` call in `deleteSingleDetectionRule`
       (`internal/kibana/prebuilt_rules/acc_test.go`) to pass a large `PerPage` (e.g. `500`) instead of
       `&kbapi.FindRulesParams{}`.
-- [ ] 2.2 Iterate `resp.JSON200.Data`, unmarshal each entry the same way the existing code unmarshals
+- [x] 2.2 Iterate `resp.JSON200.Data`, unmarshal each entry the same way the existing code unmarshals
       the previously-hardcoded `Data[0]` (marshal the union-typed response to JSON, unmarshal into a
       `map[string]any`), and select the first entry whose `immutable` field is `true` or whose `rule_source.type` is `external`
       (`immutable` is deprecated in the generated client).
-- [ ] 2.3 Replace the direct `Data[0]` index with `require.NotEmpty` (or an equivalent assertion with a
+- [x] 2.3 Replace the direct `Data[0]` index with `require.NotEmpty` (or an equivalent assertion with a
       descriptive failure message) when no rule matching either eligibility condition (`immutable == true` or
       `rule_source.type == "external"`) is found, so the test fails clearly
       instead of panicking with an index-out-of-range.
-- [ ] 2.4 Delete the selected rule via the existing `DeleteRuleWithResponse` call, unchanged.
+- [x] 2.4 Delete the selected rule via the existing `DeleteRuleWithResponse` call, unchanged.
 
 ## 3. Strengthen `_status` delta assertions around the delete step
 
-- [ ] 3.1 Inside the step 2 `PreConfig` in `testAccResourcePrebuiltRules` (step 2 is `PlanOnly`, so
+- [x] 3.1 Inside the step 2 `PreConfig` in `testAccResourcePrebuiltRules` (step 2 is `PlanOnly`, so
       `Check` functions do not run), before calling `deleteSingleDetectionRule`, capture the current `_status` counters
       (`rules_installed`, `rules_not_installed`, `rules_not_updated`, `timelines_not_installed`,
       `timelines_not_updated`) for the subtest's space, via `kibanaoapi.GetPrebuiltRulesStatus` using the
       client from `clients.NewAcceptanceTestingKibanaScopedClient()`.
-- [ ] 3.2 Still in the `PreConfig`, after `deleteSingleDetectionRule` runs, read `_status` again and assert: `rules_not_installed`
+- [x] 3.2 Still in the `PreConfig`, after `deleteSingleDetectionRule` runs, read `_status` again and assert: `rules_not_installed`
       increased by exactly 1, `rules_installed` decreased by exactly 1, and `rules_not_updated`,
       `timelines_not_installed`, and `timelines_not_updated` are unchanged from their pre-delete
       values.
-- [ ] 3.3 Keep step 2's existing `PlanOnly: true, ExpectNonEmptyPlan: true` check as a secondary signal
+- [x] 3.3 Keep step 2's existing `PlanOnly: true, ExpectNonEmptyPlan: true` check as a secondary signal
       (the plan should still be non-empty once the counters are confirmed correct), and keep step 3's
       existing post-reinstall assertions that counters return to their original pre-delete values.
 
 ## 4. Verification
 
-- [ ] 4.1 Run `go vet ./internal/kibana/prebuilt_rules/...` and `make build`.
+- [x] 4.1 Run `go vet ./internal/kibana/prebuilt_rules/...` and `make build`.
 - [ ] 4.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate prebuilt-rules-test-isolation --type change`
       and resolve any reported issues.
 - [ ] 4.3 At implementation time (not in this proposal), run the updated `TestAccResourcePrebuiltRules`

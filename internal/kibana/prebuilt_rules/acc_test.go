@@ -19,8 +19,10 @@ package prebuiltrules_test
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
@@ -161,8 +163,13 @@ func testAccResourcePrebuiltRules(t *testing.T, spaceID string) {
 					// PlanOnly steps skip Check functions, so assert the _status delta here.
 					before := readPrebuiltRulesStatus(t, spaceID)
 					deleteSingleDetectionRule(t, spaceID)
-					after := readPrebuiltRulesStatus(t, spaceID)
-					assertStatusDeltaAfterRuleDelete(t, before, after)
+					// Allow for brief lag between the rule delete and the _status counters.
+					var deltaErr error
+					require.Eventually(t, func() bool {
+						deltaErr = statusDeltaAfterRuleDeleteError(before, readPrebuiltRulesStatus(t, spaceID))
+						return deltaErr == nil
+					}, 30*time.Second, time.Second, "unexpected _status delta after deleting a rule")
+					require.NoError(t, deltaErr)
 				},
 			},
 			{
@@ -326,16 +333,26 @@ type prebuiltRulesStatus struct {
 	TimelinesNotUpdated   int
 }
 
-// assertStatusDeltaAfterRuleDelete verifies that deleting one bundled prebuilt rule moved
+// statusDeltaAfterRuleDeleteError verifies that deleting one bundled prebuilt rule moved
 // exactly one rule from installed to not-installed and left every other counter unchanged.
-func assertStatusDeltaAfterRuleDelete(t *testing.T, before, after prebuiltRulesStatus) {
-	t.Helper()
-
-	require.Equal(t, before.RulesNotInstalled+1, after.RulesNotInstalled, "rules_not_installed should increase by exactly 1")
-	require.Equal(t, before.RulesInstalled-1, after.RulesInstalled, "rules_installed should decrease by exactly 1")
-	require.Equal(t, before.RulesNotUpdated, after.RulesNotUpdated, "rules_not_updated should be unchanged")
-	require.Equal(t, before.TimelinesNotInstalled, after.TimelinesNotInstalled, "timelines_not_installed should be unchanged")
-	require.Equal(t, before.TimelinesNotUpdated, after.TimelinesNotUpdated, "timelines_not_updated should be unchanged")
+func statusDeltaAfterRuleDeleteError(before, after prebuiltRulesStatus) error {
+	var errs []error
+	if after.RulesNotInstalled != before.RulesNotInstalled+1 {
+		errs = append(errs, fmt.Errorf("rules_not_installed should increase by exactly 1: before=%d after=%d", before.RulesNotInstalled, after.RulesNotInstalled))
+	}
+	if after.RulesInstalled != before.RulesInstalled-1 {
+		errs = append(errs, fmt.Errorf("rules_installed should decrease by exactly 1: before=%d after=%d", before.RulesInstalled, after.RulesInstalled))
+	}
+	if after.RulesNotUpdated != before.RulesNotUpdated {
+		errs = append(errs, fmt.Errorf("rules_not_updated should be unchanged: before=%d after=%d", before.RulesNotUpdated, after.RulesNotUpdated))
+	}
+	if after.TimelinesNotInstalled != before.TimelinesNotInstalled {
+		errs = append(errs, fmt.Errorf("timelines_not_installed should be unchanged: before=%d after=%d", before.TimelinesNotInstalled, after.TimelinesNotInstalled))
+	}
+	if after.TimelinesNotUpdated != before.TimelinesNotUpdated {
+		errs = append(errs, fmt.Errorf("timelines_not_updated should be unchanged: before=%d after=%d", before.TimelinesNotUpdated, after.TimelinesNotUpdated))
+	}
+	return errors.Join(errs...)
 }
 
 func readPrebuiltRulesStatus(t *testing.T, spaceID string) prebuiltRulesStatus {
@@ -417,14 +434,37 @@ func TestFindEligibleRuleID(t *testing.T) {
 	}
 }
 
-func TestAssertStatusDeltaAfterRuleDelete(t *testing.T) {
+func TestStatusDeltaAfterRuleDeleteError(t *testing.T) {
 	t.Parallel()
 
 	before := prebuiltRulesStatus{RulesInstalled: 10, RulesNotInstalled: 2, RulesNotUpdated: 1, TimelinesNotInstalled: 3, TimelinesNotUpdated: 4}
-	after := prebuiltRulesStatus{RulesInstalled: 9, RulesNotInstalled: 3, RulesNotUpdated: 1, TimelinesNotInstalled: 3, TimelinesNotUpdated: 4}
 
-	// A passing delta must not fail the test.
-	assertStatusDeltaAfterRuleDelete(t, before, after)
+	tests := []struct {
+		name    string
+		mutate  func(*prebuiltRulesStatus)
+		wantErr string
+	}{
+		{name: "expected delta", mutate: func(a *prebuiltRulesStatus) { a.RulesInstalled--; a.RulesNotInstalled++ }},
+		{name: "no change", mutate: func(*prebuiltRulesStatus) {}, wantErr: "rules_not_installed"},
+		{name: "installed not decremented", mutate: func(a *prebuiltRulesStatus) { a.RulesNotInstalled++ }, wantErr: "rules_installed"},
+		{name: "not_updated changed", mutate: func(a *prebuiltRulesStatus) { a.RulesInstalled--; a.RulesNotInstalled++; a.RulesNotUpdated++ }, wantErr: "rules_not_updated"},
+		{name: "timelines_not_installed changed", mutate: func(a *prebuiltRulesStatus) { a.RulesInstalled--; a.RulesNotInstalled++; a.TimelinesNotInstalled++ }, wantErr: "timelines_not_installed"},
+		{name: "timelines_not_updated changed", mutate: func(a *prebuiltRulesStatus) { a.RulesInstalled--; a.RulesNotInstalled++; a.TimelinesNotUpdated-- }, wantErr: "timelines_not_updated"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			after := before
+			tc.mutate(&after)
+			err := statusDeltaAfterRuleDeleteError(before, after)
+			if tc.wantErr == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, tc.wantErr)
+		})
+	}
 }
 
 func deleteSingleDetectionRule(t *testing.T, spaceID string) {
@@ -450,8 +490,8 @@ func deleteSingleDetectionRule(t *testing.T, spaceID string) {
 
 	rules := make([]map[string]any, 0, len(resp.JSON200.Data))
 	for _, rule := range resp.JSON200.Data {
-		ruleBytes, err := rule.MarshalJSON()
-		require.NoError(t, err)
+		ruleBytes, marshalErr := rule.MarshalJSON()
+		require.NoError(t, marshalErr)
 
 		var ruleMap map[string]any
 		require.NoError(t, json.Unmarshal(ruleBytes, &ruleMap))
