@@ -81,21 +81,24 @@ func decodeRulePreservingNumbers(body []byte) (*kbapi.KibanaHTTPAPIsAlertingRule
 // whether the server created it (HTTP 201) rather than replaced it (HTTP
 // 200). The response body is never used as state, so only the outcome is
 // returned; callers read the rule back afterwards.
-func PutAlertingV2Rule(ctx context.Context, client *Client, spaceID, ruleID string, body kbapi.KibanaHTTPAPIsAlertingPutRule) (created bool, diags diag.Diagnostics) {
+// created reports an HTTP 201. ambiguous reports a transport error: the request
+// never got a response, so Kibana may or may not have committed the write. A
+// definitive HTTP error (4xx/5xx) is neither created nor ambiguous.
+func PutAlertingV2Rule(ctx context.Context, client *Client, spaceID, ruleID string, body kbapi.KibanaHTTPAPIsAlertingPutRule) (created bool, ambiguous bool, diags diag.Diagnostics) {
 	resp, err := client.API.PutAlertingV2RulesIdWithResponse(ctx, ruleID, body, kibanautil.SpaceAwarePathRequestEditor(spaceID))
 	if err != nil {
-		return false, diagutil.ErrDiag("Unable to put alerting v2 rule", err)
+		return false, true, diagutil.ErrDiag("Unable to put alerting v2 rule", err)
 	}
 
 	switch resp.StatusCode() {
 	case http.StatusCreated:
 		_, diags = diagutil.UnwrapJSONStatus(resp.JSON201, "alerting v2 rule", http.StatusCreated)
-		return true, diags
+		return true, false, diags
 	case http.StatusOK:
 		_, diags = diagutil.UnwrapJSONStatus(resp.JSON200, "alerting v2 rule", http.StatusOK)
-		return false, diags
+		return false, false, diags
 	default:
-		return false, alertingV2ErrorDiagnostics(resp.StatusCode(), resp.Body)
+		return false, false, alertingV2ErrorDiagnostics(resp.StatusCode(), resp.Body)
 	}
 }
 

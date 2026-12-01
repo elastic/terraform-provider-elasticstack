@@ -22,7 +22,6 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -48,7 +47,7 @@ func artifactsToAPI(artifacts []artifactModel, diags *diag.Diagnostics) *[]kbapi
 // plain json.Unmarshal would decode numbers as float64 and round integers
 // above 2^53. Storing json.RawMessage values makes the request encoder emit
 // them verbatim, so arbitrary JSON (large integers included) round-trips.
-func artifactDataToAPI(data jsontypes.Normalized, p path.Path, diags *diag.Diagnostics) map[string]any {
+func artifactDataToAPI(data artifactDataValue, p path.Path, diags *diag.Diagnostics) map[string]any {
 	if !typeutils.IsKnown(data) {
 		return nil
 	}
@@ -73,7 +72,7 @@ func artifactsFromAPI(artifacts *[]kbapi.KibanaHTTPAPIsAlertingRuleArtifact, dia
 		out = append(out, artifactModel{
 			ID:   types.StringValue(artifact.Id),
 			Type: types.StringValue(artifact.Type),
-			Data: typeutils.MarshalToNormalized(artifact.Data, artifactDataPath(i), diags),
+			Data: artifactDataFromNormalized(typeutils.MarshalToNormalized(artifact.Data, artifactDataPath(i), diags)),
 		})
 	}
 	return out

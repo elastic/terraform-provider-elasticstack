@@ -22,7 +22,6 @@ import (
 	"maps"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -72,8 +71,8 @@ func (r *Resource) ModifyPlan(ctx context.Context, req resource.ModifyPlanReques
 		if !planOK || !stateOK || planObj.IsUnknown() || stateObj.IsUnknown() {
 			continue
 		}
-		planData, planOK := planObj.Attributes()["data"].(jsontypes.Normalized)
-		stateData, stateOK := stateObj.Attributes()["data"].(jsontypes.Normalized)
+		planData, planOK := planObj.Attributes()["data"].(artifactDataValue)
+		stateData, stateOK := stateObj.Attributes()["data"].(artifactDataValue)
 		if !planOK || !stateOK || planData.IsUnknown() || stateData.IsNull() {
 			continue
 		}

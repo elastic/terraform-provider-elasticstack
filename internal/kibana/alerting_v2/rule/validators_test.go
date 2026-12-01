@@ -23,7 +23,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -122,7 +121,7 @@ func artifactsList(t *testing.T, ids ...string) types.List {
 		elements = append(elements, types.ObjectValueMust(objectType.AttrTypes, map[string]attr.Value{
 			"id":   types.StringValue(id),
 			"type": types.StringValue("runbook"),
-			"data": jsontypes.NewNormalizedValue(`{"content": "# Steps"}`),
+			"data": newArtifactDataValue(`{"content": "# Steps"}`),
 		}))
 	}
 	return types.ListValueMust(objectType, elements)

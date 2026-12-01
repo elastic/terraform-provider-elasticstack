@@ -24,7 +24,6 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/kbschema"
 	"github.com/hashicorp/go-version"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -94,9 +93,9 @@ type groupingModel struct {
 }
 
 type artifactModel struct {
-	ID   types.String         `tfsdk:"id"`
-	Type types.String         `tfsdk:"type"`
-	Data jsontypes.Normalized `tfsdk:"data"`
+	ID   types.String      `tfsdk:"id"`
+	Type types.String      `tfsdk:"type"`
+	Data artifactDataValue `tfsdk:"data"`
 }
 
 type recoveryModel struct {

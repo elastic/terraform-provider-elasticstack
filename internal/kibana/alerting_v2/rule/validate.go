@@ -160,9 +160,26 @@ func (c ruleConfig) validate() diag.Diagnostics {
 	c.validateConditionRecoveryHasBreach(&diags)
 	c.validateNoDataCanDetectAbsence(&diags)
 	c.validateManualRecoveryHasNoRecoveringPhase(&diags)
+	c.validateStateTransitionHasPhase(&diags)
 	validateStateTransitionPhase(&diags, pendingPath, c.pending.value)
 	validateStateTransitionPhase(&diags, recoveringPath, c.recovering.value)
 	return diags
+}
+
+// validateStateTransitionHasPhase rejects a `state_transition` block that sets
+// neither `pending` nor `recovering`. Kibana accepts it with a 201 but does not
+// echo it back, so apply would otherwise fail with an inconsistent result.
+func (c ruleConfig) validateStateTransitionHasPhase(diags *diag.Diagnostics) {
+	if c.stateTransition != presencePresent {
+		return
+	}
+	if c.pending.presence == presenceUnknown || c.recovering.presence == presenceUnknown {
+		return
+	}
+	if c.pending.presence == presenceAbsent && c.recovering.presence == presenceAbsent {
+		diags.AddAttributeError(stateTransitionPath, "Empty state transition",
+			"`state_transition` must set at least one of `pending` or `recovering`.")
+	}
 }
 
 // validateAlertOnlyAttributes enforces rules 1 and 2: state_transition and

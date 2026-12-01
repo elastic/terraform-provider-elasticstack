@@ -489,13 +489,40 @@ func TestCreateRule_reportsRollbackFailureSeparately(t *testing.T) {
 	})
 
 	require.True(t, diags.HasError())
-	var sawRollbackFailure bool
+	var sawRollbackFailure, sawDeleteError bool
 	for _, d := range diags {
 		if strings.Contains(d.Summary(), "Failed to roll back") {
 			sawRollbackFailure = true
 		}
+		if strings.Contains(d.Detail(), "delete boom") {
+			sawDeleteError = true
+		}
 	}
 	require.True(t, sawRollbackFailure, "a failed rollback must be reported separately, got %v", diags)
+	require.True(t, sawDeleteError, "the DELETE error must be surfaced, got %v", diags)
+}
+
+func TestCreateRule_definitiveErrorDoesNotRollBack(t *testing.T) {
+	t.Parallel()
+
+	// A definitive HTTP error means the rule was not created, so a generated id
+	// must not be rolled back: there is nothing to clean up, and a spurious
+	// DELETE could hit a 4xx and wrongly report the rule as unmanaged.
+	client, script := newScriptedClient(t, map[string][]scriptedResponse{
+		"GET *":    {{status: http.StatusNotFound, body: `{"code":"RULE_NOT_FOUND","error":"Not Found","message":"gone"}`}},
+		"PUT *":    {{status: http.StatusBadRequest, body: `{"code":"BAD_REQUEST","error":"Bad Request","message":"invalid ES|QL"}`}},
+		"DELETE *": {{status: http.StatusNoContent}},
+	})
+
+	_, diags := createRule(context.Background(), client, entitycore.KibanaWriteRequest[Model]{
+		Plan:    minimalPlan(""),
+		SpaceID: "team-a",
+	})
+
+	require.True(t, diags.HasError())
+	for _, r := range script.requests {
+		require.NotContains(t, r, "DELETE ", "a definitive error must not trigger rollback, got %v", script.requests)
+	}
 }
 
 func TestCreateRule_suppliedIDWriteFailureDoesNotRollBack(t *testing.T) {

@@ -26,7 +26,7 @@ import (
 )
 
 func updateRule(ctx context.Context, client *clients.KibanaScopedClient, req entitycore.KibanaWriteRequest[Model]) (entitycore.KibanaWriteResult[Model], diag.Diagnostics) {
-	created, written, diags := putRule(ctx, client, req.SpaceID, req.WriteID, req.Plan)
+	created, _, written, diags := putRule(ctx, client, req.SpaceID, req.WriteID, req.Plan)
 	if diags.HasError() {
 		return entitycore.KibanaWriteResult[Model]{}, diags
 	}

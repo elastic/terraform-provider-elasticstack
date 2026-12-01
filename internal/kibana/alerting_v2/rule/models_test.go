@@ -23,7 +23,6 @@ import (
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -75,8 +74,8 @@ func TestModel_toAPIPutBody_mapsEveryConfiguredField(t *testing.T) {
 		},
 		Grouping: &groupingModel{Fields: stringList("host.name", "service.name")},
 		Artifacts: []artifactModel{
-			{ID: types.StringValue("rb"), Type: types.StringValue("runbook"), Data: jsontypes.NewNormalizedValue(`{"content": "# Steps"}`)},
-			{ID: types.StringValue("db"), Type: types.StringValue("dashboard"), Data: jsontypes.NewNormalizedValue(`{"dashboard_id": "abc", "extra": {"n": 1}}`)},
+			{ID: types.StringValue("rb"), Type: types.StringValue("runbook"), Data: newArtifactDataValue(`{"content": "# Steps"}`)},
+			{ID: types.StringValue("db"), Type: types.StringValue("dashboard"), Data: newArtifactDataValue(`{"dashboard_id": "abc", "extra": {"n": 1}}`)},
 		},
 	}
 
@@ -470,7 +469,7 @@ func TestModel_toAPIPutBody_preservesLargeArtifactNumbers(t *testing.T) {
 		Artifacts: []artifactModel{{
 			ID:   types.StringValue("a"),
 			Type: types.StringValue("dashboard"),
-			Data: jsontypes.NewNormalizedValue(`{"id":9007199254740993,"ratio":1.0000000000000002,"big":1e400}`),
+			Data: newArtifactDataValue(`{"id":9007199254740993,"ratio":1.0000000000000002,"big":1e400}`),
 		}},
 	}
 

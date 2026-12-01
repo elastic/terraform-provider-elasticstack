@@ -74,6 +74,7 @@ func TestUnitResourceAlertingV2Rule_validation(t *testing.T) {
 		"operator_without_both_thresholds":      "`operator` requires both `count` and `timeframe`",
 		"signal_with_routing_tags":              "`metadata.routing_tags` is only allowed when `kind` is \"alert\"",
 		"signal_with_state_transition":          "`state_transition` is only allowed when `kind` is \"alert\"",
+		"state_transition_empty":                "`state_transition` must set at least one of `pending` or `recovering`",
 		"recovery_segment_without_condition":    "`segment` is only allowed with `strategy = \"condition\"`",
 		"recovery_query_strategy_without_query": "`query` is required for `strategy = \"query\"`",
 		"no_data_ignore_with_query":             "`query` is not allowed with `strategy = \"ignore\"`",
@@ -97,4 +98,21 @@ func TestUnitResourceAlertingV2Rule_validation(t *testing.T) {
 
 func wrappedDiagnostic(pattern string) *regexp.Regexp {
 	return regexp.MustCompile(`(?s)` + strings.ReplaceAll(pattern, " ", `\s+`))
+}
+
+// TestUnitResourceAlertingV2Rule_multiByteNameAccepted verifies the name length
+// bound counts characters, not bytes: a 200-character CJK name (600 bytes) must
+// pass plan-time validation, since Kibana accepts it.
+func TestUnitResourceAlertingV2Rule_multiByteNameAccepted(t *testing.T) {
+	t.Parallel()
+	resource.UnitTest(t, resource.TestCase{
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          config.TestNameDirectory(),
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       true,
+			},
+		},
+	})
 }

@@ -323,7 +323,10 @@ func TestAccResourceAlertingV2Rule_serverErrors(t *testing.T) {
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("invalid_artifact_data"),
 				ConfigVariables:          configVariables,
-				ExpectError:              regexp.MustCompile(`(?s)HTTP 400 INVALID_ARTIFACT_DATA.*Artifact "rb" of type "runbook" has invalid data`),
+				// Match the stable error code only: Terraform wraps long
+				// diagnostics at arbitrary points, and the OpenAPI spec says the
+				// message wording can change.
+				ExpectError: regexp.MustCompile(`(?s)HTTP\s+400\s+INVALID_ARTIFACT_DATA`),
 			},
 		},
 	})
@@ -886,7 +889,7 @@ func putRuleJSON(t *testing.T, spaceID, ruleID, bodyJSON string) {
 	if err != nil {
 		t.Fatalf("failed to create Kibana client: %v", err)
 	}
-	if _, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, spaceID, ruleID, body); diags.HasError() {
+	if _, _, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, spaceID, ruleID, body); diags.HasError() {
 		t.Fatalf("failed to put rule %s/%s: %v", spaceID, ruleID, diags)
 	}
 }

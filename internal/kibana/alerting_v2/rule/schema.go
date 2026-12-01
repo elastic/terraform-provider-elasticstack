@@ -22,7 +22,6 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/alerting_v2/utils"
 	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/kbschema"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -88,7 +87,7 @@ func getSchema(_ context.Context) schema.Schema {
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString(defaultTimeField),
-				Validators:          []validator.String{stringvalidator.LengthBetween(1, 256)},
+				Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 256)},
 			},
 			"metadata": schema.SingleNestedAttribute{
 				MarkdownDescription: "Rule metadata.",
@@ -97,12 +96,12 @@ func getSchema(_ context.Context) schema.Schema {
 					"name": schema.StringAttribute{
 						MarkdownDescription: "Rule name. 1-256 characters.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 256)},
+						Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 256)},
 					},
 					"description": schema.StringAttribute{
 						MarkdownDescription: "Human-readable description of the rule. 1-1024 characters.",
 						Optional:            true,
-						Validators:          []validator.String{stringvalidator.LengthBetween(1, 1024)},
+						Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 1024)},
 					},
 					"tags": schema.ListAttribute{
 						MarkdownDescription: "Tags for categorisation, for example `[\"production\", \"infra\"]`. Stored in the configured order. 1-20 items of 1-128 characters.",
@@ -226,7 +225,7 @@ func getSchema(_ context.Context) schema.Schema {
 						Validators: []validator.List{
 							nonEmptyListValidator(),
 							listvalidator.SizeAtMost(16),
-							listvalidator.ValueStringsAre(stringvalidator.LengthBetween(1, 256)),
+							listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 256)),
 						},
 					},
 				},
@@ -245,18 +244,18 @@ func getSchema(_ context.Context) schema.Schema {
 						"id": schema.StringAttribute{
 							MarkdownDescription: "Artifact identifier, unique within the rule. 1-150 characters.",
 							Required:            true,
-							Validators:          []validator.String{stringvalidator.LengthBetween(1, 150)},
+							Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 150)},
 						},
 						"type": schema.StringAttribute{
 							MarkdownDescription: "Artifact type, for example `runbook` or `dashboard`. 1-128 characters. Known types are validated server-side against their expected `data` shape.",
 							Required:            true,
-							Validators:          []validator.String{stringvalidator.LengthBetween(1, 128)},
+							Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 128)},
 						},
 						"data": schema.StringAttribute{
 							MarkdownDescription: "Artifact payload as a JSON object string with at most 32 top-level keys. A `runbook` carries `content` and a `dashboard` carries `dashboard_id`. " +
 								"Semantically equal JSON produces no diff.",
 							Required:   true,
-							CustomType: jsontypes.NormalizedType{},
+							CustomType: newArtifactDataType(),
 							Validators: []validator.String{artifactDataValidator()},
 						},
 					},
@@ -313,7 +312,7 @@ func tagListValidators() []validator.List {
 	return []validator.List{
 		nonEmptyListValidator(),
 		listvalidator.SizeAtMost(20),
-		listvalidator.ValueStringsAre(stringvalidator.LengthBetween(1, 128)),
+		listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 128)),
 	}
 }
 
@@ -321,5 +320,5 @@ func tagListValidators() []validator.List {
 // recovery.segment, recovery.query, no_data.query) to 1-10000 characters.
 // The provider never parses ES|QL; syntax errors surface from the server.
 func esqlValidators() []validator.String {
-	return []validator.String{stringvalidator.LengthBetween(1, 10000)}
+	return []validator.String{stringvalidator.UTF8LengthBetween(1, 10000)}
 }

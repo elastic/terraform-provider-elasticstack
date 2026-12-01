@@ -175,7 +175,7 @@ func TestPutAlertingV2Rule_distinguishesCreatedFromReplaced(t *testing.T) {
 			var recorded recordedRequest
 			client := newAlertingV2Client(t, tc.status, alertingV2RuleJSON, &recorded)
 
-			created, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, "team-a", "my-rule", minimalPutRuleBody())
+			created, _, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, "team-a", "my-rule", minimalPutRuleBody())
 
 			require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
 			require.Equal(t, tc.created, created)
@@ -197,7 +197,7 @@ func TestPutAlertingV2Rule_conflictSurfacesCodeAndMessage(t *testing.T) {
 
 	client := newAlertingV2Client(t, http.StatusConflict, `{"code":"RULE_NAME_CONFLICT","error":"Conflict","message":"A rule named CPU high already exists"}`, nil)
 
-	created, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, "default", "my-rule", minimalPutRuleBody())
+	created, _, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, "default", "my-rule", minimalPutRuleBody())
 
 	require.False(t, created)
 	require.True(t, diags.HasError())
@@ -210,7 +210,7 @@ func TestPutAlertingV2Rule_alertingDisabledNamesAdvancedSetting(t *testing.T) {
 
 	client := newAlertingV2Client(t, http.StatusServiceUnavailable, `{"code":"ALERTING_DISABLED","error":"Service Unavailable","message":"Alerting v2 is disabled"}`, nil)
 
-	created, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, "default", "my-rule", minimalPutRuleBody())
+	created, _, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, "default", "my-rule", minimalPutRuleBody())
 
 	require.False(t, created)
 	require.True(t, diags.HasError())
@@ -226,7 +226,7 @@ func TestPutAlertingV2Rule_emptySuccessBodyIsError(t *testing.T) {
 			t.Parallel()
 			client := newAlertingV2Client(t, status, "", nil)
 
-			_, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, "default", "my-rule", minimalPutRuleBody())
+			_, _, diags := kibanaoapi.PutAlertingV2Rule(context.Background(), client, "default", "my-rule", minimalPutRuleBody())
 
 			require.True(t, diags.HasError())
 			// The diagnostic must report the actual status code: a created

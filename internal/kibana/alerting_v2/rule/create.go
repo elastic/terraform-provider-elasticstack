@@ -19,6 +19,7 @@ package rule
 
 import (
 	"context"
+	"time"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
@@ -58,16 +59,16 @@ func createRule(ctx context.Context, client *clients.KibanaScopedClient, req ent
 		return entitycore.KibanaWriteResult[Model]{}, diags
 	}
 
-	created, _, putDiags := putRule(ctx, client, req.SpaceID, ruleID, plan)
+	created, ambiguous, _, putDiags := putRule(ctx, client, req.SpaceID, ruleID, plan)
 	diags.Append(putDiags...)
 	if diags.HasError() {
-		// Roll back on any write error, not only when the server reported the
-		// rule created. A transport error reports created=false yet Kibana may
-		// have committed the PUT before the connection dropped. The id was
-		// confirmed absent above, so an idempotent DELETE (404 is success) is
-		// safe whether or not the write committed.
-		if generatedID {
-			diags.Append(rollbackOrphanedRule(ctx, client, req.SpaceID, ruleID)...)
+		// Roll back only when the write could have committed: a 201 (created) or
+		// a transport error (ambiguous, so Kibana may have committed before the
+		// connection dropped). A definitive HTTP error means the rule was not
+		// created, so there is nothing to clean up. The id was confirmed absent
+		// above, so an idempotent DELETE (404 is success) is safe either way.
+		if generatedID && (created || ambiguous) {
+			diags.Append(rollbackOrphanedRule(ctx, client, req.SpaceID, ruleID, created)...)
 		}
 		return entitycore.KibanaWriteResult[Model]{}, diags
 	}
@@ -83,11 +84,11 @@ func createRule(ctx context.Context, client *clients.KibanaScopedClient, req ent
 	state, found, readDiags := readRule(ctx, client, ruleID, req.SpaceID, plan)
 	diags.Append(readDiags...)
 	if diags.HasError() || !found {
-		// A read error or a rule that is unexpectedly absent after a successful
-		// create both leave no usable state. Roll the orphan back so a retry of
-		// a generated id does not create a duplicate.
+		// The write returned 201, so the rule was created; a failed or empty
+		// read-after-write leaves no usable state. Roll the orphan back so a
+		// retry of a generated id does not create a duplicate.
 		if generatedID {
-			diags.Append(rollbackOrphanedRule(ctx, client, req.SpaceID, ruleID)...)
+			diags.Append(rollbackOrphanedRule(ctx, client, req.SpaceID, ruleID, true)...)
 		}
 		if !found && !readDiags.HasError() {
 			diags.AddError(
@@ -102,43 +103,63 @@ func createRule(ctx context.Context, client *clients.KibanaScopedClient, req ent
 }
 
 // rollbackOrphanedRule deletes a rule left behind by a create that could not be
-// completed, so a retry does not create a duplicate. A failed rollback is
-// reported as its own error because the rule then survives unmanaged and the
-// user must act on it.
-func rollbackOrphanedRule(ctx context.Context, client *clients.KibanaScopedClient, spaceID, ruleID string) diag.Diagnostics {
-	if delDiags := kibanaoapi.DeleteAlertingV2Rule(ctx, client.GetKibanaOapiClient(), spaceID, ruleID); delDiags.HasError() {
-		importID := clients.CompositeIDValue(spaceID, ruleID).ValueString()
-		var out diag.Diagnostics
-		out.AddError(
-			"Failed to roll back a partially created Alerting v2 rule",
-			"The rule \""+importID+"\" was created but the create could not be completed, and the automatic cleanup also failed, so it now exists unmanaged. "+
-				"Delete it manually or import it with `terraform import`, then retry.",
-		)
-		return out
+// completed, so a retry does not create a duplicate. committed reports whether
+// the write definitely created the rule (201); when false the outcome was
+// ambiguous (a transport error). A failed rollback is reported as its own
+// error, including the DELETE's own diagnostics, because the rule may then
+// survive unmanaged and the user must act on it.
+//
+// The DELETE runs on a context detached from the create's cancellation and
+// timeout: the create context may already be cancelled (the operation timed out
+// or the user interrupted), which is exactly when a hung-then-committed PUT
+// most needs cleaning up.
+func rollbackOrphanedRule(ctx context.Context, client *clients.KibanaScopedClient, spaceID, ruleID string, committed bool) diag.Diagnostics {
+	cleanupCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), rollbackTimeout)
+	defer cancel()
+
+	delDiags := kibanaoapi.DeleteAlertingV2Rule(cleanupCtx, client.GetKibanaOapiClient(), spaceID, ruleID)
+	if !delDiags.HasError() {
+		return nil
 	}
-	return nil
+
+	importID := clients.CompositeIDValue(spaceID, ruleID).ValueString()
+	existence := "was created"
+	if !committed {
+		existence = "may have been created"
+	}
+	out := diag.Diagnostics{diag.NewErrorDiagnostic(
+		"Failed to roll back a partially created Alerting v2 rule",
+		"The rule \""+importID+"\" "+existence+" but the create could not be completed, and the automatic cleanup also failed, so it may now exist unmanaged. "+
+			"Delete it manually or import it with `terraform import`, then retry.",
+	)}
+	// Surface the DELETE's own diagnostics so the cleanup failure is visible.
+	return append(out, delDiags...)
 }
 
-// putRule issues the create-or-replace write. created reports whether the server answered 201 (created) rather than 200 (replaced).
-func putRule(ctx context.Context, client *clients.KibanaScopedClient, spaceID, ruleID string, plan Model) (created bool, written Model, diags diag.Diagnostics) {
+// rollbackTimeout bounds the compensating DELETE independently of the create
+// operation's timeout.
+const rollbackTimeout = 30 * time.Second
+
+// putRule issues the create-or-replace write. created reports an HTTP 201
+// (created) rather than 200 (replaced); ambiguous reports a transport error, so
+// the caller can tell "the rule may have been committed" from a definitive
+// failure. A body-mapping error happens before any request, so both are false.
+func putRule(ctx context.Context, client *clients.KibanaScopedClient, spaceID, ruleID string, plan Model) (created bool, ambiguous bool, written Model, diags diag.Diagnostics) {
 	body, bodyDiags := plan.toAPIPutBody(ctx)
 	diags.Append(bodyDiags...)
 	if diags.HasError() {
-		return false, plan, diags
+		return false, false, plan, diags
 	}
 
-	created, putDiags := kibanaoapi.PutAlertingV2Rule(ctx, client.GetKibanaOapiClient(), spaceID, ruleID, body)
+	created, ambiguous, putDiags := kibanaoapi.PutAlertingV2Rule(ctx, client.GetKibanaOapiClient(), spaceID, ruleID, body)
 	// Prefix the write diagnostics with the composite id, as readRule does, so
-	// a failed write still names the rule to import. created is returned even
-	// on error: a PUT that reaches the server but returns an empty or malformed
-	// body errors here after the rule was created, and the caller needs that
-	// signal to roll the orphan back.
+	// a failed write still names the rule to import.
 	diags.Append(withCompositeID(putDiags, spaceID, ruleID)...)
 	if diags.HasError() {
-		return created, plan, diags
+		return created, ambiguous, plan, diags
 	}
 
 	plan.ID, plan.SpaceID = clients.CompositeIdentityValues(spaceID, ruleID)
 	plan.RuleID = types.StringValue(ruleID)
-	return created, plan, diags
+	return created, ambiguous, plan, diags
 }
