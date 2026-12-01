@@ -25,6 +25,7 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
+	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanautil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/versionutils"
 	"github.com/google/uuid"
@@ -88,8 +89,12 @@ func TestAccResourcePrebuiltRules(t *testing.T) {
 		constraints []version.Constraints
 	}{
 		{
-			name:    "default",
-			spaceID: "default",
+			// Despite its name, this entry no longer targets the Kibana "default" space:
+			// sharing it with other acceptance tests (e.g. elastic_defend_integration_policy)
+			// made the delete/reinstall flow non-deterministic. It runs in an isolated space.
+			name:        "default",
+			spaceID:     "security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum),
+			constraints: prebuiltRulesInSpaceConstraints,
 		},
 		{
 			name:        "in_space",
@@ -153,7 +158,11 @@ func testAccResourcePrebuiltRules(t *testing.T, spaceID string) {
 				PlanOnly:           true,
 				ExpectNonEmptyPlan: true,
 				PreConfig: func() {
+					// PlanOnly steps skip Check functions, so assert the _status delta here.
+					before := readPrebuiltRulesStatus(t, spaceID)
 					deleteSingleDetectionRule(t, spaceID)
+					after := readPrebuiltRulesStatus(t, spaceID)
+					assertStatusDeltaAfterRuleDelete(t, before, after)
 				},
 			},
 			{
@@ -308,6 +317,116 @@ func prebuiltRulesKibanaConnectionChecks(resourceID string) resource.TestCheckFu
 	return resource.ComposeAggregateTestCheckFunc(checks...)
 }
 
+// prebuiltRulesStatus mirrors the _status counters asserted around the delete step.
+type prebuiltRulesStatus struct {
+	RulesInstalled        int
+	RulesNotInstalled     int
+	RulesNotUpdated       int
+	TimelinesNotInstalled int
+	TimelinesNotUpdated   int
+}
+
+// assertStatusDeltaAfterRuleDelete verifies that deleting one bundled prebuilt rule moved
+// exactly one rule from installed to not-installed and left every other counter unchanged.
+func assertStatusDeltaAfterRuleDelete(t *testing.T, before, after prebuiltRulesStatus) {
+	t.Helper()
+
+	require.Equal(t, before.RulesNotInstalled+1, after.RulesNotInstalled, "rules_not_installed should increase by exactly 1")
+	require.Equal(t, before.RulesInstalled-1, after.RulesInstalled, "rules_installed should decrease by exactly 1")
+	require.Equal(t, before.RulesNotUpdated, after.RulesNotUpdated, "rules_not_updated should be unchanged")
+	require.Equal(t, before.TimelinesNotInstalled, after.TimelinesNotInstalled, "timelines_not_installed should be unchanged")
+	require.Equal(t, before.TimelinesNotUpdated, after.TimelinesNotUpdated, "timelines_not_updated should be unchanged")
+}
+
+func readPrebuiltRulesStatus(t *testing.T, spaceID string) prebuiltRulesStatus {
+	t.Helper()
+
+	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
+	require.NoError(t, err)
+
+	resp, diags := kibanaoapi.GetPrebuiltRulesStatus(t.Context(), client.GetKibanaOapiClient(), spaceID)
+	require.False(t, diags.HasError(), "failed to read prebuilt rules status: %v", diags)
+	require.NotNil(t, resp.JSON200)
+
+	return prebuiltRulesStatus{
+		RulesInstalled:        resp.JSON200.RulesInstalled,
+		RulesNotInstalled:     resp.JSON200.RulesNotInstalled,
+		RulesNotUpdated:       resp.JSON200.RulesNotUpdated,
+		TimelinesNotInstalled: resp.JSON200.TimelinesNotInstalled,
+		TimelinesNotUpdated:   resp.JSON200.TimelinesNotUpdated,
+	}
+}
+
+// findEligibleRuleID returns the ID of the first rule that is a bundled prebuilt rule:
+// `immutable` is true (deprecated, but still returned) or `rule_source.type` is "external".
+func findEligibleRuleID(rules []map[string]any) (string, bool) {
+	for _, rule := range rules {
+		immutable, _ := rule["immutable"].(bool)
+		ruleSource, _ := rule["rule_source"].(map[string]any)
+		sourceType, _ := ruleSource["type"].(string)
+		if !immutable && sourceType != "external" {
+			continue
+		}
+		if id, ok := rule["id"].(string); ok && id != "" {
+			return id, true
+		}
+	}
+
+	return "", false
+}
+
+func TestFindEligibleRuleID(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		rules  []map[string]any
+		wantID string
+		wantOK bool
+	}{
+		{name: "nil", rules: nil},
+		{
+			name:  "only custom rules",
+			rules: []map[string]any{{"id": "a", "immutable": false, "rule_source": map[string]any{"type": "internal"}}, {"id": "b"}},
+		},
+		{
+			name:   "skips custom, picks first immutable",
+			rules:  []map[string]any{{"id": "a", "immutable": false}, {"id": "b", "immutable": true}, {"id": "c", "immutable": true}},
+			wantID: "b",
+			wantOK: true,
+		},
+		{
+			name:   "external rule_source without immutable",
+			rules:  []map[string]any{{"id": "a"}, {"id": "b", "rule_source": map[string]any{"type": "external"}}},
+			wantID: "b",
+			wantOK: true,
+		},
+		{
+			name:  "eligible rule without id is ignored",
+			rules: []map[string]any{{"immutable": true}},
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			id, ok := findEligibleRuleID(tc.rules)
+			require.Equal(t, tc.wantOK, ok)
+			require.Equal(t, tc.wantID, id)
+		})
+	}
+}
+
+func TestAssertStatusDeltaAfterRuleDelete(t *testing.T) {
+	t.Parallel()
+
+	before := prebuiltRulesStatus{RulesInstalled: 10, RulesNotInstalled: 2, RulesNotUpdated: 1, TimelinesNotInstalled: 3, TimelinesNotUpdated: 4}
+	after := prebuiltRulesStatus{RulesInstalled: 9, RulesNotInstalled: 3, RulesNotUpdated: 1, TimelinesNotInstalled: 3, TimelinesNotUpdated: 4}
+
+	// A passing delta must not fail the test.
+	assertStatusDeltaAfterRuleDelete(t, before, after)
+}
+
 func deleteSingleDetectionRule(t *testing.T, spaceID string) {
 	unsupported, err := versionutils.CheckIfVersionIsUnsupported(minVersionPrebuiltRules)()
 	require.NoError(t, err)
@@ -321,19 +440,26 @@ func deleteSingleDetectionRule(t *testing.T, spaceID string) {
 
 	oapiClient := client.GetKibanaOapiClient()
 
-	resp, err := oapiClient.API.FindRulesWithResponse(t.Context(), &kbapi.FindRulesParams{}, kibanautil.SpaceAwarePathRequestEditor(spaceID))
+	// A single large page is enough: the subtest's space is isolated, so the bundled
+	// prebuilt set is the only writer of rules in it.
+	perPage := 500
+	resp, err := oapiClient.API.FindRulesWithResponse(t.Context(), &kbapi.FindRulesParams{PerPage: &perPage}, kibanautil.SpaceAwarePathRequestEditor(spaceID))
 	require.NoError(t, err)
 	require.Equal(t, 200, resp.StatusCode())
+	require.NotNil(t, resp.JSON200)
 
-	ruleBytes, err := resp.JSON200.Data[0].MarshalJSON()
-	require.NoError(t, err)
+	rules := make([]map[string]any, 0, len(resp.JSON200.Data))
+	for _, rule := range resp.JSON200.Data {
+		ruleBytes, err := rule.MarshalJSON()
+		require.NoError(t, err)
 
-	var ruleMap map[string]any
-	err = json.Unmarshal(ruleBytes, &ruleMap)
-	require.NoError(t, err)
+		var ruleMap map[string]any
+		require.NoError(t, json.Unmarshal(ruleBytes, &ruleMap))
+		rules = append(rules, ruleMap)
+	}
 
-	id, ok := ruleMap["id"].(string)
-	require.True(t, ok, "rule ID not found or not a string")
+	id, found := findEligibleRuleID(rules)
+	require.True(t, found, "no prebuilt rule (immutable or rule_source.type=external) found among %d rules in space %q", len(rules), spaceID)
 
 	idUUID, err := uuid.Parse(id)
 	require.NoError(t, err)
