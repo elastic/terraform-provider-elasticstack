@@ -36,7 +36,7 @@ the research comment's own variants where they differ:
   fixture uses today, matching the repo's own convention elsewhere (e.g.
   `security_detection_rule`'s `..._QueryMinimalWithSpace` fixture).
 - The deterministic rule selector uses a single `FindRules` call with a large `per_page` and picks the
-  first `immutable == true` rule, failing via `require.NotEmpty` if none is found. This is narrower
+  first eligible rule (`immutable == true` or `rule_source.type == "external"`), failing via `require.NotEmpty` if none is found. This is narrower
   than the research comment's Approach A write-up, which additionally proposed a page-looping helper
   (to handle spaces with more rules than any single `per_page` value) plus a dedicated unit test for
   that helper. The human direction explicitly places "a paginated-selector helper and its unit test"
@@ -125,7 +125,7 @@ the table entry's `constraints` field is set to `prebuiltRulesInSpaceConstraints
 `"in_space"`'s is. `TestAccResourcePrebuiltRulesDefaultSpaceID` keeps no constraint, since it continues
 to target the real default space and is unaffected by this failure mode.
 
-### 3. Deterministic rule selection: single large-`per_page` request, first `immutable == true` rule, explicit failure on none found
+### 3. Deterministic rule selection: single large-`per_page` request, first eligible rule, explicit failure on none found
 
 Replace the unfiltered `FindRulesWithResponse(ctx, &kbapi.FindRulesParams{}, ...)` call and
 `Data[0]` index with a single call using `PerPage` of `500`, then iterate `resp.JSON200.Data` and
@@ -174,7 +174,7 @@ change.
 
 - **No multi-page defense.** If a future change to the bundled prepackaged rule set, or to Kibana's
   default install behavior, ever pushes the bundled rule count above the chosen `per_page` value, the
-  single-request selector could miss an `immutable == true` rule that exists only on a later page and
+  single-request selector could miss an eligible rule that exists only on a later page and
   fail the test with "no eligible rule found" even though one exists. This is accepted per the
   human-direction scope cut (no paginated-selector helper); a sufficiently large `per_page` (e.g. 500)
   makes this practically unlikely for the foreseeable bundled rule-set size.

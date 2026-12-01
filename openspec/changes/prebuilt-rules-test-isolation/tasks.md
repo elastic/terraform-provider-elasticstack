@@ -18,15 +18,15 @@
 ## 2. Deterministic rule selection in `deleteSingleDetectionRule`
 
 - [ ] 2.1 Change the `FindRulesWithResponse` call in `deleteSingleDetectionRule`
-      (`internal/kibana/prebuilt_rules/acc_test.go`) to pass a `PerPage` large enough to cover the
-      first `immutable` rule (e.g. `500`) instead of
+      (`internal/kibana/prebuilt_rules/acc_test.go`) to pass a large `PerPage` (e.g. `500`) instead of
       `&kbapi.FindRulesParams{}`.
 - [ ] 2.2 Iterate `resp.JSON200.Data`, unmarshal each entry the same way the existing code unmarshals
       the previously-hardcoded `Data[0]` (marshal the union-typed response to JSON, unmarshal into a
       `map[string]any`), and select the first entry whose `immutable` field is `true` or whose `rule_source.type` is `external`
       (`immutable` is deprecated in the generated client).
 - [ ] 2.3 Replace the direct `Data[0]` index with `require.NotEmpty` (or an equivalent assertion with a
-      descriptive failure message) when no `immutable == true` rule is found, so the test fails clearly
+      descriptive failure message) when no rule matching either eligibility condition (`immutable == true` or
+      `rule_source.type == "external"`) is found, so the test fails clearly
       instead of panicking with an index-out-of-range.
 - [ ] 2.4 Delete the selected rule via the existing `DeleteRuleWithResponse` call, unchanged.
 
