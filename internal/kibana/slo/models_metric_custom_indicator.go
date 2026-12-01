@@ -62,189 +62,147 @@ func validateMetricAggregationField(metric tfMetricCustomMetric) error {
 	return nil
 }
 
-func buildGoodMetricItem(metric tfMetricCustomMetric) (kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item, error) {
-	var item kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item
-	if err := validateMetricAggregationField(metric); err != nil {
-		return item, err
-	}
-	if metric.Aggregation.ValueString() == string(kbapi.SLOsIndicatorPropertiesCustomMetricParamsGoodMetrics1AggregationDocCount) {
-		m1 := kbapi.SLOsIndicatorPropertiesCustomMetricParamsGoodMetrics1{
-			Name:        metric.Name.ValueString(),
-			Aggregation: kbapi.SLOsIndicatorPropertiesCustomMetricParamsGoodMetrics1Aggregation(metric.Aggregation.ValueString()),
-			Filter:      typeutils.ValueStringPointer(metric.Filter),
-		}
-		return item, item.FromSLOsIndicatorPropertiesCustomMetricParamsGoodMetrics1(m1)
-	}
-	m0 := kbapi.SLOsIndicatorPropertiesCustomMetricParamsGoodMetrics0{
-		Name:        metric.Name.ValueString(),
-		Aggregation: kbapi.SLOsIndicatorPropertiesCustomMetricParamsGoodMetrics0Aggregation(metric.Aggregation.ValueString()),
-		Field:       metric.Field.ValueString(),
-		Filter:      typeutils.ValueStringPointer(metric.Filter),
-	}
-	return item, item.FromSLOsIndicatorPropertiesCustomMetricParamsGoodMetrics0(m0)
+// metricItemJSON is the wire shape shared by both arms (doc_count and field-based) of the
+// custom metric good/total metrics union.
+type metricItemJSON struct {
+	Name        string  `json:"name"`
+	Aggregation string  `json:"aggregation"`
+	Field       *string `json:"field,omitempty"`
+	Filter      *string `json:"filter,omitempty"`
 }
 
-func buildTotalMetricItem(metric tfMetricCustomMetric) (kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item, error) {
-	var item kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item
+func metricItemFromTF(metric tfMetricCustomMetric) (metricItemJSON, error) {
 	if err := validateMetricAggregationField(metric); err != nil {
-		return item, err
+		return metricItemJSON{}, err
 	}
-	if metric.Aggregation.ValueString() == string(kbapi.SLOsIndicatorPropertiesCustomMetricParamsTotalMetrics1AggregationDocCount) {
-		m1 := kbapi.SLOsIndicatorPropertiesCustomMetricParamsTotalMetrics1{
-			Name:        metric.Name.ValueString(),
-			Aggregation: kbapi.SLOsIndicatorPropertiesCustomMetricParamsTotalMetrics1Aggregation(metric.Aggregation.ValueString()),
-			Filter:      typeutils.ValueStringPointer(metric.Filter),
-		}
-		return item, item.FromSLOsIndicatorPropertiesCustomMetricParamsTotalMetrics1(m1)
-	}
-	m0 := kbapi.SLOsIndicatorPropertiesCustomMetricParamsTotalMetrics0{
+	item := metricItemJSON{
 		Name:        metric.Name.ValueString(),
-		Aggregation: kbapi.SLOsIndicatorPropertiesCustomMetricParamsTotalMetrics0Aggregation(metric.Aggregation.ValueString()),
-		Field:       metric.Field.ValueString(),
+		Aggregation: metric.Aggregation.ValueString(),
 		Filter:      typeutils.ValueStringPointer(metric.Filter),
 	}
-	return item, item.FromSLOsIndicatorPropertiesCustomMetricParamsTotalMetrics0(m0)
+	if metric.Aggregation.ValueString() != "doc_count" {
+		field := metric.Field.ValueString()
+		item.Field = &field
+	}
+	return item, nil
 }
 
-func (m tfModel) metricCustomIndicatorToAPI() (bool, kbapi.SLOsSloWithSummaryResponse_Indicator, diag.Diagnostics) {
+func metricItemToTF(item metricItemJSON) tfMetricCustomMetric {
+	out := tfMetricCustomMetric{
+		Name:        types.StringValue(item.Name),
+		Aggregation: types.StringValue(item.Aggregation),
+		Field:       types.StringNull(),
+		Filter:      types.StringPointerValue(item.Filter),
+	}
+	if item.Aggregation != "doc_count" && item.Field != nil {
+		out.Field = types.StringValue(*item.Field)
+	}
+	return out
+}
+
+func buildGoodMetricItem(metric tfMetricCustomMetric) (kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item, error) {
+	item, err := metricItemFromTF(metric)
+	if err != nil {
+		return kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item{}, err
+	}
+	return unionFromValue[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item](item)
+}
+
+func buildTotalMetricItem(metric tfMetricCustomMetric) (kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item, error) {
+	item, err := metricItemFromTF(metric)
+	if err != nil {
+		return kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item{}, err
+	}
+	return unionFromValue[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item](item)
+}
+
+// metricItemsToTF decodes the generated metrics union items into Terraform metric models.
+func metricItemsToTF[T interface{ MarshalJSON() ([]byte, error) }](items []T, label string, diags *diag.Diagnostics) []tfMetricCustomMetric {
+	out := make([]tfMetricCustomMetric, 0, len(items))
+	for i, it := range items {
+		var item metricItemJSON
+		if err := unionToValue(it, &item); err != nil || item.Name == "" {
+			diags.AddError("Unexpected API response", fmt.Sprintf("%s.metrics[%d]: unrecognised metric variant", label, i))
+			return nil
+		}
+		out = append(out, metricItemToTF(item))
+	}
+	return out
+}
+
+func (m tfModel) metricCustomIndicatorToAPI() (bool, kbapi.KibanaHTTPAPIsSLOIndicator, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	if len(m.MetricCustomIndicator) != 1 {
-		return false, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return false, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 
 	ind := m.MetricCustomIndicator[0]
 	if len(ind.Good) != 1 || len(ind.Total) != 1 {
 		diags.AddError("Invalid configuration", "metric_custom_indicator.good and .total must each have exactly 1 item")
-		return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 
-	goodMetrics := make([]kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item, 0, len(ind.Good[0].Metrics))
+	goodMetrics := make([]kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item, 0, len(ind.Good[0].Metrics))
 	for i, metric := range ind.Good[0].Metrics {
 		item, err := buildGoodMetricItem(metric)
 		if err != nil {
 			diags.AddError("Invalid configuration", fmt.Sprintf("good.metrics[%d]: %s", i, err.Error()))
-			return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 		}
 		goodMetrics = append(goodMetrics, item)
 	}
 
-	totalMetrics := make([]kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item, 0, len(ind.Total[0].Metrics))
+	totalMetrics := make([]kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item, 0, len(ind.Total[0].Metrics))
 	for i, metric := range ind.Total[0].Metrics {
 		item, err := buildTotalMetricItem(metric)
 		if err != nil {
 			diags.AddError("Invalid configuration", fmt.Sprintf("total.metrics[%d]: %s", i, err.Error()))
-			return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 		}
 		totalMetrics = append(totalMetrics, item)
 	}
 
-	metricIndicator := kbapi.SLOsIndicatorPropertiesCustomMetric{
-		Type: indicatorAddressToType["metric_custom_indicator"],
-		Params: struct {
-			DataViewId *string `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-			Filter     *string `json:"filter,omitempty"`
-			Good       struct {
-				Equation string                                                               `json:"equation"`
-				Metrics  []kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item `json:"metrics"`
-			} `json:"good"`
-			Index          string `json:"index"`
-			TimestampField string `json:"timestampField"`
-			Total          struct {
-				Equation string                                                                `json:"equation"`
-				Metrics  []kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item `json:"metrics"`
-			} `json:"total"`
-		}{
-			Index:          ind.Index.ValueString(),
-			DataViewId:     typeutils.ValueStringPointer(ind.DataViewID),
-			Filter:         typeutils.ValueStringPointer(ind.Filter),
-			TimestampField: ind.TimestampField.ValueString(),
-			Good: struct {
-				Equation string                                                               `json:"equation"`
-				Metrics  []kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Good_Metrics_Item `json:"metrics"`
-			}{
-				Metrics:  goodMetrics,
-				Equation: ind.Good[0].Equation.ValueString(),
-			},
-			Total: struct {
-				Equation string                                                                `json:"equation"`
-				Metrics  []kbapi.SLOsIndicatorPropertiesCustomMetric_Params_Total_Metrics_Item `json:"metrics"`
-			}{
-				Metrics:  totalMetrics,
-				Equation: ind.Total[0].Equation.ValueString(),
-			},
-		},
+	var metricIndicator kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric
+	metricIndicator.Type = kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricType(indicatorAddressToType["metric_custom_indicator"])
+	p := &metricIndicator.Params
+	p.Index = ind.Index.ValueString()
+	p.DataViewId = typeutils.ValueStringPointer(ind.DataViewID)
+	p.TimestampField = ind.TimestampField.ValueString()
+	if typeutils.IsKnown(ind.Filter) {
+		f := unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric_Params_Filter](&diags, "metric_custom_indicator.filter", ind.Filter.ValueString())
+		if diags.HasError() {
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
+		}
+		p.Filter = &f
 	}
+	p.Good.Metrics = goodMetrics
+	p.Good.Equation = ind.Good[0].Equation.ValueString()
+	p.Total.Metrics = totalMetrics
+	p.Total.Equation = ind.Total[0].Equation.ValueString()
 
-	var result kbapi.SLOsSloWithSummaryResponse_Indicator
-	if err := result.FromSLOsIndicatorPropertiesCustomMetric(metricIndicator); err != nil {
+	var result kbapi.KibanaHTTPAPIsSLOIndicator
+	if err := result.FromKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric(metricIndicator); err != nil {
 		diags.AddError("Failed to build Custom Metric indicator", err.Error())
-		return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 	return true, result, diags
 }
 
-func (m *tfModel) populateFromMetricCustomIndicator(apiIndicator kbapi.SLOsIndicatorPropertiesCustomMetric) diag.Diagnostics {
+func (m *tfModel) populateFromMetricCustomIndicator(apiIndicator kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric) diag.Diagnostics {
 	diags := diag.Diagnostics{}
 
 	p := apiIndicator.Params
 	ind := tfMetricCustomIndicator{
 		Index:          types.StringValue(p.Index),
 		TimestampField: types.StringValue(p.TimestampField),
-		Filter:         types.StringPointerValue(p.Filter),
+		Filter:         optUnionString(p.Filter),
 
 		DataViewID: typeutils.StringishPointerValue(p.DataViewId)}
 
-	goodMetrics := make([]tfMetricCustomMetric, 0, len(p.Good.Metrics))
-	for i, mtr := range p.Good.Metrics {
-		// Dispatch on aggregation value: doc_count → Metrics1, otherwise → Metrics0.
-		// As* calls always unmarshal; we check the aggregation field to pick the right variant.
-		m1, _ := mtr.AsSLOsIndicatorPropertiesCustomMetricParamsGoodMetrics1()
-		if string(m1.Aggregation) == string(kbapi.SLOsIndicatorPropertiesCustomMetricParamsGoodMetrics1AggregationDocCount) {
-			goodMetrics = append(goodMetrics, tfMetricCustomMetric{
-				Name:        types.StringValue(m1.Name),
-				Aggregation: types.StringValue(string(m1.Aggregation)),
-				Field:       types.StringNull(),
-				Filter:      types.StringPointerValue(m1.Filter),
-			})
-		} else {
-			m0, _ := mtr.AsSLOsIndicatorPropertiesCustomMetricParamsGoodMetrics0()
-			if m0.Name == "" {
-				diags.AddError("Unexpected API response", fmt.Sprintf("good.metrics[%d]: unrecognised metric variant", i))
-				return diags
-			}
-			goodMetrics = append(goodMetrics, tfMetricCustomMetric{
-				Name:        types.StringValue(m0.Name),
-				Aggregation: types.StringValue(string(m0.Aggregation)),
-				Field:       types.StringValue(m0.Field),
-				Filter:      types.StringPointerValue(m0.Filter),
-			})
-		}
-	}
-
-	totalMetrics := make([]tfMetricCustomMetric, 0, len(p.Total.Metrics))
-	for i, mtr := range p.Total.Metrics {
-		// Dispatch on aggregation value: doc_count → Metrics1, otherwise → Metrics0.
-		m1, _ := mtr.AsSLOsIndicatorPropertiesCustomMetricParamsTotalMetrics1()
-		if string(m1.Aggregation) == string(kbapi.SLOsIndicatorPropertiesCustomMetricParamsTotalMetrics1AggregationDocCount) {
-			totalMetrics = append(totalMetrics, tfMetricCustomMetric{
-				Name:        types.StringValue(m1.Name),
-				Aggregation: types.StringValue(string(m1.Aggregation)),
-				Field:       types.StringNull(),
-				Filter:      types.StringPointerValue(m1.Filter),
-			})
-		} else {
-			m0, _ := mtr.AsSLOsIndicatorPropertiesCustomMetricParamsTotalMetrics0()
-			if m0.Name == "" {
-				diags.AddError("Unexpected API response", fmt.Sprintf("total.metrics[%d]: unrecognised metric variant", i))
-				return diags
-			}
-			totalMetrics = append(totalMetrics, tfMetricCustomMetric{
-				Name:        types.StringValue(m0.Name),
-				Aggregation: types.StringValue(string(m0.Aggregation)),
-				Field:       types.StringValue(m0.Field),
-				Filter:      types.StringPointerValue(m0.Filter),
-			})
-		}
+	goodMetrics := metricItemsToTF(p.Good.Metrics, "good", &diags)
+	totalMetrics := metricItemsToTF(p.Total.Metrics, "total", &diags)
+	if diags.HasError() {
+		return diags
 	}
 
 	ind.Good = []tfMetricCustomEquation{{

@@ -48,7 +48,7 @@ func TestApmAvailabilityIndicator_ToAPI(t *testing.T) {
 		require.True(t, ok)
 		require.False(t, diags.HasError())
 
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmAvailability()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability()
 		require.NoError(t, err)
 		assert.Equal(t, indicatorAddressToType["apm_availability_indicator"], apiInd.Type)
 		assert.Equal(t, "svc", apiInd.Params.Service)
@@ -73,7 +73,7 @@ func TestApmAvailabilityIndicator_ToAPI(t *testing.T) {
 		ok, ind, diags := m.apmAvailabilityIndicatorToAPI()
 		require.True(t, ok)
 		require.False(t, diags.HasError())
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmAvailability()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability()
 		require.NoError(t, err)
 		assert.Nil(t, apiInd.Params.Filter)
 	})
@@ -91,7 +91,7 @@ func TestApmAvailabilityIndicator_ToAPI(t *testing.T) {
 		ok, ind, diags := m.apmAvailabilityIndicatorToAPI()
 		require.True(t, ok)
 		require.False(t, diags.HasError())
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmAvailability()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability()
 		require.NoError(t, err)
 		assert.Nil(t, apiInd.Params.Filter)
 	})
@@ -100,7 +100,7 @@ func TestApmAvailabilityIndicator_ToAPI(t *testing.T) {
 func TestApmAvailabilityIndicator_PopulateFromAPI(t *testing.T) {
 	t.Run("maps all fields with optional filter", func(t *testing.T) {
 		filter := "service.name:foo"
-		api := kbapi.SLOsIndicatorPropertiesApmAvailability{
+		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability{
 			Params: struct {
 				Environment     string  `json:"environment"`
 				Filter          *string `json:"filter,omitempty"`
@@ -133,7 +133,7 @@ func TestApmAvailabilityIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("sets filter to null when not present", func(t *testing.T) {
-		api := kbapi.SLOsIndicatorPropertiesApmAvailability{
+		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability{
 			Params: struct {
 				Environment     string  `json:"environment"`
 				Filter          *string `json:"filter,omitempty"`

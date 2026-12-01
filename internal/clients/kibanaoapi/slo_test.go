@@ -30,15 +30,15 @@ const testTimestampField = "@timestamp"
 // kbapiTestArtifacts is a test helper; nested field name matches generated kbapi.
 //
 //nolint:revive // var-naming: `Id` matches kbapi SLOsArtifacts OpenAPI
-func kbapiTestArtifacts(dashboardID string) *kbapi.SLOsArtifacts {
-	return &kbapi.SLOsArtifacts{Dashboards: &[]struct {
+func kbapiTestArtifacts(dashboardID string) *kbapi.KibanaHTTPAPIsSLOArtifacts {
+	return &kbapi.KibanaHTTPAPIsSLOArtifacts{Dashboards: &[]struct {
 		Id string `json:"id"`
 	}{{Id: dashboardID}}}
 }
 
-func makeApmAvailabilityIndicator(t *testing.T) kbapi.SLOsSloWithSummaryResponse_Indicator {
+func makeApmAvailabilityIndicator(t *testing.T) kbapi.KibanaHTTPAPIsSLOIndicator {
 	t.Helper()
-	ind := kbapi.SLOsIndicatorPropertiesApmAvailability{
+	ind := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability{
 		Type: "sli.apm.transactionErrorRate",
 		Params: struct {
 			Environment     string  `json:"environment"`
@@ -55,28 +55,28 @@ func makeApmAvailabilityIndicator(t *testing.T) kbapi.SLOsSloWithSummaryResponse
 			Index:           "slo-index",
 		},
 	}
-	var result kbapi.SLOsSloWithSummaryResponse_Indicator
-	require.NoError(t, result.FromSLOsIndicatorPropertiesApmAvailability(ind))
+	var result kbapi.KibanaHTTPAPIsSLOIndicator
+	require.NoError(t, result.FromKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability(ind))
 	return result
 }
 
-func makeKqlGood(t *testing.T, kql string) kbapi.SLOsKqlWithFiltersGood {
+func makeKqlGood(t *testing.T, kql string) kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood {
 	t.Helper()
-	var g kbapi.SLOsKqlWithFiltersGood
-	require.NoError(t, g.FromSLOsKqlWithFiltersGood0(kql))
+	var g kbapi.KibanaHTTPAPIsSLOKqlWithFiltersGood
+	require.NoError(t, g.FromKibanaHTTPAPIsSLOKqlWithFiltersGood0(kql))
 	return g
 }
 
-func makeKqlTotal(t *testing.T, kql string) kbapi.SLOsKqlWithFiltersTotal {
+func makeKqlTotal(t *testing.T, kql string) kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal {
 	t.Helper()
-	var to kbapi.SLOsKqlWithFiltersTotal
-	require.NoError(t, to.FromSLOsKqlWithFiltersTotal0(kql))
+	var to kbapi.KibanaHTTPAPIsSLOKqlWithFiltersTotal
+	require.NoError(t, to.FromKibanaHTTPAPIsSLOKqlWithFiltersTotal0(kql))
 	return to
 }
 
-func makeApmAvail(t *testing.T) kbapi.SLOsIndicatorPropertiesApmAvailability {
+func makeApmAvail(t *testing.T) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability {
 	t.Helper()
-	return kbapi.SLOsIndicatorPropertiesApmAvailability{
+	return kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability{
 		Type: "sli.apm.transactionErrorRate",
 		Params: struct {
 			Environment     string  `json:"environment"`
@@ -89,9 +89,9 @@ func makeApmAvail(t *testing.T) kbapi.SLOsIndicatorPropertiesApmAvailability {
 	}
 }
 
-func makeApmLatency(t *testing.T) kbapi.SLOsIndicatorPropertiesApmLatency {
+func makeApmLatency(t *testing.T) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency {
 	t.Helper()
-	return kbapi.SLOsIndicatorPropertiesApmLatency{
+	return kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency{
 		Type: "sli.apm.transactionDuration",
 		Params: struct {
 			Environment     string  `json:"environment"`
@@ -105,9 +105,9 @@ func makeApmLatency(t *testing.T) kbapi.SLOsIndicatorPropertiesApmLatency {
 	}
 }
 
-func makeCustomKql(t *testing.T) kbapi.SLOsIndicatorPropertiesCustomKql {
+func makeCustomKql(t *testing.T) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql {
 	t.Helper()
-	ind := kbapi.SLOsIndicatorPropertiesCustomKql{Type: "sli.kql.custom"}
+	ind := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql{Type: "sli.kql.custom"}
 	ind.Params.Index = "i"
 	ind.Params.TimestampField = testTimestampField
 	ind.Params.Good = makeKqlGood(t, "status:200")
@@ -115,9 +115,9 @@ func makeCustomKql(t *testing.T) kbapi.SLOsIndicatorPropertiesCustomKql {
 	return ind
 }
 
-func makeCustomMetric(t *testing.T) kbapi.SLOsIndicatorPropertiesCustomMetric {
+func makeCustomMetric(t *testing.T) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric {
 	t.Helper()
-	ind := kbapi.SLOsIndicatorPropertiesCustomMetric{Type: "sli.metric.custom"}
+	ind := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric{Type: "sli.metric.custom"}
 	ind.Params.Index = "i"
 	ind.Params.TimestampField = testTimestampField
 	ind.Params.Good.Equation = "A"
@@ -125,9 +125,9 @@ func makeCustomMetric(t *testing.T) kbapi.SLOsIndicatorPropertiesCustomMetric {
 	return ind
 }
 
-func makeHistogram(t *testing.T) kbapi.SLOsIndicatorPropertiesHistogram {
+func makeHistogram(t *testing.T) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram {
 	t.Helper()
-	ind := kbapi.SLOsIndicatorPropertiesHistogram{Type: "sli.histogram.custom"}
+	ind := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram{Type: "sli.histogram.custom"}
 	ind.Params.Index = "i"
 	ind.Params.TimestampField = testTimestampField
 	ind.Params.Good.Aggregation = "value_count"
@@ -137,9 +137,9 @@ func makeHistogram(t *testing.T) kbapi.SLOsIndicatorPropertiesHistogram {
 	return ind
 }
 
-func makeTimesliceMetric(t *testing.T) kbapi.SLOsIndicatorPropertiesTimesliceMetric {
+func makeTimesliceMetric(t *testing.T) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric {
 	t.Helper()
-	ind := kbapi.SLOsIndicatorPropertiesTimesliceMetric{Type: "sli.metric.timeslice"}
+	ind := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric{Type: "sli.metric.timeslice"}
 	ind.Params.Index = "i"
 	ind.Params.TimestampField = testTimestampField
 	ind.Params.Metric.Comparator = "GT"
@@ -148,23 +148,23 @@ func makeTimesliceMetric(t *testing.T) kbapi.SLOsIndicatorPropertiesTimesliceMet
 	return ind
 }
 
-func makeResponseIndicator(t *testing.T, ind any) kbapi.SLOsSloWithSummaryResponse_Indicator {
+func makeResponseIndicator(t *testing.T, ind any) kbapi.KibanaHTTPAPIsSLOIndicator {
 	t.Helper()
-	var result kbapi.SLOsSloWithSummaryResponse_Indicator
+	var result kbapi.KibanaHTTPAPIsSLOIndicator
 	var err error
 	switch v := ind.(type) {
-	case kbapi.SLOsIndicatorPropertiesApmAvailability:
-		err = result.FromSLOsIndicatorPropertiesApmAvailability(v)
-	case kbapi.SLOsIndicatorPropertiesApmLatency:
-		err = result.FromSLOsIndicatorPropertiesApmLatency(v)
-	case kbapi.SLOsIndicatorPropertiesCustomKql:
-		err = result.FromSLOsIndicatorPropertiesCustomKql(v)
-	case kbapi.SLOsIndicatorPropertiesCustomMetric:
-		err = result.FromSLOsIndicatorPropertiesCustomMetric(v)
-	case kbapi.SLOsIndicatorPropertiesHistogram:
-		err = result.FromSLOsIndicatorPropertiesHistogram(v)
-	case kbapi.SLOsIndicatorPropertiesTimesliceMetric:
-		err = result.FromSLOsIndicatorPropertiesTimesliceMetric(v)
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability:
+		err = result.FromKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability(v)
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency:
+		err = result.FromKibanaHTTPAPIsSLOIndicatorPropertiesApmLatency(v)
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql:
+		err = result.FromKibanaHTTPAPIsSLOIndicatorPropertiesCustomKql(v)
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric:
+		err = result.FromKibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric(v)
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram:
+		err = result.FromKibanaHTTPAPIsSLOIndicatorPropertiesHistogram(v)
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric:
+		err = result.FromKibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric(v)
 	default:
 		t.Fatalf("unhandled indicator type in test helper: %T", ind)
 	}
@@ -207,20 +207,20 @@ func Test_SloResponseToModel(t *testing.T) {
 	tests := []struct {
 		name          string
 		spaceID       string
-		sloResponse   *kbapi.SLOsSloWithSummaryResponse
+		sloResponse   *kbapi.KibanaHTTPAPIsSLOWithSummaryResponse
 		expectedModel *models.Slo
 	}{
 		{
 			name:    "should return a model with the correct values",
 			spaceID: "space-id",
-			sloResponse: &kbapi.SLOsSloWithSummaryResponse{
+			sloResponse: &kbapi.KibanaHTTPAPIsSLOWithSummaryResponse{
 				Id:              "slo-id",
 				Name:            "slo-name",
 				Description:     "slo-description",
 				Indicator:       makeApmAvailabilityIndicator(t),
-				TimeWindow:      kbapi.SLOsTimeWindow{Duration: "7d", Type: "rolling"},
+				TimeWindow:      kbapi.KibanaHTTPAPIsSLOTimeWindow{Duration: "7d", Type: "rolling"},
 				BudgetingMethod: "occurrences",
-				Settings: kbapi.SLOsSettings{
+				Settings: kbapi.KibanaHTTPAPIsSLOSettings{
 					SyncDelay: &syncDelay,
 				},
 			},
@@ -230,23 +230,23 @@ func Test_SloResponseToModel(t *testing.T) {
 				Name:            "slo-name",
 				Description:     "slo-description",
 				Indicator:       makeApmAvailabilityIndicator(t),
-				TimeWindow:      kbapi.SLOsTimeWindow{Duration: "7d", Type: "rolling"},
+				TimeWindow:      kbapi.KibanaHTTPAPIsSLOTimeWindow{Duration: "7d", Type: "rolling"},
 				BudgetingMethod: "occurrences",
-				Settings:        &kbapi.SLOsSettings{SyncDelay: &syncDelay},
+				Settings:        &kbapi.KibanaHTTPAPIsSLOSettings{SyncDelay: &syncDelay},
 				GroupBy:         nil,
 			},
 		},
 		{
 			name:    "should return tags if available",
 			spaceID: "space-id",
-			sloResponse: &kbapi.SLOsSloWithSummaryResponse{
+			sloResponse: &kbapi.KibanaHTTPAPIsSLOWithSummaryResponse{
 				Id:              "slo-id",
 				Name:            "slo-name",
 				Description:     "slo-description",
 				Indicator:       makeApmAvailabilityIndicator(t),
-				TimeWindow:      kbapi.SLOsTimeWindow{Duration: "7d", Type: "rolling"},
+				TimeWindow:      kbapi.KibanaHTTPAPIsSLOTimeWindow{Duration: "7d", Type: "rolling"},
 				BudgetingMethod: "occurrences",
-				Settings: kbapi.SLOsSettings{
+				Settings: kbapi.KibanaHTTPAPIsSLOSettings{
 					SyncDelay: &syncDelay,
 				},
 				Tags: []string{"tag-1", "another_tag"},
@@ -257,9 +257,9 @@ func Test_SloResponseToModel(t *testing.T) {
 				Name:            "slo-name",
 				Description:     "slo-description",
 				Indicator:       makeApmAvailabilityIndicator(t),
-				TimeWindow:      kbapi.SLOsTimeWindow{Duration: "7d", Type: "rolling"},
+				TimeWindow:      kbapi.KibanaHTTPAPIsSLOTimeWindow{Duration: "7d", Type: "rolling"},
 				BudgetingMethod: "occurrences",
-				Settings:        &kbapi.SLOsSettings{SyncDelay: &syncDelay},
+				Settings:        &kbapi.KibanaHTTPAPIsSLOSettings{SyncDelay: &syncDelay},
 				Tags:            []string{"tag-1", "another_tag"},
 				GroupBy:         nil,
 			},
@@ -273,14 +273,14 @@ func Test_SloResponseToModel(t *testing.T) {
 		{
 			name:    "maps artifacts from get SLO",
 			spaceID: "space-id",
-			sloResponse: &kbapi.SLOsSloWithSummaryResponse{
+			sloResponse: &kbapi.KibanaHTTPAPIsSLOWithSummaryResponse{
 				Id:              "slo-id",
 				Name:            "slo-name",
 				Description:     "slo-description",
 				Indicator:       makeApmAvailabilityIndicator(t),
-				TimeWindow:      kbapi.SLOsTimeWindow{Duration: "7d", Type: "rolling"},
+				TimeWindow:      kbapi.KibanaHTTPAPIsSLOTimeWindow{Duration: "7d", Type: "rolling"},
 				BudgetingMethod: "occurrences",
-				Settings:        kbapi.SLOsSettings{SyncDelay: &syncDelay},
+				Settings:        kbapi.KibanaHTTPAPIsSLOSettings{SyncDelay: &syncDelay},
 				Artifacts:       kbapiTestArtifacts("dashboard-1"),
 			},
 			expectedModel: &models.Slo{
@@ -289,9 +289,9 @@ func Test_SloResponseToModel(t *testing.T) {
 				Name:            "slo-name",
 				Description:     "slo-description",
 				Indicator:       makeApmAvailabilityIndicator(t),
-				TimeWindow:      kbapi.SLOsTimeWindow{Duration: "7d", Type: "rolling"},
+				TimeWindow:      kbapi.KibanaHTTPAPIsSLOTimeWindow{Duration: "7d", Type: "rolling"},
 				BudgetingMethod: "occurrences",
-				Settings:        &kbapi.SLOsSettings{SyncDelay: &syncDelay},
+				Settings:        &kbapi.KibanaHTTPAPIsSLOSettings{SyncDelay: &syncDelay},
 				Artifacts:       kbapiTestArtifacts("dashboard-1"),
 				GroupBy:         nil,
 			},

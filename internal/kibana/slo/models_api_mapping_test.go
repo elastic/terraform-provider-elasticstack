@@ -28,9 +28,9 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func apmAvailabilityIndicatorUnion(t *testing.T) kbapi.SLOsSloWithSummaryResponse_Indicator {
+func apmAvailabilityIndicatorUnion(t *testing.T) kbapi.KibanaHTTPAPIsSLOIndicator {
 	t.Helper()
-	ind := kbapi.SLOsIndicatorPropertiesApmAvailability{
+	ind := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability{
 		Type: "sli.apm.transactionErrorRate",
 		Params: struct {
 			Environment     string  `json:"environment"`
@@ -47,12 +47,12 @@ func apmAvailabilityIndicatorUnion(t *testing.T) kbapi.SLOsSloWithSummaryRespons
 			Index:           "apm-*",
 		},
 	}
-	var out kbapi.SLOsSloWithSummaryResponse_Indicator
-	require.NoError(t, out.FromSLOsIndicatorPropertiesApmAvailability(ind))
+	var out kbapi.KibanaHTTPAPIsSLOIndicator
+	require.NoError(t, out.FromKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability(ind))
 	return out
 }
 
-func baseAPIModel(ind kbapi.SLOsSloWithSummaryResponse_Indicator) *models.Slo {
+func baseAPIModel(ind kbapi.KibanaHTTPAPIsSLOIndicator) *models.Slo {
 	return &models.Slo{
 		SloID:           "slo-1",
 		SpaceID:         "default",
@@ -60,8 +60,8 @@ func baseAPIModel(ind kbapi.SLOsSloWithSummaryResponse_Indicator) *models.Slo {
 		Description:     "d",
 		BudgetingMethod: kbapi.Occurrences,
 		Indicator:       ind,
-		TimeWindow:      kbapi.SLOsTimeWindow{Duration: "7d", Type: "rolling"},
-		Objective:       kbapi.SLOsObjective{Target: 0.99},
+		TimeWindow:      kbapi.KibanaHTTPAPIsSLOTimeWindow{Duration: "7d", Type: "rolling"},
+		Objective:       kbapi.KibanaHTTPAPIsSLOObjective{Target: 0.99},
 	}
 }
 
@@ -129,7 +129,7 @@ func TestPopulateFromAPI_settingsAndEnabled(t *testing.T) {
 	sync := "1m"
 	sf := "@timestamp"
 	api := baseAPIModel(apmAvailabilityIndicatorUnion(t))
-	api.Settings = &kbapi.SLOsSettings{SyncDelay: &sync, SyncField: &sf}
+	api.Settings = &kbapi.KibanaHTTPAPIsSLOSettings{SyncDelay: &sync, SyncField: &sf}
 	api.Enabled = true
 
 	m := tfModel{
@@ -146,7 +146,7 @@ func TestPopulateFromAPI_settingsAndEnabled(t *testing.T) {
 func TestPopulateFromAPI_artifacts(t *testing.T) {
 	t.Run("maps API references when state had not configured artifacts", func(t *testing.T) {
 		api := baseAPIModel(apmAvailabilityIndicatorUnion(t))
-		api.Artifacts = &kbapi.SLOsArtifacts{Dashboards: &[]struct {
+		api.Artifacts = &kbapi.KibanaHTTPAPIsSLOArtifacts{Dashboards: &[]struct {
 			//nolint:revive // kibana: generated field
 			Id string `json:"id"`
 		}{{
@@ -174,7 +174,7 @@ func TestPopulateFromAPI_artifacts(t *testing.T) {
 
 	t.Run("empty list when state had the block and API has no references", func(t *testing.T) {
 		api := baseAPIModel(apmAvailabilityIndicatorUnion(t))
-		api.Artifacts = &kbapi.SLOsArtifacts{Dashboards: &[]struct {
+		api.Artifacts = &kbapi.KibanaHTTPAPIsSLOArtifacts{Dashboards: &[]struct {
 			//nolint:revive // kibana: generated field
 			Id string `json:"id"`
 		}{}}

@@ -13575,13 +13575,112 @@ func (e KibanaHTTPAPIsVisLegacyColorByValueType) Valid() bool {
 	}
 }
 
-// Defines values for KibanaHTTPAPIsVisLegacyMetricNoESQLType.
+// Defines values for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Trigger.
 const (
-	LegacyMetric KibanaHTTPAPIsVisLegacyMetricNoESQLType = "legacy_metric"
+	KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0TriggerOnApplyFilter KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Trigger = "on_apply_filter"
 )
 
-// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisLegacyMetricNoESQLType enum.
-func (e KibanaHTTPAPIsVisLegacyMetricNoESQLType) Valid() bool {
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Trigger enum.
+func (e KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Trigger) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0TriggerOnApplyFilter:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Type.
+const (
+	KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0TypeDashboardDrilldown KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Type = "dashboard_drilldown"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Type enum.
+func (e KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Type) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0TypeDashboardDrilldown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Trigger.
+const (
+	KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1TriggerOnApplyFilter KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Trigger = "on_apply_filter"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Trigger enum.
+func (e KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Trigger) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1TriggerOnApplyFilter:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Type.
+const (
+	KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1TypeDiscoverDrilldown KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Type = "discover_drilldown"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Type enum.
+func (e KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Type) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1TypeDiscoverDrilldown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger.
+const (
+	KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TriggerOnClickRow      KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger = "on_click_row"
+	KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TriggerOnClickValue    KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger = "on_click_value"
+	KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TriggerOnOpenPanelMenu KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger = "on_open_panel_menu"
+	KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TriggerOnSelectRange   KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger = "on_select_range"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger enum.
+func (e KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TriggerOnClickRow:
+		return true
+	case KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TriggerOnClickValue:
+		return true
+	case KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TriggerOnOpenPanelMenu:
+		return true
+	case KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TriggerOnSelectRange:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Type.
+const (
+	KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TypeUrlDrilldown KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Type = "url_drilldown"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Type enum.
+func (e KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Type) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2TypeUrlDrilldown:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelType.
+const (
+	LegacyMetric KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelType = "legacy_metric"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelType enum.
+func (e KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelType) Valid() bool {
 	switch e {
 	case LegacyMetric:
 		return true
@@ -16601,13 +16700,13 @@ func (e KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns0Trigger) Valid() bo
 
 // Defines values for KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns0Type.
 const (
-	KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns0TypeDashboardDrilldown KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns0Type = "dashboard_drilldown"
+	DashboardDrilldown KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns0Type = "dashboard_drilldown"
 )
 
 // Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns0Type enum.
 func (e KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns0Type) Valid() bool {
 	switch e {
-	case KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns0TypeDashboardDrilldown:
+	case DashboardDrilldown:
 		return true
 	default:
 		return false
@@ -16631,13 +16730,13 @@ func (e KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns1Trigger) Valid() bo
 
 // Defines values for KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns1Type.
 const (
-	DiscoverDrilldown KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns1Type = "discover_drilldown"
+	KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns1TypeDiscoverDrilldown KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns1Type = "discover_drilldown"
 )
 
 // Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns1Type enum.
 func (e KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns1Type) Valid() bool {
 	switch e {
-	case DiscoverDrilldown:
+	case KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns1TypeDiscoverDrilldown:
 		return true
 	default:
 		return false
@@ -16646,22 +16745,22 @@ func (e KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns1Type) Valid() bool 
 
 // Defines values for KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger.
 const (
-	OnClickRow      KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger = "on_click_row"
-	OnClickValue    KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger = "on_click_value"
-	OnOpenPanelMenu KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger = "on_open_panel_menu"
-	OnSelectRange   KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger = "on_select_range"
+	KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TriggerOnClickRow      KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger = "on_click_row"
+	KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TriggerOnClickValue    KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger = "on_click_value"
+	KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TriggerOnOpenPanelMenu KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger = "on_open_panel_menu"
+	KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TriggerOnSelectRange   KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger = "on_select_range"
 )
 
 // Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger enum.
 func (e KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger) Valid() bool {
 	switch e {
-	case OnClickRow:
+	case KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TriggerOnClickRow:
 		return true
-	case OnClickValue:
+	case KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TriggerOnClickValue:
 		return true
-	case OnOpenPanelMenu:
+	case KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TriggerOnOpenPanelMenu:
 		return true
-	case OnSelectRange:
+	case KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TriggerOnSelectRange:
 		return true
 	default:
 		return false
@@ -16670,13 +16769,13 @@ func (e KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Trigger) Valid() bo
 
 // Defines values for KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Type.
 const (
-	KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TypeUrlDrilldown KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Type = "url_drilldown"
+	UrlDrilldown KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Type = "url_drilldown"
 )
 
 // Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Type enum.
 func (e KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2Type) Valid() bool {
 	switch e {
-	case KibanaHTTPAPIsVisXyChartNoESQLByValuePanelDrilldowns2TypeUrlDrilldown:
+	case UrlDrilldown:
 		return true
 	default:
 		return false
@@ -38690,7 +38789,7 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency struct {
 		Service KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_Service `json:"service"`
 
 		// Threshold The latency threshold in milliseconds
-		Threshold float32 `json:"threshold"`
+		Threshold float64 `json:"threshold"`
 
 		// TransactionName The APM transaction name or "*"
 		TransactionName KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_TransactionName `json:"transactionName"`
@@ -39040,10 +39139,10 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesHistogramParamsGood1 struct {
 	Filter *KibanaHTTPAPIsSLOIndicatorPropertiesHistogram_Params_Good_1_Filter `json:"filter,omitempty"`
 
 	// From The starting value of the range. Only required for "range" aggregations.
-	From float32 `json:"from"`
+	From float64 `json:"from"`
 
 	// To The ending value of the range. Only required for "range" aggregations.
-	To float32 `json:"to"`
+	To float64 `json:"to"`
 }
 
 // KibanaHTTPAPIsSLOIndicatorPropertiesHistogramParamsGood1Aggregation The type of aggregation to use.
@@ -39097,10 +39196,10 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesHistogramParamsTotal1 struct {
 	Filter *KibanaHTTPAPIsSLOIndicatorPropertiesHistogram_Params_Total_1_Filter `json:"filter,omitempty"`
 
 	// From The starting value of the range. Only required for "range" aggregations.
-	From float32 `json:"from"`
+	From float64 `json:"from"`
 
 	// To The ending value of the range. Only required for "range" aggregations.
-	To float32 `json:"to"`
+	To float64 `json:"to"`
 }
 
 // KibanaHTTPAPIsSLOIndicatorPropertiesHistogramParamsTotal1Aggregation The type of aggregation to use.
@@ -39260,7 +39359,7 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric struct {
 			Metrics []KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item `json:"metrics"`
 
 			// Threshold The threshold used to determine if the metric is a good slice or not.
-			Threshold float32 `json:"threshold"`
+			Threshold float64 `json:"threshold"`
 		} `json:"metric"`
 
 		// TimestampField The timestamp field used in the source indice.
@@ -39301,10 +39400,10 @@ type KibanaHTTPAPIsSLOKqlWithFilters struct {
 // KibanaHTTPAPIsSLOObjective Defines properties for the SLO objective
 type KibanaHTTPAPIsSLOObjective struct {
 	// Target the target objective between 0 and 1 excluded
-	Target float32 `json:"target"`
+	Target float64 `json:"target"`
 
 	// TimesliceTarget the target objective for each slice when using a timeslices budgeting method
-	TimesliceTarget *float32 `json:"timesliceTarget,omitempty"`
+	TimesliceTarget *float64 `json:"timesliceTarget,omitempty"`
 
 	// TimesliceWindow the duration of each slice when using a timeslices budgeting method, as {duraton}{unit}
 	TimesliceWindow *string `json:"timesliceWindow,omitempty"`
@@ -39520,7 +39619,7 @@ type KibanaHTTPAPIsSLOTimesliceMetricPercentileMetric struct {
 	Name string `json:"name"`
 
 	// Percentile The percentile value.
-	Percentile float32 `json:"percentile"`
+	Percentile float64 `json:"percentile"`
 }
 
 // KibanaHTTPAPIsSLOTimesliceMetricPercentileMetricAggregation The aggregation type of the metric. Only valid option is "percentile"
@@ -57616,9 +57715,6 @@ type KibanaHTTPAPIsVisLegacyColorByValueRange string
 // KibanaHTTPAPIsVisLegacyColorByValueType defines model for KibanaHTTPAPIsVisLegacyColorByValue.Type.
 type KibanaHTTPAPIsVisLegacyColorByValueType string
 
-// KibanaHTTPAPIsVisLegacyMetricChartByValuePanel Legacy Metric configuration using a data view. Superseded by the Metric chart type.
-type KibanaHTTPAPIsVisLegacyMetricChartByValuePanel = KibanaHTTPAPIsVisLegacyMetricNoESQL
-
 // KibanaHTTPAPIsVisLegacyMetricCountMetric defines model for Kibana_HTTP_APIs_visLegacyMetricCountMetric.
 type KibanaHTTPAPIsVisLegacyMetricCountMetric = KibanaHTTPAPIsVisCountMetricOperation
 
@@ -57628,48 +57724,120 @@ type KibanaHTTPAPIsVisLegacyMetricFormula = KibanaHTTPAPIsVisFormulaOperation
 // KibanaHTTPAPIsVisLegacyMetricLastValue defines model for Kibana_HTTP_APIs_visLegacyMetricLastValue.
 type KibanaHTTPAPIsVisLegacyMetricLastValue = KibanaHTTPAPIsVisLastValueOperation
 
-// KibanaHTTPAPIsVisLegacyMetricNoESQL Legacy Metric configuration using a data view. Superseded by the Metric chart type.
-type KibanaHTTPAPIsVisLegacyMetricNoESQL struct {
-	DataSource KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource `json:"data_source"`
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel Legacy Metric configuration using a data view. Superseded by the Metric chart type.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel struct {
+	DataSource KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource `json:"data_source"`
 
 	// Description The description of the chart. Optional. Any string value or undefined.
-	Description *string `json:"description,omitempty"`
+	Description *string                                                            `json:"description,omitempty"`
+	Drilldowns  *[]KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item `json:"drilldowns,omitempty"`
 
 	// Filters Filters applied to the panel
 	Filters *KibanaHTTPAPIsVisPanelFilters `json:"filters,omitempty"`
 
+	// HideBorder When true, the panel border is hidden. Defaults to false.
+	HideBorder *bool `json:"hide_border,omitempty"`
+
+	// HideTitle When true, the panel title is hidden. Defaults to false.
+	HideTitle *bool `json:"hide_title,omitempty"`
+
 	// IgnoreGlobalFilters When `true`, ignores global filters when fetching data for this layer. Defaults to `false`.
-	IgnoreGlobalFilters *bool                                      `json:"ignore_global_filters,omitempty"`
-	Metric              KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric `json:"metric"`
+	IgnoreGlobalFilters *bool                                                  `json:"ignore_global_filters,omitempty"`
+	Metric              KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric `json:"metric"`
 
 	// Query A KQL or Lucene query that filters panel data. Applied on top of any dashboard-level filters.
-	Query *KibanaHTTPAPIsVisFilterSimple `json:"query,omitempty"`
+	Query      *KibanaHTTPAPIsVisFilterSimple                            `json:"query,omitempty"`
+	References *[]KibanaHTTPAPIsKbnContentManagementUtilsReferenceSchema `json:"references,omitempty"`
 
 	// Sampling Sampling factor between 0 (no sampling) and 1 (full sampling).
 	Sampling *float32 `json:"sampling,omitempty"`
 
+	// TimeRange Specifies the time range for a query.
+	TimeRange *KibanaHTTPAPIsKbnEsQueryServerTimeRangeSchema `json:"time_range,omitempty"`
+
 	// Title The title of the chart displayed in the panel. Optional. Any string value or undefined.
-	Title *string                                 `json:"title,omitempty"`
-	Type  KibanaHTTPAPIsVisLegacyMetricNoESQLType `json:"type"`
+	Title *string                                             `json:"title,omitempty"`
+	Type  KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelType `json:"type"`
 }
 
-// KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource defines model for KibanaHTTPAPIsVisLegacyMetricNoESQL.DataSource.
-type KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource struct {
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource defines model for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel.DataSource.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource struct {
 	union json.RawMessage
 }
 
-// KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 defines model for .
-type KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 struct {
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0 defines model for .
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0 struct {
+	DashboardId string `json:"dashboard_id"`
+	Label       string `json:"label"`
+
+	// OpenInNewTab When enabled, the dashboard opens in a new browser tab.
+	OpenInNewTab *bool                                                             `json:"open_in_new_tab,omitempty"`
+	Trigger      KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Trigger `json:"trigger"`
+	Type         KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Type    `json:"type"`
+
+	// UseFilters When enabled, filters are passed to the opening dashboard.
+	UseFilters *bool `json:"use_filters,omitempty"`
+
+	// UseTimeRange When enabled, time range is passed to the opening dashboard.
+	UseTimeRange *bool `json:"use_time_range,omitempty"`
+}
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Trigger defines model for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel.Drilldowns.0.Trigger.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Trigger string
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Type defines model for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel.Drilldowns.0.Type.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0Type string
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1 defines model for .
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1 struct {
+	Label        string                                                            `json:"label"`
+	OpenInNewTab *bool                                                             `json:"open_in_new_tab,omitempty"`
+	Trigger      KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Trigger `json:"trigger"`
+	Type         KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Type    `json:"type"`
+}
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Trigger defines model for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel.Drilldowns.1.Trigger.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Trigger string
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Type defines model for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel.Drilldowns.1.Type.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1Type string
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2 defines model for .
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2 struct {
+	// EncodeUrl When true, URL is escaped using percent encoding
+	EncodeUrl    *bool                                                             `json:"encode_url,omitempty"`
+	Label        string                                                            `json:"label"`
+	OpenInNewTab *bool                                                             `json:"open_in_new_tab,omitempty"`
+	Trigger      KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger `json:"trigger"`
+	Type         KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Type    `json:"type"`
+
+	// Url Templated Url. Variables documented at https://www.elastic.co/docs/explore-analyze/dashboards/drilldowns#url-template-variable
+	Url string `json:"url"`
+}
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger defines model for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel.Drilldowns.2.Trigger.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Trigger string
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Type defines model for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel.Drilldowns.2.Type.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2Type string
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item defines model for Kibana_HTTP_APIs_visLegacyMetricNoESQLByValuePanel.drilldowns.Item.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item struct {
 	union json.RawMessage
 }
 
-// KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric defines model for KibanaHTTPAPIsVisLegacyMetricNoESQL.Metric.
-type KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric struct {
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 defines model for .
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 struct {
 	union json.RawMessage
 }
 
-// KibanaHTTPAPIsVisLegacyMetricNoESQLType defines model for KibanaHTTPAPIsVisLegacyMetricNoESQL.Type.
-type KibanaHTTPAPIsVisLegacyMetricNoESQLType string
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric defines model for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel.Metric.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelType defines model for KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel.Type.
+type KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelType string
 
 // KibanaHTTPAPIsVisLegacyMetricPercentile defines model for Kibana_HTTP_APIs_visLegacyMetricPercentile.
 type KibanaHTTPAPIsVisLegacyMetricPercentile = KibanaHTTPAPIsVisPercentileOperation
@@ -141462,22 +141630,22 @@ func (t *KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0) MergeKibanaHTTPAPIsVisMe
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricChartByValuePanel returns the union data inside the KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0 as a KibanaHTTPAPIsVisLegacyMetricChartByValuePanel
-func (t KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0) AsKibanaHTTPAPIsVisLegacyMetricChartByValuePanel() (KibanaHTTPAPIsVisLegacyMetricChartByValuePanel, error) {
-	var body KibanaHTTPAPIsVisLegacyMetricChartByValuePanel
+// AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel returns the union data inside the KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0 as a KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel
+func (t KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0) AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel() (KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel, error) {
+	var body KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricChartByValuePanel overwrites any union data inside the KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0 as the provided KibanaHTTPAPIsVisLegacyMetricChartByValuePanel
-func (t *KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0) FromKibanaHTTPAPIsVisLegacyMetricChartByValuePanel(v KibanaHTTPAPIsVisLegacyMetricChartByValuePanel) error {
+// FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel overwrites any union data inside the KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0 as the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel
+func (t *KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0) FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricChartByValuePanel performs a merge with any union data inside the KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0, using the provided KibanaHTTPAPIsVisLegacyMetricChartByValuePanel
-func (t *KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0) MergeKibanaHTTPAPIsVisLegacyMetricChartByValuePanel(v KibanaHTTPAPIsVisLegacyMetricChartByValuePanel) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel performs a merge with any union data inside the KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0, using the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel
+func (t *KibanaHTTPAPIsKbnDashboardPanelTypeVisConfig0) MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155448,23 +155616,23 @@ func (t *KibanaHTTPAPIsVisHistogramOperation_Granularity) UnmarshalJSON(b []byte
 	return err
 }
 
-// AsKibanaHTTPAPIsKbnDataViewReferenceSchema returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource as a KibanaHTTPAPIsKbnDataViewReferenceSchema
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) AsKibanaHTTPAPIsKbnDataViewReferenceSchema() (KibanaHTTPAPIsKbnDataViewReferenceSchema, error) {
+// AsKibanaHTTPAPIsKbnDataViewReferenceSchema returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource as a KibanaHTTPAPIsKbnDataViewReferenceSchema
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) AsKibanaHTTPAPIsKbnDataViewReferenceSchema() (KibanaHTTPAPIsKbnDataViewReferenceSchema, error) {
 	var body KibanaHTTPAPIsKbnDataViewReferenceSchema
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsKbnDataViewReferenceSchema overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource as the provided KibanaHTTPAPIsKbnDataViewReferenceSchema
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) FromKibanaHTTPAPIsKbnDataViewReferenceSchema(v KibanaHTTPAPIsKbnDataViewReferenceSchema) error {
+// FromKibanaHTTPAPIsKbnDataViewReferenceSchema overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource as the provided KibanaHTTPAPIsKbnDataViewReferenceSchema
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) FromKibanaHTTPAPIsKbnDataViewReferenceSchema(v KibanaHTTPAPIsKbnDataViewReferenceSchema) error {
 	v.Type = "data_view_reference"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsKbnDataViewReferenceSchema performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource, using the provided KibanaHTTPAPIsKbnDataViewReferenceSchema
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) MergeKibanaHTTPAPIsKbnDataViewReferenceSchema(v KibanaHTTPAPIsKbnDataViewReferenceSchema) error {
+// MergeKibanaHTTPAPIsKbnDataViewReferenceSchema performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource, using the provided KibanaHTTPAPIsKbnDataViewReferenceSchema
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) MergeKibanaHTTPAPIsKbnDataViewReferenceSchema(v KibanaHTTPAPIsKbnDataViewReferenceSchema) error {
 	v.Type = "data_view_reference"
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -155476,23 +155644,23 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) MergeKibanaHTTPAPIsKbnD
 	return err
 }
 
-// AsKibanaHTTPAPIsKbnDataViewSpecSchema returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource as a KibanaHTTPAPIsKbnDataViewSpecSchema
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) AsKibanaHTTPAPIsKbnDataViewSpecSchema() (KibanaHTTPAPIsKbnDataViewSpecSchema, error) {
+// AsKibanaHTTPAPIsKbnDataViewSpecSchema returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource as a KibanaHTTPAPIsKbnDataViewSpecSchema
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) AsKibanaHTTPAPIsKbnDataViewSpecSchema() (KibanaHTTPAPIsKbnDataViewSpecSchema, error) {
 	var body KibanaHTTPAPIsKbnDataViewSpecSchema
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsKbnDataViewSpecSchema overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource as the provided KibanaHTTPAPIsKbnDataViewSpecSchema
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) FromKibanaHTTPAPIsKbnDataViewSpecSchema(v KibanaHTTPAPIsKbnDataViewSpecSchema) error {
+// FromKibanaHTTPAPIsKbnDataViewSpecSchema overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource as the provided KibanaHTTPAPIsKbnDataViewSpecSchema
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) FromKibanaHTTPAPIsKbnDataViewSpecSchema(v KibanaHTTPAPIsKbnDataViewSpecSchema) error {
 	v.Type = "data_view_spec"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsKbnDataViewSpecSchema performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource, using the provided KibanaHTTPAPIsKbnDataViewSpecSchema
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) MergeKibanaHTTPAPIsKbnDataViewSpecSchema(v KibanaHTTPAPIsKbnDataViewSpecSchema) error {
+// MergeKibanaHTTPAPIsKbnDataViewSpecSchema performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource, using the provided KibanaHTTPAPIsKbnDataViewSpecSchema
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) MergeKibanaHTTPAPIsKbnDataViewSpecSchema(v KibanaHTTPAPIsKbnDataViewSpecSchema) error {
 	v.Type = "data_view_spec"
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -155504,7 +155672,7 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) MergeKibanaHTTPAPIsKbnD
 	return err
 }
 
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) Discriminator() (string, error) {
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) Discriminator() (string, error) {
 	var discriminator struct {
 		Discriminator string `json:"type"`
 	}
@@ -155512,7 +155680,7 @@ func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) Discriminator() (string,
 	return discriminator.Discriminator, err
 }
 
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) ValueByDiscriminator() (interface{}, error) {
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) ValueByDiscriminator() (interface{}, error) {
 	discriminator, err := t.Discriminator()
 	if err != nil {
 		return nil, err
@@ -155527,32 +155695,120 @@ func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) ValueByDiscriminator() (
 	}
 }
 
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) MarshalJSON() ([]byte, error) {
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_DataSource) UnmarshalJSON(b []byte) error {
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_DataSource) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricCountMetric returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as a KibanaHTTPAPIsVisLegacyMetricCountMetric
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) AsKibanaHTTPAPIsVisLegacyMetricCountMetric() (KibanaHTTPAPIsVisLegacyMetricCountMetric, error) {
+// AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0 returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item as a KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0() (KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0, error) {
+	var body KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0 overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item as the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0 performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item, using the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1 returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item as a KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1() (KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1, error) {
+	var body KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1 overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item as the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1 performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item, using the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2 returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item as a KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2() (KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2, error) {
+	var body KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2 overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item as the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2 performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item, using the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelDrilldowns2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Drilldowns_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisLegacyMetricCountMetric returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as a KibanaHTTPAPIsVisLegacyMetricCountMetric
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) AsKibanaHTTPAPIsVisLegacyMetricCountMetric() (KibanaHTTPAPIsVisLegacyMetricCountMetric, error) {
 	var body KibanaHTTPAPIsVisLegacyMetricCountMetric
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricCountMetric overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricCountMetric
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) FromKibanaHTTPAPIsVisLegacyMetricCountMetric(v KibanaHTTPAPIsVisLegacyMetricCountMetric) error {
+// FromKibanaHTTPAPIsVisLegacyMetricCountMetric overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricCountMetric
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) FromKibanaHTTPAPIsVisLegacyMetricCountMetric(v KibanaHTTPAPIsVisLegacyMetricCountMetric) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricCountMetric performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricCountMetric
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegacyMetricCountMetric(v KibanaHTTPAPIsVisLegacyMetricCountMetric) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricCountMetric performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricCountMetric
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) MergeKibanaHTTPAPIsVisLegacyMetricCountMetric(v KibanaHTTPAPIsVisLegacyMetricCountMetric) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155563,22 +155819,22 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegac
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as a KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) AsKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric() (KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric, error) {
+// AsKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as a KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) AsKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric() (KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric, error) {
 	var body KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) FromKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric(v KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric) error {
+// FromKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) FromKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric(v KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric(v KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) MergeKibanaHTTPAPIsVisLegacyMetricUniqueCountMetric(v KibanaHTTPAPIsVisLegacyMetricUniqueCountMetric) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155589,22 +155845,22 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegac
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricStatsMetric returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as a KibanaHTTPAPIsVisLegacyMetricStatsMetric
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) AsKibanaHTTPAPIsVisLegacyMetricStatsMetric() (KibanaHTTPAPIsVisLegacyMetricStatsMetric, error) {
+// AsKibanaHTTPAPIsVisLegacyMetricStatsMetric returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as a KibanaHTTPAPIsVisLegacyMetricStatsMetric
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) AsKibanaHTTPAPIsVisLegacyMetricStatsMetric() (KibanaHTTPAPIsVisLegacyMetricStatsMetric, error) {
 	var body KibanaHTTPAPIsVisLegacyMetricStatsMetric
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricStatsMetric overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricStatsMetric
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) FromKibanaHTTPAPIsVisLegacyMetricStatsMetric(v KibanaHTTPAPIsVisLegacyMetricStatsMetric) error {
+// FromKibanaHTTPAPIsVisLegacyMetricStatsMetric overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricStatsMetric
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) FromKibanaHTTPAPIsVisLegacyMetricStatsMetric(v KibanaHTTPAPIsVisLegacyMetricStatsMetric) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricStatsMetric performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricStatsMetric
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegacyMetricStatsMetric(v KibanaHTTPAPIsVisLegacyMetricStatsMetric) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricStatsMetric performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricStatsMetric
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) MergeKibanaHTTPAPIsVisLegacyMetricStatsMetric(v KibanaHTTPAPIsVisLegacyMetricStatsMetric) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155615,22 +155871,22 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegac
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricSumMetric returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as a KibanaHTTPAPIsVisLegacyMetricSumMetric
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) AsKibanaHTTPAPIsVisLegacyMetricSumMetric() (KibanaHTTPAPIsVisLegacyMetricSumMetric, error) {
+// AsKibanaHTTPAPIsVisLegacyMetricSumMetric returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as a KibanaHTTPAPIsVisLegacyMetricSumMetric
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) AsKibanaHTTPAPIsVisLegacyMetricSumMetric() (KibanaHTTPAPIsVisLegacyMetricSumMetric, error) {
 	var body KibanaHTTPAPIsVisLegacyMetricSumMetric
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricSumMetric overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricSumMetric
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) FromKibanaHTTPAPIsVisLegacyMetricSumMetric(v KibanaHTTPAPIsVisLegacyMetricSumMetric) error {
+// FromKibanaHTTPAPIsVisLegacyMetricSumMetric overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricSumMetric
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) FromKibanaHTTPAPIsVisLegacyMetricSumMetric(v KibanaHTTPAPIsVisLegacyMetricSumMetric) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricSumMetric performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricSumMetric
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegacyMetricSumMetric(v KibanaHTTPAPIsVisLegacyMetricSumMetric) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricSumMetric performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricSumMetric
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) MergeKibanaHTTPAPIsVisLegacyMetricSumMetric(v KibanaHTTPAPIsVisLegacyMetricSumMetric) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155641,22 +155897,22 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegac
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricLastValue returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as a KibanaHTTPAPIsVisLegacyMetricLastValue
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) AsKibanaHTTPAPIsVisLegacyMetricLastValue() (KibanaHTTPAPIsVisLegacyMetricLastValue, error) {
+// AsKibanaHTTPAPIsVisLegacyMetricLastValue returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as a KibanaHTTPAPIsVisLegacyMetricLastValue
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) AsKibanaHTTPAPIsVisLegacyMetricLastValue() (KibanaHTTPAPIsVisLegacyMetricLastValue, error) {
 	var body KibanaHTTPAPIsVisLegacyMetricLastValue
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricLastValue overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricLastValue
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) FromKibanaHTTPAPIsVisLegacyMetricLastValue(v KibanaHTTPAPIsVisLegacyMetricLastValue) error {
+// FromKibanaHTTPAPIsVisLegacyMetricLastValue overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricLastValue
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) FromKibanaHTTPAPIsVisLegacyMetricLastValue(v KibanaHTTPAPIsVisLegacyMetricLastValue) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricLastValue performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricLastValue
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegacyMetricLastValue(v KibanaHTTPAPIsVisLegacyMetricLastValue) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricLastValue performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricLastValue
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) MergeKibanaHTTPAPIsVisLegacyMetricLastValue(v KibanaHTTPAPIsVisLegacyMetricLastValue) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155667,22 +155923,22 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegac
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricPercentile returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as a KibanaHTTPAPIsVisLegacyMetricPercentile
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) AsKibanaHTTPAPIsVisLegacyMetricPercentile() (KibanaHTTPAPIsVisLegacyMetricPercentile, error) {
+// AsKibanaHTTPAPIsVisLegacyMetricPercentile returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as a KibanaHTTPAPIsVisLegacyMetricPercentile
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) AsKibanaHTTPAPIsVisLegacyMetricPercentile() (KibanaHTTPAPIsVisLegacyMetricPercentile, error) {
 	var body KibanaHTTPAPIsVisLegacyMetricPercentile
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricPercentile overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricPercentile
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) FromKibanaHTTPAPIsVisLegacyMetricPercentile(v KibanaHTTPAPIsVisLegacyMetricPercentile) error {
+// FromKibanaHTTPAPIsVisLegacyMetricPercentile overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricPercentile
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) FromKibanaHTTPAPIsVisLegacyMetricPercentile(v KibanaHTTPAPIsVisLegacyMetricPercentile) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricPercentile performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricPercentile
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegacyMetricPercentile(v KibanaHTTPAPIsVisLegacyMetricPercentile) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricPercentile performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricPercentile
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) MergeKibanaHTTPAPIsVisLegacyMetricPercentile(v KibanaHTTPAPIsVisLegacyMetricPercentile) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155693,22 +155949,22 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegac
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricPercentileRanks returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as a KibanaHTTPAPIsVisLegacyMetricPercentileRanks
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) AsKibanaHTTPAPIsVisLegacyMetricPercentileRanks() (KibanaHTTPAPIsVisLegacyMetricPercentileRanks, error) {
+// AsKibanaHTTPAPIsVisLegacyMetricPercentileRanks returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as a KibanaHTTPAPIsVisLegacyMetricPercentileRanks
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) AsKibanaHTTPAPIsVisLegacyMetricPercentileRanks() (KibanaHTTPAPIsVisLegacyMetricPercentileRanks, error) {
 	var body KibanaHTTPAPIsVisLegacyMetricPercentileRanks
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricPercentileRanks overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricPercentileRanks
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) FromKibanaHTTPAPIsVisLegacyMetricPercentileRanks(v KibanaHTTPAPIsVisLegacyMetricPercentileRanks) error {
+// FromKibanaHTTPAPIsVisLegacyMetricPercentileRanks overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 as the provided KibanaHTTPAPIsVisLegacyMetricPercentileRanks
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) FromKibanaHTTPAPIsVisLegacyMetricPercentileRanks(v KibanaHTTPAPIsVisLegacyMetricPercentileRanks) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricPercentileRanks performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricPercentileRanks
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegacyMetricPercentileRanks(v KibanaHTTPAPIsVisLegacyMetricPercentileRanks) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricPercentileRanks performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0, using the provided KibanaHTTPAPIsVisLegacyMetricPercentileRanks
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) MergeKibanaHTTPAPIsVisLegacyMetricPercentileRanks(v KibanaHTTPAPIsVisLegacyMetricPercentileRanks) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155719,32 +155975,32 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MergeKibanaHTTPAPIsVisLegac
 	return err
 }
 
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) MarshalJSON() ([]byte, error) {
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) UnmarshalJSON(b []byte) error {
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric as a KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) AsKibanaHTTPAPIsVisLegacyMetricNoESQLMetric0() (KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0, error) {
-	var body KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0
+// AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric as a KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric) AsKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0() (KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0, error) {
+	var body KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric as the provided KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) FromKibanaHTTPAPIsVisLegacyMetricNoESQLMetric0(v KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) error {
+// FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric as the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric) FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricNoESQLMetric0 performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric, using the provided KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) MergeKibanaHTTPAPIsVisLegacyMetricNoESQLMetric0(v KibanaHTTPAPIsVisLegacyMetricNoESQLMetric0) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0 performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric, using the provided KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric) MergeKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0(v KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelMetric0) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155755,22 +156011,22 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) MergeKibanaHTTPAPIsVisLegac
 	return err
 }
 
-// AsKibanaHTTPAPIsVisLegacyMetricFormula returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric as a KibanaHTTPAPIsVisLegacyMetricFormula
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) AsKibanaHTTPAPIsVisLegacyMetricFormula() (KibanaHTTPAPIsVisLegacyMetricFormula, error) {
+// AsKibanaHTTPAPIsVisLegacyMetricFormula returns the union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric as a KibanaHTTPAPIsVisLegacyMetricFormula
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric) AsKibanaHTTPAPIsVisLegacyMetricFormula() (KibanaHTTPAPIsVisLegacyMetricFormula, error) {
 	var body KibanaHTTPAPIsVisLegacyMetricFormula
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisLegacyMetricFormula overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric as the provided KibanaHTTPAPIsVisLegacyMetricFormula
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) FromKibanaHTTPAPIsVisLegacyMetricFormula(v KibanaHTTPAPIsVisLegacyMetricFormula) error {
+// FromKibanaHTTPAPIsVisLegacyMetricFormula overwrites any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric as the provided KibanaHTTPAPIsVisLegacyMetricFormula
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric) FromKibanaHTTPAPIsVisLegacyMetricFormula(v KibanaHTTPAPIsVisLegacyMetricFormula) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisLegacyMetricFormula performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric, using the provided KibanaHTTPAPIsVisLegacyMetricFormula
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) MergeKibanaHTTPAPIsVisLegacyMetricFormula(v KibanaHTTPAPIsVisLegacyMetricFormula) error {
+// MergeKibanaHTTPAPIsVisLegacyMetricFormula performs a merge with any union data inside the KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric, using the provided KibanaHTTPAPIsVisLegacyMetricFormula
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric) MergeKibanaHTTPAPIsVisLegacyMetricFormula(v KibanaHTTPAPIsVisLegacyMetricFormula) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -155781,12 +156037,12 @@ func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) MergeKibanaHTTPAPIsVisLegac
 	return err
 }
 
-func (t KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) MarshalJSON() ([]byte, error) {
+func (t KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *KibanaHTTPAPIsVisLegacyMetricNoESQL_Metric) UnmarshalJSON(b []byte) error {
+func (t *KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel_Metric) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

@@ -49,7 +49,7 @@ func TestApmLatencyIndicator_ToAPI(t *testing.T) {
 		require.True(t, ok)
 		require.False(t, diags.HasError())
 
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmLatency()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmLatency()
 		require.NoError(t, err)
 		assert.Equal(t, indicatorAddressToType["apm_latency_indicator"], apiInd.Type)
 		assert.InDelta(t, 500.0, apiInd.Params.Threshold, 1e-3)
@@ -73,7 +73,7 @@ func TestApmLatencyIndicator_ToAPI(t *testing.T) {
 		ok, ind, diags := m.apmLatencyIndicatorToAPI()
 		require.True(t, ok)
 		require.False(t, diags.HasError())
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmLatency()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmLatency()
 		require.NoError(t, err)
 		assert.Nil(t, apiInd.Params.Filter)
 	})
@@ -82,7 +82,7 @@ func TestApmLatencyIndicator_ToAPI(t *testing.T) {
 func TestApmLatencyIndicator_PopulateFromAPI(t *testing.T) {
 	t.Run("maps all fields including threshold", func(t *testing.T) {
 		filter := testTimesliceSumFilter
-		api := kbapi.SLOsIndicatorPropertiesApmLatency{
+		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency{
 			Params: struct {
 				Environment     string  `json:"environment"`
 				Filter          *string `json:"filter,omitempty"`
@@ -115,7 +115,7 @@ func TestApmLatencyIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("sets filter to null when not present", func(t *testing.T) {
-		api := kbapi.SLOsIndicatorPropertiesApmLatency{
+		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency{
 			Params: struct {
 				Environment     string  `json:"environment"`
 				Filter          *string `json:"filter,omitempty"`

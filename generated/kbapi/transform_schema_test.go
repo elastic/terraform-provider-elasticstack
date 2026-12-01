@@ -796,6 +796,55 @@ func TestFixVisByValueConfigFlattensAndRenamesLeaves(t *testing.T) {
 	}
 }
 
+func TestFixVisByValueConfigFollowsAliasSchemas(t *testing.T) {
+	chartRef := "#/components/schemas/Kibana_HTTP_APIs_legacyChartNoESQL"
+	aliasRef := "#/components/schemas/Kibana_HTTP_APIs_legacyChart"
+	lensRef := "#/components/schemas/Kibana_HTTP_APIs_lensApiConfig"
+	schema := &Schema{
+		Components: Map{
+			"schemas": Map{
+				"Kibana_HTTP_APIs_legacyChartNoESQL": Map{
+					"type":       "object",
+					"properties": Map{"title": Map{"type": "string"}},
+				},
+				// A pure alias: only a $ref plus annotations.
+				"Kibana_HTTP_APIs_legacyChart": Map{
+					"$ref":        chartRef,
+					"title":       "Legacy Chart",
+					"description": "alias",
+				},
+				"Kibana_HTTP_APIs_lensApiConfig": Map{
+					"anyOf": Slice{Map{"$ref": aliasRef}},
+				},
+				"Kibana_HTTP_APIs_kbn-dashboard-panel-type-vis": Map{
+					"properties": Map{
+						"config": Map{
+							"anyOf": Slice{
+								Map{"allOf": Slice{
+									Map{"$ref": lensRef},
+									Map{"type": "object", "properties": Map{"drilldowns": Map{"type": "array"}}},
+								}},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	fixVisByValueConfig(schema)
+
+	leaf := schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_legacyChartNoESQLByValuePanel")
+	if _, ok := leaf.MustGetMap("properties")["drilldowns"]; !ok {
+		t.Fatalf("expected chrome drilldowns on the aliased chart schema: %#v", leaf)
+	}
+	gotLens := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_lensApiConfig.anyOf")
+	wantLens := Slice{Map{"$ref": "#/components/schemas/Kibana_HTTP_APIs_legacyChartNoESQLByValuePanel"}}
+	if !reflect.DeepEqual(gotLens, wantLens) {
+		t.Fatalf("lensApiConfig.anyOf = %#v, want %#v", gotLens, wantLens)
+	}
+}
+
 func TestTransformUnwrapSingleBranchAnyOf(t *testing.T) {
 	schema := &Schema{
 		Components: Map{

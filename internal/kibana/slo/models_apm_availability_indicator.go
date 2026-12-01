@@ -33,52 +33,49 @@ type tfApmAvailabilityIndicator struct {
 	TransactionName types.String `tfsdk:"transaction_name"`
 }
 
-func (m tfModel) apmAvailabilityIndicatorToAPI() (bool, kbapi.SLOsSloWithSummaryResponse_Indicator, diag.Diagnostics) {
+func (m tfModel) apmAvailabilityIndicatorToAPI() (bool, kbapi.KibanaHTTPAPIsSLOIndicator, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 	if len(m.ApmAvailabilityIndicator) != 1 {
-		return false, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return false, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 
 	ind := m.ApmAvailabilityIndicator[0]
 
-	apmAvailability := kbapi.SLOsIndicatorPropertiesApmAvailability{
-		Type: indicatorAddressToType["apm_availability_indicator"],
-		Params: struct {
-			Environment     string  `json:"environment"`
-			Filter          *string `json:"filter,omitempty"`
-			Index           string  `json:"index"`
-			Service         string  `json:"service"`
-			TransactionName string  `json:"transactionName"`
-			TransactionType string  `json:"transactionType"`
-		}{
-			Service:         ind.Service.ValueString(),
-			Environment:     ind.Environment.ValueString(),
-			TransactionType: ind.TransactionType.ValueString(),
-			TransactionName: ind.TransactionName.ValueString(),
-			Filter:          typeutils.ValueStringPointer(ind.Filter),
-			Index:           ind.Index.ValueString(),
-		},
+	var apmAvailability kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability
+	apmAvailability.Type = kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailabilityType(indicatorAddressToType["apm_availability_indicator"])
+	p := &apmAvailability.Params
+	p.Index = ind.Index.ValueString()
+	p.Service = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Service](&diags, "apm_availability_indicator.service", ind.Service.ValueString())
+	p.Environment = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Environment](&diags, "apm_availability_indicator.environment", ind.Environment.ValueString())
+	p.TransactionType = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionType](&diags, "apm_availability_indicator.transaction_type", ind.TransactionType.ValueString())
+	p.TransactionName = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionName](&diags, "apm_availability_indicator.transaction_name", ind.TransactionName.ValueString())
+	if typeutils.IsKnown(ind.Filter) {
+		f := unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Filter](&diags, "apm_availability_indicator.filter", ind.Filter.ValueString())
+		p.Filter = &f
+	}
+	if diags.HasError() {
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 
-	var result kbapi.SLOsSloWithSummaryResponse_Indicator
-	if err := result.FromSLOsIndicatorPropertiesApmAvailability(apmAvailability); err != nil {
+	var result kbapi.KibanaHTTPAPIsSLOIndicator
+	if err := result.FromKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability(apmAvailability); err != nil {
 		diags.AddError("Failed to build APM Availability indicator", err.Error())
-		return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 	return true, result, diags
 }
 
-func (m *tfModel) populateFromApmAvailabilityIndicator(apiIndicator kbapi.SLOsIndicatorPropertiesApmAvailability) diag.Diagnostics {
+func (m *tfModel) populateFromApmAvailabilityIndicator(apiIndicator kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability) diag.Diagnostics {
 	diags := diag.Diagnostics{}
 
 	p := apiIndicator.Params
 	m.ApmAvailabilityIndicator = []tfApmAvailabilityIndicator{{
-		Environment:     types.StringValue(p.Environment),
-		Service:         types.StringValue(p.Service),
-		TransactionType: types.StringValue(p.TransactionType),
-		TransactionName: types.StringValue(p.TransactionName),
+		Environment:     types.StringValue(unionString(p.Environment)),
+		Service:         types.StringValue(unionString(p.Service)),
+		TransactionType: types.StringValue(unionString(p.TransactionType)),
+		TransactionName: types.StringValue(unionString(p.TransactionName)),
 		Index:           types.StringValue(p.Index),
-		Filter:          types.StringPointerValue(p.Filter),
+		Filter:          optUnionString(p.Filter),
 	}}
 
 	return diags
