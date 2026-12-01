@@ -617,6 +617,7 @@ var transformers = []TransformFunc{
 	fixCasesTemplateTagsQueryParameter,
 	fixCasesAttachmentTypeFilterParameter,
 	fixSloFloatFormats,
+	fixSloSettingsPreventInitialBackfillOptional,
 	transformRemoveExamples,
 	transformRemoveUnusedComponents,
 	transformOmitEmptyNullable,
@@ -1834,6 +1835,28 @@ func fixAlertingRuleBody(schema *Schema) {
 	postEndpoint.CreateRef(schema, "Alerting_Rule_API_Body", "requestBody.content.application/json.schema.anyOf.0")
 	postEndpoint.CreateRef(schema, "Alerting_Rule_API_Body_Generic", "requestBody.content.application/json.schema.anyOf.1")
 	postEndpoint.CreateRef(schema, "Alerting_Rule_API_Body_Union", "requestBody.content.application/json.schema")
+}
+
+// fixSloSettingsPreventInitialBackfillOptional drops preventInitialBackfill from the required
+// properties of the SLO settings schema. Stacks older than 8.15 do not return it, and as a
+// required field it would decode as a known false instead of being absent, which the provider
+// would then send back on update.
+func fixSloSettingsPreventInitialBackfillOptional(schema *Schema) {
+	settings, ok := schema.Components.GetMap("schemas.Kibana_HTTP_APIs_SLOSettings")
+	if !ok {
+		return
+	}
+	required, ok := settings.GetSlice("required")
+	if !ok {
+		return
+	}
+	kept := make(Slice, 0, len(required))
+	for _, name := range required {
+		if name != "preventInitialBackfill" {
+			kept = append(kept, name)
+		}
+	}
+	settings.Set("required", kept)
 }
 
 // sloFloatSchemaPrefixes lists the SLO component schemas whose numeric fields

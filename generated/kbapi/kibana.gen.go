@@ -39419,7 +39419,7 @@ type KibanaHTTPAPIsSLOSettings struct {
 	PreventCrossProjectSearch *bool `json:"preventCrossProjectSearch,omitempty"`
 
 	// PreventInitialBackfill Start aggregating data from the time the SLO is created, instead of backfilling data from the beginning of the time window.
-	PreventInitialBackfill bool `json:"preventInitialBackfill"`
+	PreventInitialBackfill *bool `json:"preventInitialBackfill,omitempty"`
 
 	// ProjectRoutings ES ProjectRouting expression controlling which linked projects the L1 rollup reads. When set (including null), overrides preventCrossProjectSearch. null and `_alias:_origin` mean origin only; `_alias:*` means all linked projects. Subset example `_id:p1 AND _id:p2`.
 	ProjectRoutings *string `json:"projectRoutings,omitempty"`

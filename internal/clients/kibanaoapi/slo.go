@@ -134,7 +134,7 @@ func SloResponseToModel(spaceID string, res *kbapi.KibanaHTTPAPIsSLOWithSummaryR
 			SyncDelay:              &res.Settings.SyncDelay,
 			Frequency:              &res.Settings.Frequency,
 			SyncField:              res.Settings.SyncField,
-			PreventInitialBackfill: &res.Settings.PreventInitialBackfill,
+			PreventInitialBackfill: res.Settings.PreventInitialBackfill,
 		},
 		GroupBy:   TransformGroupByFromResponse(res.GroupBy),
 		Tags:      res.Tags,

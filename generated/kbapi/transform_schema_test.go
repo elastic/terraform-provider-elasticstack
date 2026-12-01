@@ -883,6 +883,26 @@ func TestFixSloFloatFormats(t *testing.T) {
 	}
 }
 
+func TestFixSloSettingsPreventInitialBackfillOptional(t *testing.T) {
+	schema := &Schema{
+		Components: Map{
+			"schemas": Map{
+				"Kibana_HTTP_APIs_SLOSettings": Map{
+					"properties": Map{"preventInitialBackfill": Map{"type": "boolean"}, "syncDelay": Map{"type": "string"}},
+					"required":   Slice{"syncDelay", "preventInitialBackfill"},
+				},
+			},
+		},
+	}
+
+	fixSloSettingsPreventInitialBackfillOptional(schema)
+
+	got := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_SLOSettings.required")
+	if !reflect.DeepEqual(got, Slice{"syncDelay"}) {
+		t.Fatalf("required = %#v, want only syncDelay", got)
+	}
+}
+
 func TestTransformUnwrapSingleBranchAnyOf(t *testing.T) {
 	schema := &Schema{
 		Components: Map{

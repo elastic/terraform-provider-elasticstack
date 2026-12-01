@@ -195,7 +195,7 @@ func (m *tfModel) populateFromMetricCustomIndicator(apiIndicator kbapi.KibanaHTT
 	ind := tfMetricCustomIndicator{
 		Index:          types.StringValue(p.Index),
 		TimestampField: types.StringValue(p.TimestampField),
-		Filter:         optUnionString(p.Filter),
+		Filter:         optUnionStringOrDiag(&diags, "metric_custom_indicator.filter", p.Filter),
 
 		DataViewID: typeutils.StringishPointerValue(p.DataViewId)}
 

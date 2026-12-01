@@ -186,7 +186,7 @@ func Test_SloResponseToModel(t *testing.T) {
 	syncDelay := "2m"
 	emptyStr := ""
 	groupBy := *TransformGroupBy([]string{"host.name"}, true)
-	falseVal := false
+	trueVal := true
 
 	tests := []struct {
 		name          string
@@ -217,7 +217,51 @@ func Test_SloResponseToModel(t *testing.T) {
 				Indicator:       makeApmAvailabilityIndicator(t),
 				TimeWindow:      mustTimeWindow(t),
 				BudgetingMethod: "occurrences",
-				Settings:        &models.SloSettings{SyncDelay: &syncDelay, Frequency: &emptyStr, PreventInitialBackfill: &falseVal},
+				Settings:        &models.SloSettings{SyncDelay: &syncDelay, Frequency: &emptyStr},
+				GroupBy:         []string{"host.name"},
+			},
+		},
+		{
+			// Stacks older than 8.15 omit preventInitialBackfill; it must stay absent so the
+			// provider does not send a value the user never configured back on update.
+			name:    "should keep preventInitialBackfill absent when the API omits it",
+			spaceID: "space-id",
+			sloResponse: &kbapi.KibanaHTTPAPIsSLOWithSummaryResponse{
+				Id:              "slo-id",
+				Indicator:       makeApmAvailabilityIndicator(t),
+				TimeWindow:      mustTimeWindow(t),
+				BudgetingMethod: "occurrences",
+				GroupBy:         groupBy,
+				Settings:        kbapi.KibanaHTTPAPIsSLOSettings{SyncDelay: syncDelay},
+			},
+			expectedModel: &models.Slo{
+				SloID:           "slo-id",
+				SpaceID:         "space-id",
+				Indicator:       makeApmAvailabilityIndicator(t),
+				TimeWindow:      mustTimeWindow(t),
+				BudgetingMethod: "occurrences",
+				Settings:        &models.SloSettings{SyncDelay: &syncDelay, Frequency: &emptyStr},
+				GroupBy:         []string{"host.name"},
+			},
+		},
+		{
+			name:    "should map an explicit preventInitialBackfill",
+			spaceID: "space-id",
+			sloResponse: &kbapi.KibanaHTTPAPIsSLOWithSummaryResponse{
+				Id:              "slo-id",
+				Indicator:       makeApmAvailabilityIndicator(t),
+				TimeWindow:      mustTimeWindow(t),
+				BudgetingMethod: "occurrences",
+				GroupBy:         groupBy,
+				Settings:        kbapi.KibanaHTTPAPIsSLOSettings{SyncDelay: syncDelay, PreventInitialBackfill: &trueVal},
+			},
+			expectedModel: &models.Slo{
+				SloID:           "slo-id",
+				SpaceID:         "space-id",
+				Indicator:       makeApmAvailabilityIndicator(t),
+				TimeWindow:      mustTimeWindow(t),
+				BudgetingMethod: "occurrences",
+				Settings:        &models.SloSettings{SyncDelay: &syncDelay, Frequency: &emptyStr, PreventInitialBackfill: &trueVal},
 				GroupBy:         []string{"host.name"},
 			},
 		},
@@ -245,7 +289,7 @@ func Test_SloResponseToModel(t *testing.T) {
 				Indicator:       makeApmAvailabilityIndicator(t),
 				TimeWindow:      mustTimeWindow(t),
 				BudgetingMethod: "occurrences",
-				Settings:        &models.SloSettings{SyncDelay: &syncDelay, Frequency: &emptyStr, PreventInitialBackfill: &falseVal},
+				Settings:        &models.SloSettings{SyncDelay: &syncDelay, Frequency: &emptyStr},
 				Tags:            []string{"tag-1", "another_tag"},
 				GroupBy:         []string{"host.name"},
 			},
@@ -278,7 +322,7 @@ func Test_SloResponseToModel(t *testing.T) {
 				Indicator:       makeApmAvailabilityIndicator(t),
 				TimeWindow:      mustTimeWindow(t),
 				BudgetingMethod: "occurrences",
-				Settings:        &models.SloSettings{SyncDelay: &syncDelay, Frequency: &emptyStr, PreventInitialBackfill: &falseVal},
+				Settings:        &models.SloSettings{SyncDelay: &syncDelay, Frequency: &emptyStr},
 				Artifacts:       kbapiTestArtifacts("dashboard-1"),
 				GroupBy:         []string{"host.name"},
 			},

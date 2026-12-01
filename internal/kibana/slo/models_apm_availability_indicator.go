@@ -72,12 +72,12 @@ func (m *tfModel) populateFromApmAvailabilityIndicator(apiIndicator kbapi.Kibana
 
 	p := apiIndicator.Params
 	m.ApmAvailabilityIndicator = []tfApmAvailabilityIndicator{{
-		Environment:     types.StringValue(unionString(p.Environment)),
-		Service:         types.StringValue(unionString(p.Service)),
-		TransactionType: types.StringValue(unionString(p.TransactionType)),
-		TransactionName: types.StringValue(unionString(p.TransactionName)),
+		Environment:     unionStringOrDiag(&diags, "apm_availability_indicator.environment", p.Environment),
+		Service:         unionStringOrDiag(&diags, "apm_availability_indicator.service", p.Service),
+		TransactionType: unionStringOrDiag(&diags, "apm_availability_indicator.transaction_type", p.TransactionType),
+		TransactionName: unionStringOrDiag(&diags, "apm_availability_indicator.transaction_name", p.TransactionName),
 		Index:           types.StringValue(p.Index),
-		Filter:          optUnionString(p.Filter),
+		Filter:          optUnionStringOrDiag(&diags, "apm_availability_indicator.filter", p.Filter),
 	}}
 
 	return diags

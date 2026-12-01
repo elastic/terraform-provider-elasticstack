@@ -126,7 +126,7 @@ func (m *tfModel) populateFromHistogramCustomIndicator(apiIndicator kbapi.Kibana
 	m.HistogramCustomIndicator = []tfHistogramCustomIndicator{{
 		Index:          types.StringValue(p.Index),
 		TimestampField: types.StringValue(p.TimestampField),
-		Filter:         optUnionString(p.Filter),
+		Filter:         optUnionStringOrDiag(&diags, "histogram_custom_indicator.filter", p.Filter),
 		Good:           []tfHistogramRange{histogramRangeFromJSON(good)},
 		Total:          []tfHistogramRange{histogramRangeFromJSON(total)},
 		DataViewID:     typeutils.StringishPointerValue(p.DataViewId),

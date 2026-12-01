@@ -19,6 +19,7 @@ package slo
 
 import (
 	"encoding/json"
+	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -75,11 +76,28 @@ func unionOrDiag[T any, PT interface {
 	return out
 }
 
-// optUnionString returns the string held by an optional string-valued union
-// wrapper, or a null string when the pointer is nil.
-func optUnionString[T interface{ MarshalJSON() ([]byte, error) }](union *T) types.String {
+// unionStringOrDiag reads a string-valued union wrapper for state. The generated unions also
+// allow an object-form KQL filter, which the Terraform attributes backed by this helper cannot
+// represent; reading one as "" would silently drop its restriction on the next update, so it
+// is reported as an error instead. An absent (null) union yields a null string.
+func unionStringOrDiag(diags *diag.Diagnostics, path string, union interface{ MarshalJSON() ([]byte, error) }) types.String {
+	raw, err := union.MarshalJSON()
+	if err != nil || len(raw) == 0 || string(raw) == "null" {
+		return types.StringValue("")
+	}
+	var s string
+	if err := json.Unmarshal(raw, &s); err != nil {
+		diags.AddError("Unsupported API response",
+			fmt.Sprintf("%s: expected a string value but the API returned %s", path, string(raw)))
+		return types.StringNull()
+	}
+	return types.StringValue(s)
+}
+
+// optUnionStringOrDiag is unionStringOrDiag for an optional union: a nil pointer yields a null string.
+func optUnionStringOrDiag[T interface{ MarshalJSON() ([]byte, error) }](diags *diag.Diagnostics, path string, union *T) types.String {
 	if union == nil {
 		return types.StringNull()
 	}
-	return types.StringValue(unionString(*union))
+	return unionStringOrDiag(diags, path, *union)
 }

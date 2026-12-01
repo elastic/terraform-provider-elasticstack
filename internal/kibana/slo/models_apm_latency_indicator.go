@@ -83,12 +83,12 @@ func (m *tfModel) populateFromApmLatencyIndicator(apiIndicator kbapi.KibanaHTTPA
 
 	p := apiIndicator.Params
 	m.ApmLatencyIndicator = []tfApmLatencyIndicator{{
-		Environment:     types.StringValue(unionString(p.Environment)),
-		Service:         types.StringValue(unionString(p.Service)),
-		TransactionType: types.StringValue(unionString(p.TransactionType)),
-		TransactionName: types.StringValue(unionString(p.TransactionName)),
+		Environment:     unionStringOrDiag(&diags, "apm_latency_indicator.environment", p.Environment),
+		Service:         unionStringOrDiag(&diags, "apm_latency_indicator.service", p.Service),
+		TransactionType: unionStringOrDiag(&diags, "apm_latency_indicator.transaction_type", p.TransactionType),
+		TransactionName: unionStringOrDiag(&diags, "apm_latency_indicator.transaction_name", p.TransactionName),
 		Index:           types.StringValue(p.Index),
-		Filter:          optUnionString(p.Filter),
+		Filter:          optUnionStringOrDiag(&diags, "apm_latency_indicator.filter", p.Filter),
 		Threshold:       types.Int64Value(int64(p.Threshold)),
 	}}
 
