@@ -1,7 +1,7 @@
 steps:
   - label: Release
     agents:
-      image: "golang:1.27.4@sha256:3102e2c7eeee6e16de01ca3f35c56434696f70702a30b3d564b0244560981bb0"
+      image: "golang:1.27.4@sha256:6c84d962396dfb090cedb41e7ec9e9f979888641bb159a317a2bcb11c4f99bd5"
       cpu: "16"
       memory: "24G"
       ephemeralStorage: "40G"
