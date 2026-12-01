@@ -20,13 +20,11 @@ no custom-space version constraint.
 - **THEN** the prebuilt rules install resource SHALL target a dedicated space created by
   `elasticstack_kibana_space.test` in that same fixture, not the literal `"default"` space
 
-#### Scenario: Concurrent Defend test does not perturb the isolated subtest
+#### Scenario: Fixture never targets the literal default space
 
-- **GIVEN** `TestAccResourcePrebuiltRules/default` and `internal/fleet/elastic_defend_integration_policy`'s
-  acceptance test run concurrently in the same shard against one shared Kibana instance
-- **WHEN** the Defend test installs or modifies detection rules in the literal `default` space
-- **THEN** `TestAccResourcePrebuiltRules/default`'s isolated space SHALL NOT be affected, since its
-  fixture never targets `default`
+- **GIVEN** `TestAccResourcePrebuiltRules`'s `"default"` table entry
+- **WHEN** its fixture is inspected
+- **THEN** the install resource's `space_id` SHALL NOT resolve to the literal `"default"` space
 
 #### Scenario: `in_space`-style version constraint applies to the converted default entry
 
@@ -46,13 +44,12 @@ no custom-space version constraint.
 ### Requirement: Deterministic rule selection and `_status` delta assertion in `deleteSingleDetectionRule` (REQ-ACC-004)
 
 Within the isolated space (REQ-ACC-003), `deleteSingleDetectionRule` SHALL select the rule it
-deletes deterministically: it SHALL request rules with a `per_page` large enough to return the full
-bundled prepackaged rule set in a single page, and SHALL select the first rule in the response whose
-`immutable` field is `true`. If no such rule is found, the test SHALL fail immediately with a clear
+deletes deterministically: it SHALL request a single page of rules (e.g. `per_page=500`) and SHALL select the first rule in the
+response whose `immutable` field is `true` or whose `rule_source.type` is `external`. If no such rule is found, the test SHALL fail immediately with a clear
 assertion failure (e.g. `require.NotEmpty`) rather than indexing into an empty or arbitrary result.
 
 `TestAccResourcePrebuiltRules` SHALL assert the `_status` counter delta produced by the delete
-directly: immediately after `deleteSingleDetectionRule` runs, `rules_not_installed` SHALL have
+directly, within the step 2 `PreConfig` (step 2 is `PlanOnly`, so `Check` functions do not run): immediately after `deleteSingleDetectionRule` runs, `rules_not_installed` SHALL have
 increased by exactly 1 and `rules_installed` SHALL have decreased by exactly 1 relative to their
 values before the delete, and `rules_not_updated`, `timelines_not_installed`, and
 `timelines_not_updated` SHALL be unchanged from their pre-delete values.
@@ -61,14 +58,14 @@ values before the delete, and `rules_not_updated`, `timelines_not_installed`, an
 
 - **GIVEN** the isolated space contains the full bundled prepackaged rule set and no other rules
 - **WHEN** `deleteSingleDetectionRule` runs
-- **THEN** it SHALL select and delete a rule with `immutable == true`
+- **THEN** it SHALL select and delete a rule with `immutable == true` or `rule_source.type == "external"`
 - **AND** the subsequent `_status` read SHALL show `rules_not_installed` increased by exactly 1 and
   `rules_installed` decreased by exactly 1, with `rules_not_updated`, `timelines_not_installed`, and
   `timelines_not_updated` unchanged
 
 #### Scenario: No eligible rule fails the test clearly
 
-- **GIVEN** `FindRules` returns a page with no rule where `immutable == true`
+- **GIVEN** `FindRules` returns a page with no rule where `immutable == true` or `rule_source.type == "external"`
 - **WHEN** `deleteSingleDetectionRule` runs
 - **THEN** the test SHALL fail with a descriptive assertion failure (e.g. `require.NotEmpty`)
 - **AND** the test SHALL NOT panic with an index-out-of-range error

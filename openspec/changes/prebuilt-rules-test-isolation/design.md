@@ -100,16 +100,16 @@ resource, matching the convention already used by `security_detection_rule`'s
 `..._QueryMinimalWithSpace` fixture and the APM `source_map` space fixture. This also means the
 `"default"` table entry's own name in the test table ("default") no longer refers to the Kibana
 `default` space — it continues to label the *original/no-special-configuration* row of the table, as
-opposed to `"in_space"`, which exercises `space_id` as an explicit resource attribute concern. No
-rename of the table entry is made, since `TestAccResourcePrebuiltRules/default` is referenced by name
-in the issue and existing CI history, and renaming it would not itself be a requirement from the human
-direction.
+opposed to `"in_space"`, which exercises `space_id` as an explicit resource attribute concern. The
+entry keeps its name (it is referenced by name in the issue and CI history) and gets a code comment
+noting it no longer targets the Kibana `default` space.
 
 Why: this directly removes the shared-space dependency that makes the collision possible in the first
 place, independent of execution timing between the two test binaries, and reuses an
 already-passing, in-package pattern (`in_space`) rather than inventing a new one.
 
-Trade-off, acknowledged: after this change, no test in this package exercises a prebuilt-rule
+Trade-off, acknowledged: because the converted entry carries `prebuiltRulesInSpaceConstraints` (Decision 2),
+it is skipped on 9.4.x/9.5.x, so delete/reinstall coverage on those versions is dropped. Also, after this change, no test in this package exercises a prebuilt-rule
 delete-and-reinstall cycle against the literal Kibana `default` space.
 `TestAccResourcePrebuiltRulesDefaultSpaceID` still exercises default-space *install* behavior, but it
 is single-step and create-only. This loss is accepted because reproducing the collision safely in the
@@ -128,9 +128,9 @@ to target the real default space and is unaffected by this failure mode.
 ### 3. Deterministic rule selection: single large-`per_page` request, first `immutable == true` rule, explicit failure on none found
 
 Replace the unfiltered `FindRulesWithResponse(ctx, &kbapi.FindRulesParams{}, ...)` call and
-`Data[0]` index with a single call using a large `PerPage` (e.g. a value well above the bundled
-prepackaged rule count, such as `500`), then iterate `resp.JSON200.Data` and select the first entry
-whose `immutable` field (accessed the same way the existing code already accesses `id` — marshal the
+`Data[0]` index with a single call using `PerPage` of `500`, then iterate `resp.JSON200.Data` and
+select the first entry whose `rule_source.type` is `external` or whose `immutable` field (deprecated in the generated client; the
+`rule_source` check is the fallback if a Kibana version stops returning it) (accessed the same way the existing code already accesses `id` — marshal the
 union-typed `SecurityDetectionsAPIRuleResponse` entry to JSON and unmarshal into a `map[string]any`,
 since the generated client models this field as a discriminated union with no direct struct field
 access) is `true`. If no such rule is found, fail the test immediately with `require.NotEmpty` (or an
@@ -140,7 +140,7 @@ page.
 
 This is correct without pagination because, after Decision 1, the subtest's own space is isolated: the
 install resource's prepackaged install is the only writer of rules into that space for the duration of
-the test, so a single large-`per_page` page is expected to contain the whole bundled set. Pagination
+the test, so the first page is expected to contain an eligible rule. Pagination
 and a dedicated selector-helper unit test (to exercise a multi-page scenario) remain available as a
 future enhancement but are out of scope per human direction.
 
@@ -156,8 +156,9 @@ non-blocking for this reason.
 
 ### 4. Assert the `_status` delta directly around the delete step
 
-Before calling `deleteSingleDetectionRule`, read `_status` (via the existing
-`kibanaoapi.GetPrebuiltRulesStatus` helper, scoped to the subtest's space) and capture
+Inside the step 2 `PreConfig` (step 2 is `PlanOnly`, so `Check` functions do not run), before calling
+`deleteSingleDetectionRule`, read `_status` (via `kibanaoapi.GetPrebuiltRulesStatus` with the client
+from `clients.NewAcceptanceTestingKibanaScopedClient()`, scoped to the subtest's space) and capture
 `rules_installed` and `rules_not_installed`. After the delete, read `_status` again and assert:
 `rules_not_installed` increased by exactly 1, `rules_installed` decreased by exactly 1, and
 `rules_not_updated`, `timelines_not_installed`, and `timelines_not_updated` are unchanged from their
