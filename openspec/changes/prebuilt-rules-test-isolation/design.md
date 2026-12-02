@@ -33,7 +33,7 @@ the research comment's own variants where they differ:
 
 - The isolated-space fixture wires `space_id` via an attribute reference
   (`elasticstack_kibana_space.test.space_id`), not the independent `var.space_id` reads the original `in_space`
-  fixture used (now also converted, see Decision 2), matching the repo's own convention elsewhere (e.g.
+  fixture used (that fixture has since been removed as a duplicate, see Decision 1), matching the repo's own convention elsewhere (e.g.
   `security_detection_rule`'s `..._QueryMinimalWithSpace` fixture).
 - The deterministic rule selector uses a single `FindRules` call with a large `per_page` and picks the
   first eligible rule (`immutable == true` or `rule_source.type == "external"`), failing with a descriptive assertion if none is found. This is narrower
@@ -124,8 +124,8 @@ Kibana returns when the target space does not exist. It reproduces on 9.5.5 and 
 `PUT` to a missing space, while the same call to an existing space returns 200 on both. The old
 `in_space` fixture read `var.space_id` independently for `elasticstack_kibana_space.test` and the
 install resource, so Terraform could run the install before the space was created. Using
-`space_id = elasticstack_kibana_space.test.space_id` in both fixtures creates the dependency edge, and
-the version guard is no longer needed. `TestAccResourcePrebuiltRulesSpaceIDForcesReplace` already used
+`space_id = elasticstack_kibana_space.test.space_id` in the remaining `default` fixture creates the
+dependency edge, and the version guard is no longer needed. `TestAccResourcePrebuiltRulesSpaceIDForcesReplace` already used
 `depends_on`, so only its guard is removed.
 
 ### 3. Deterministic rule selection: single large-`per_page` request, first eligible rule, explicit failure on none found
