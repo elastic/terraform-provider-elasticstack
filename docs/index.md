@@ -111,7 +111,7 @@ Kibana resources will re-use any Elasticsearch credentials specified, these may 
 - `KIBANA_API_KEY` - An Elasticsearch API key to use instead of `KIBANA_USERNAME` and `KIBANA_PASSWORD`
 - `KIBANA_BEARER_TOKEN` - A bearer token to use for Kibana authorization header
 
-Fleet resources will re-use any Kibana or Elasticsearch credentials specified, these may be overridden with the following variables:
+Fleet resources will re-use any Kibana or Elasticsearch credentials specified, and send the Kibana `headers` on Fleet requests unless an explicit Fleet endpoint (`fleet.endpoint` or `FLEET_ENDPOINT`) is set. Configuring `fleet.headers` replaces the inherited headers (it does not merge), and `{}` sends none. Credentials may be overridden with the following variables:
 - `FLEET_USERNAME` - The username to use for Fleet authentication
 - `FLEET_PASSWORD` - The password to use for Fleet authentication
 - `FLEET_ENDPOINT` - The Kibana host to connect to. ** Note the Fleet API is hosted within Kibana. This must be a Kibana HTTP host **
@@ -193,6 +193,7 @@ Optional:
 - `bearer_token` (String, Sensitive) Bearer Token to use for authentication to Fleet.
 - `ca_certs` (List of String) A list of paths to CA certificates to validate the certificate presented by the Fleet server.
 - `endpoint` (String, Sensitive) The Fleet server where the terraform provider will point to, this must include the http(s) schema and port number.
+- `headers` (Map of String, Sensitive) A map of headers to be sent with each request to Fleet. Fleet inherits `kibana.headers` unless an explicit Fleet endpoint (`fleet.endpoint` or `FLEET_ENDPOINT`) is set. When configured, `fleet.headers` replaces the inherited set rather than merging with it, and `{}` sends no custom headers. Credentials are still inherited when an explicit endpoint is set. Kibana API calls made by Fleet resources use `kibana.headers` only. Custom header values may appear in provider debug logs: Authorization is masked, but arbitrary custom proxy-token headers are not generally redacted.
 - `insecure` (Boolean) Disable TLS certificate validation
 - `password` (String, Sensitive) Password to use for API authentication to Fleet.
 - `username` (String) Username to use for API authentication to Fleet.

@@ -1,45 +1,44 @@
 ## ADDED Requirements
 
-### Requirement: Isolated Kibana space for `TestAccResourcePrebuiltRules/default` (REQ-ACC-003)
+### Requirement: Isolated Kibana spaces and no custom-space version skips for prebuilt-rules acceptance tests (REQ-ACC-003)
 
 The `"default"`-named subtest of `TestAccResourcePrebuiltRules` (`internal/kibana/prebuilt_rules`)
 SHALL install prebuilt rules into a dedicated, randomly-generated Kibana space created via an
 `elasticstack_kibana_space.test` resource in its Terraform fixture, rather than the literal Kibana
 `default` space. The install resource in that fixture SHALL reference the space through an attribute
 reference (`space_id = elasticstack_kibana_space.test.space_id`), not an independently-read
-`var.space_id`. The `"default"` table entry SHALL apply the same version constraints as the
-`"in_space"` table entry (`prebuiltRulesInSpaceConstraints`), since both now install the full
-prepackaged rule set into a new custom space. `TestAccResourcePrebuiltRulesDefaultSpaceID` is
-unaffected by this requirement and SHALL continue to target the literal Kibana `default` space with
-no custom-space version constraint.
+`var.space_id`, so that Terraform creates the space before installing into it. No test in
+`internal/kibana/prebuilt_rules` SHALL be skipped by a version constraint specific to custom spaces.
+`TestAccResourcePrebuiltRulesDefaultSpaceID` is unaffected by this requirement and SHALL continue to
+target the literal Kibana `default` space.
 
 #### Scenario: Default subtest does not share the Kibana default space
 
-- **GIVEN** `TestAccResourcePrebuiltRules`'s `"default"` table entry
+- **GIVEN** `TestAccResourcePrebuiltRules`'s `"default"` subtest
 - **WHEN** the fixture is applied
 - **THEN** the prebuilt rules install resource SHALL target a dedicated space created by
   `elasticstack_kibana_space.test` in that same fixture, not the literal `"default"` space
 
 #### Scenario: Fixture never targets the literal default space
 
-- **GIVEN** `TestAccResourcePrebuiltRules`'s `"default"` table entry
+- **GIVEN** `TestAccResourcePrebuiltRules`'s `"default"` subtest
 - **WHEN** its fixture is inspected
 - **THEN** the install resource's `space_id` SHALL NOT resolve to the literal `"default"` space
 
-#### Scenario: `in_space`-style version constraint applies to the converted default entry
+#### Scenario: Install is ordered after space creation
 
-- **GIVEN** the Elastic Stack version under test matches 9.4.x or 9.5.x (the known custom-space
-  install-failure range, `elastic/kibana#285497`)
-- **WHEN** `TestAccResourcePrebuiltRules`'s `"default"` table entry would otherwise run
-- **THEN** the subtest SHALL be skipped, identically to how `"in_space"` is skipped on those versions
+- **GIVEN** any fixture in `internal/kibana/prebuilt_rules` that installs prebuilt rules into a space
+  created by the same fixture (including the `"default"` subtest and `TestAccResourcePrebuiltRulesSpaceIDForcesReplace`)
+- **WHEN** the fixture is applied on any supported stack version, including 9.4.x and 9.5.x
+- **THEN** the space SHALL be created before the install resource runs
+- **AND** the test SHALL NOT be skipped by a custom-space version constraint
 
 #### Scenario: `TestAccResourcePrebuiltRulesDefaultSpaceID` is unaffected
 
 - **GIVEN** `TestAccResourcePrebuiltRulesDefaultSpaceID`
 - **WHEN** it runs
 - **THEN** it SHALL continue to target the literal Kibana `default` space
-- **AND** it SHALL NOT apply `prebuiltRulesInSpaceConstraints` or any other custom-space version
-  constraint
+- **AND** it SHALL NOT apply any custom-space version constraint
 
 ### Requirement: Deterministic rule selection and `_status` delta assertion in `deleteSingleDetectionRule` (REQ-ACC-004)
 
@@ -49,7 +48,7 @@ response whose `immutable` field is `true` or whose `rule_source.type` is `exter
 assertion failure (e.g. `require.NotEmpty`) rather than indexing into an empty or arbitrary result.
 
 `TestAccResourcePrebuiltRules` SHALL assert the `_status` counter delta produced by the delete
-directly, within the step 2 `PreConfig` (step 2 is `PlanOnly`, so `Check` functions do not run): immediately after `deleteSingleDetectionRule` runs, `rules_not_installed` SHALL have
+directly, within the step 2 `PreConfig` (step 2 is `PlanOnly`, so `Check` functions do not run): after `deleteSingleDetectionRule` runs (polling `_status` for up to 30 seconds to tolerate counter lag), `rules_not_installed` SHALL have
 increased by exactly 1 and `rules_installed` SHALL have decreased by exactly 1 relative to their
 values before the delete, and `rules_not_updated`, `timelines_not_installed`, and
 `timelines_not_updated` SHALL be unchanged from their pre-delete values.
