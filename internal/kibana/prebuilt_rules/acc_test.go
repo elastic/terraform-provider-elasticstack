@@ -18,6 +18,7 @@
 package prebuiltrules_test
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -304,42 +305,57 @@ func statusDeltaAfterRuleDeleteError(before, after prebuiltRulesStatus) error {
 	return errors.Join(errs...)
 }
 
+const statusDeltaTimeout = 30 * time.Second
+
 // waitForStatusDelta polls _status until the counters reflect exactly one deleted prebuilt
 // rule, returning the last mismatch (or read error) if that does not happen in time.
 func waitForStatusDelta(t *testing.T, spaceID string, before prebuiltRulesStatus) error {
 	t.Helper()
 
-	deadline := time.Now().Add(30 * time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), statusDeltaTimeout)
+	defer cancel()
+
+	return pollStatusDelta(ctx, before, time.Second, func(ctx context.Context) (prebuiltRulesStatus, error) {
+		return tryReadPrebuiltRulesStatus(ctx, spaceID)
+	})
+}
+
+// pollStatusDelta calls read every interval until the delta is correct or ctx ends. Both the
+// reads and the waits between them are bound by ctx, so a stalled read cannot outlive the deadline.
+func pollStatusDelta(ctx context.Context, before prebuiltRulesStatus, interval time.Duration, read func(context.Context) (prebuiltRulesStatus, error)) error {
 	for {
-		after, err := tryReadPrebuiltRulesStatus(t, spaceID)
+		after, err := read(ctx)
 		if err == nil {
 			err = statusDeltaAfterRuleDeleteError(before, after)
 		}
-		if err == nil || time.Now().After(deadline) {
-			return err
+		if err == nil {
+			return nil
 		}
-		time.Sleep(time.Second)
+
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("timed out waiting for expected _status delta: %w", errors.Join(err, ctx.Err()))
+		case <-time.After(interval):
+		}
 	}
 }
 
 func readPrebuiltRulesStatus(t *testing.T, spaceID string) prebuiltRulesStatus {
 	t.Helper()
 
-	status, err := tryReadPrebuiltRulesStatus(t, spaceID)
+	status, err := tryReadPrebuiltRulesStatus(t.Context(), spaceID)
 	require.NoError(t, err)
 
 	return status
 }
 
-func tryReadPrebuiltRulesStatus(t *testing.T, spaceID string) (prebuiltRulesStatus, error) {
-	t.Helper()
-
+func tryReadPrebuiltRulesStatus(ctx context.Context, spaceID string) (prebuiltRulesStatus, error) {
 	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
 	if err != nil {
 		return prebuiltRulesStatus{}, err
 	}
 
-	resp, diags := kibanaoapi.GetPrebuiltRulesStatus(t.Context(), client.GetKibanaOapiClient(), spaceID)
+	resp, diags := kibanaoapi.GetPrebuiltRulesStatus(ctx, client.GetKibanaOapiClient(), spaceID)
 	if diags.HasError() {
 		return prebuiltRulesStatus{}, fmt.Errorf("failed to read prebuilt rules status: %v", diags)
 	}
@@ -447,6 +463,56 @@ func TestStatusDeltaAfterRuleDeleteError(t *testing.T) {
 			require.ErrorContains(t, err, tc.wantErr)
 		})
 	}
+}
+
+func TestPollStatusDelta(t *testing.T) {
+	t.Parallel()
+
+	before := prebuiltRulesStatus{RulesInstalled: 10, RulesNotInstalled: 2}
+	good := prebuiltRulesStatus{RulesInstalled: 9, RulesNotInstalled: 3}
+
+	t.Run("succeeds after transient errors and lag", func(t *testing.T) {
+		t.Parallel()
+		calls := 0
+		err := pollStatusDelta(t.Context(), before, time.Millisecond, func(context.Context) (prebuiltRulesStatus, error) {
+			calls++
+			switch calls {
+			case 1:
+				return prebuiltRulesStatus{}, errors.New("transient")
+			case 2:
+				return before, nil // counters have not caught up yet
+			}
+			return good, nil
+		})
+		require.NoError(t, err)
+		require.Equal(t, 3, calls)
+	})
+
+	t.Run("stalled read is bounded by the context", func(t *testing.T) {
+		t.Parallel()
+		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+		defer cancel()
+
+		start := time.Now()
+		err := pollStatusDelta(ctx, before, time.Millisecond, func(ctx context.Context) (prebuiltRulesStatus, error) {
+			<-ctx.Done() // simulates an HTTP call that only returns when cancelled
+			return prebuiltRulesStatus{}, ctx.Err()
+		})
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+		require.Less(t, time.Since(start), 5*time.Second)
+	})
+
+	t.Run("persistent mismatch times out with the last delta error", func(t *testing.T) {
+		t.Parallel()
+		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+		defer cancel()
+
+		err := pollStatusDelta(ctx, before, time.Millisecond, func(context.Context) (prebuiltRulesStatus, error) {
+			return before, nil
+		})
+		require.ErrorContains(t, err, "rules_not_installed")
+		require.ErrorIs(t, err, context.DeadlineExceeded)
+	})
 }
 
 func deleteSingleDetectionRule(t *testing.T, spaceID string) {
