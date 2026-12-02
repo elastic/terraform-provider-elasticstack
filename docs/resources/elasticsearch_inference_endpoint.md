@@ -3,12 +3,12 @@
 page_title: "elasticstack_elasticsearch_inference_endpoint Resource - terraform-provider-elasticstack"
 subcategory: "Inference"
 description: |-
-  Creates or updates an inference endpoint.See the inference endpoint API documentation https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-inference-put-1 for more details.
+  Creates or updates an inference endpoint.See the inference endpoint API documentation https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-inference-put-1 for more details. Updating an endpoint in place on Elasticsearch 9.5.0 and later needs the monitor cluster privilege, because the provider reads the Elasticsearch version to build the update request.
 ---
 
 # elasticstack_elasticsearch_inference_endpoint (Resource)
 
-Creates or updates an inference endpoint.See the [inference endpoint API documentation](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-inference-put-1) for more details.
+Creates or updates an inference endpoint.See the [inference endpoint API documentation](https://www.elastic.co/docs/api/doc/elasticsearch/operation/operation-inference-put-1) for more details. Updating an endpoint in place on Elasticsearch 9.5.0 and later needs the `monitor` cluster privilege, because the provider reads the Elasticsearch version to build the update request.
 ## Example Usage
 
 ```terraform
@@ -36,7 +36,7 @@ resource "elasticstack_elasticsearch_inference_endpoint" "example" {
 
 - `inference_id` (String) The unique identifier of the inference endpoint.
 - `service` (String) The service type for the inference endpoint (e.g. `openai`, `cohere`, `elasticsearch`).
-- `service_settings` (String, Sensitive) Settings specific to the service provider, as a JSON object. May include credentials and model identifiers. Which of these settings Elasticsearch updates in place depends on the service and the Elasticsearch version; credentials are among them. Changing a setting that cannot be updated in place, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later with an error that names the setting, and ignored by earlier versions; replace the resource to apply it. Removing a key from this object is different: it does not remove the setting from the endpoint, and the apply can succeed while the endpoint keeps the setting. Replace the resource to remove a setting.
+- `service_settings` (String, Sensitive) Settings specific to the service provider, as a JSON object. May include credentials and model identifiers. Which of these settings Elasticsearch updates in place depends on the service and the Elasticsearch version; credentials are among them. Adding or changing a setting that cannot be updated in place, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later with an error that names the setting, and ignored by earlier versions; replace the resource to apply it. Removing a key from this object is different: it does not remove the setting from the endpoint, and the apply can succeed while the endpoint keeps the setting. Replace the resource to remove a setting.
 
 ### Optional
 

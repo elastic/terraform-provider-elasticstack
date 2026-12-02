@@ -104,6 +104,14 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			wantBody:      `{"service_settings":{"max_input_tokens":512}}`,
 		},
 		{
+			name:          "no request is sent when a key is only removed",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","organization_id":"org-1"}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", ""),
+			wantBody:      "",
+		},
+		{
 			name:          "chunking_settings is still sent when service_settings is unchanged",
 			serverVersion: versionPartial,
 			buildFlavor:   flavorDefault,
@@ -184,6 +192,14 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			wantBody:      `{"service_settings":` + settingsKey2 + `}`,
 		},
 		{
+			name:          "before 9.5.0 an update without changed settings still sends all service settings",
+			serverVersion: versionBeforeCheck,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, "", ""),
+			plan:          testInferenceEndpointModel(settingsKey1, "", ""),
+			wantBody:      `{"service_settings":` + settingsKey1 + `}`,
+		},
+		{
 			name:          "before 9.5.0 unchanged service settings are sent with task_settings",
 			serverVersion: versionBeforeCheck,
 			buildFlavor:   flavorDefault,
@@ -255,6 +271,24 @@ func TestUpdateInferenceEndpoint_VersionLookupFails(t *testing.T) {
 		assert.JSONEq(t, `{"service_settings":`+settingsKey2+`}`, bodies[0])
 	})
 
+	t.Run("an update without changed settings still sends the complete service settings", func(t *testing.T) {
+		t.Parallel()
+
+		server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{rootStatus: http.StatusForbidden})
+		prior := testInferenceEndpointModel(settingsKey1, "", "")
+
+		_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+			Plan:    testInferenceEndpointModel(settingsKey1, "", ""),
+			Prior:   &prior,
+			WriteID: testInferenceID,
+		})
+
+		require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
+		bodies := server.updateBodies()
+		require.Len(t, bodies, 1)
+		assert.JSONEq(t, `{"service_settings":`+settingsKey1+`}`, bodies[0])
+	})
+
 	t.Run("a rejected update explains the missing privilege", func(t *testing.T) {
 		t.Parallel()
 
@@ -272,7 +306,12 @@ func TestUpdateInferenceEndpoint_VersionLookupFails(t *testing.T) {
 
 		require.True(t, diags.HasError())
 		require.Len(t, diags.Warnings(), 1)
-		assert.Contains(t, diags.Warnings()[0].Detail(), "`monitor`")
+		detail := diags.Warnings()[0].Detail()
+		assert.Contains(t, detail, "version could not be read")
+		assert.Contains(t, detail, "9.5.0 and later reject")
+		// The resource does not know the version, so the warning is conditional.
+		assert.Contains(t, detail, "If that is the error reported")
+		assert.Contains(t, detail, "`monitor`")
 	})
 }
 
@@ -375,6 +414,15 @@ func TestToAPIModel_SettingsMustBeObjects(t *testing.T) {
 		_, diags := model.toAPIModel(context.Background())
 
 		require.True(t, diags.HasError())
+	})
+
+	t.Run("JSON null in task_settings and chunking_settings is not rejected", func(t *testing.T) {
+		t.Parallel()
+
+		model := testInferenceEndpointModel(`{}`, `null`, `null`)
+		_, diags := model.toAPIModel(context.Background())
+
+		require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
 	})
 
 	t.Run("an empty object is accepted", func(t *testing.T) {

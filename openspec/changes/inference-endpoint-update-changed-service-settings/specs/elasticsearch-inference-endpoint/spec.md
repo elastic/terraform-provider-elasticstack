@@ -24,7 +24,7 @@ The resource SHALL use the Elasticsearch Inference Put API to create inference e
 
 ### Requirement: JSON validation and request mapping (REQ-013–REQ-016)
 
-On create and update, the resource SHALL parse `service_settings`, `task_settings`, and `chunking_settings` from Terraform JSON strings into API request objects. If any configured value is not valid JSON, or is a JSON array, string, number or boolean, the resource SHALL return an error diagnostic and SHALL NOT call the Inference Put API or the Inference Update API. A `service_settings` value that is JSON `null` SHALL be rejected in the same way. JSON `null` in `task_settings` is not rejected by the resource. The create request SHALL include `service`, and MAY include `task_type`, `service_settings`, `task_settings`, and `chunking_settings`. The update request SHALL omit immutable `service` from the request body, SHALL carry `service_settings` as defined in REQ-024, REQ-026 and REQ-027, and MAY include `task_settings` and `chunking_settings`.
+On create and update, the resource SHALL parse `service_settings`, `task_settings`, and `chunking_settings` from Terraform JSON strings into API request objects. If any configured value is not valid JSON, or is a JSON array, string, number or boolean, the resource SHALL return an error diagnostic and SHALL NOT call the Inference Put API or the Inference Update API. A `service_settings` value that is JSON `null` SHALL be rejected in the same way. JSON `null` in `task_settings` or `chunking_settings` is not rejected by the resource. The create request SHALL include `service`, and MAY include `task_type`, `service_settings`, `task_settings`, and `chunking_settings`. The update request SHALL omit immutable `service` from the request body, SHALL carry `service_settings` as defined in REQ-024, REQ-026 and REQ-027, and MAY include `task_settings` and `chunking_settings`.
 
 #### Scenario: Invalid service settings JSON
 
@@ -72,7 +72,7 @@ On create, the resource SHALL call the Inference Put API for the configured endp
 
 ### Requirement: Update — service settings sent to the Update API (REQ-024)
 
-When the resource has read the cluster info and the connected Elasticsearch is serverless, whatever version it reports, or is version `9.5.0` or later, the `service_settings` of the update request SHALL contain the top-level keys whose planned value differs from the value in prior state, compared as JSON values, each with its complete planned value. It SHALL contain no other key, with one exception: the keys REQ-027 adds. A key that is present in prior state and absent from the plan SHALL NOT be sent. When no key differs, the update request SHALL omit `service_settings`.
+When the resource has read the cluster info and the connected Elasticsearch is serverless, whatever version it reports, or is version `9.5.0` or later, the `service_settings` of the update request SHALL contain the top-level keys whose planned value differs from the value in prior state, compared as JSON values, each with its complete planned value. It SHALL contain no other key, with one exception: the keys REQ-027 adds. A key that is absent from prior state counts as changed, also when Elasticsearch already stores the planned value for it as a default. A key that is present in prior state and absent from the plan SHALL NOT be sent. When no key differs, the update request SHALL omit `service_settings`.
 
 The update request SHALL instead contain the complete planned `service_settings` in three cases: the connected Elasticsearch is not serverless and is older than `9.5.0`; its version cannot be read (REQ-026); or the `service_settings` in prior state is null or unknown.
 
@@ -169,13 +169,14 @@ Reading the Elasticsearch version requires the `monitor` cluster privilege, whic
 
 ### Requirement: Update — settings that Elasticsearch accepts only together (REQ-027)
 
-Elasticsearch rejects an update that carries one of `access_key` and `secret_key` without the other. When REQ-024 selects either key, the `service_settings` of the update request SHALL also contain the planned value of the other key when the plan has it. Among the requests that REQ-024 limits to the changed keys, this is the only case in which a key whose value did not change is sent.
+Elasticsearch rejects an update that carries one of `access_key` and `secret_key` without the other. When REQ-024 selects either key, the `service_settings` of the update request SHALL also contain the planned value of the other key when the plan has it. Among the requests that REQ-024 limits to the changed keys, this is the only case in which a key whose value did not change is sent. The resource SHALL NOT add a key that the plan does not have; when the service needs both keys, Elasticsearch rejects that update and the resource reports its error.
 
 #### Scenario: The other key is not in the plan
 
 - **GIVEN** Elasticsearch `9.5.0` and prior state `service_settings` with `access_key = "access-1"` and `secret_key = "secret-1"`
 - **WHEN** an update plans `secret_key = "secret-2"` and no `access_key`
 - **THEN** the `service_settings` of the update request SHALL contain `secret_key` and SHALL NOT contain `access_key`
+- **AND** an error returned by the Inference Update API for that request SHALL be included in Terraform diagnostics
 
 #### Scenario: Only the secret key changes
 
