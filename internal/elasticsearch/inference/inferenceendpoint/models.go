@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"slices"
 
 	estypes "github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
@@ -127,10 +128,19 @@ func (data *Data) toUpdateModel(ctx context.Context, prior *Data, onlyChangedSer
 	return endpoint, diags
 }
 
+// serviceSettingsUpdatedTogether lists the service settings that the Update API
+// accepts only as a complete group. AWS credentials have to be rotated as a
+// pair: an update carrying one of them without the other is rejected.
+var serviceSettingsUpdatedTogether = [][]string{
+	{"access_key", "secret_key"},
+}
+
 // changedServiceSettings returns the top-level keys of planned whose value
 // differs from prior, as a JSON object. It returns nil when no key differs.
-// Keys present only in prior are not returned: the Update API merges the
-// request into the stored settings and cannot remove a key.
+// When one key of a serviceSettingsUpdatedTogether group differs, the planned
+// values of the whole group are returned. Keys present only in prior are not
+// returned: the Update API merges the request into the stored settings and
+// cannot remove a key.
 func changedServiceSettings(prior, planned string) (json.RawMessage, error) {
 	var priorSettings, plannedSettings map[string]any
 	if err := json.Unmarshal([]byte(prior), &priorSettings); err != nil {
@@ -149,6 +159,17 @@ func changedServiceSettings(prior, planned string) (json.RawMessage, error) {
 	}
 	if len(changed) == 0 {
 		return nil, nil
+	}
+
+	for _, group := range serviceSettingsUpdatedTogether {
+		if !slices.ContainsFunc(group, func(key string) bool { _, ok := changed[key]; return ok }) {
+			continue
+		}
+		for _, key := range group {
+			if plannedValue, ok := plannedSettings[key]; ok {
+				changed[key] = plannedValue
+			}
+		}
 	}
 
 	return json.Marshal(changed)

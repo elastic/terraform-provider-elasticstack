@@ -90,7 +90,8 @@ func getSchemaFactory(_ context.Context) schema.Schema {
 			"service_settings": schema.StringAttribute{
 				MarkdownDescription: "Settings specific to the service provider, as a JSON object. May include credentials and model identifiers. " +
 					"Elasticsearch updates only some of these settings in place, such as credentials. " +
-					"A change to any other setting, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later and ignored by earlier versions; replace the resource to apply it.",
+					"A change to any other setting, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later and ignored by earlier versions; replace the resource to apply it. " +
+					"Removing a key does not remove the setting from the endpoint on any version; replace the resource to remove it.",
 				Required:   true,
 				CustomType: jsontypes.NormalizedType{},
 				Sensitive:  true,

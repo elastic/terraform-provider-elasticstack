@@ -120,12 +120,36 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			wantBody:      "",
 		},
 		{
-			name:          "all planned service settings are sent when the prior value is unknown",
+			name:          "all planned service settings are sent when the prior value is null",
 			serverVersion: versionPartial,
 			buildFlavor:   flavorDefault,
 			prior:         testInferenceEndpointModel("", "", ""),
 			plan:          testInferenceEndpointModel(settingsKey2, "", ""),
 			wantBody:      `{"service_settings":` + settingsKey2 + `}`,
+		},
+		{
+			name:          "all planned service settings are sent when the prior value is unknown",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         withUnknownServiceSettings(testInferenceEndpointModel("", "", "")),
+			plan:          testInferenceEndpointModel(settingsKey2, "", ""),
+			wantBody:      `{"service_settings":` + settingsKey2 + `}`,
+		},
+		{
+			name:          "AWS credentials are sent as a pair when the secret key changes",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(`{"access_key":"access-1","secret_key":"secret-1","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"access_key":"access-1","secret_key":"secret-2","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
+			wantBody:      `{"service_settings":{"access_key":"access-1","secret_key":"secret-2"}}`,
+		},
+		{
+			name:          "AWS credentials are sent as a pair when the access key changes",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(`{"access_key":"access-1","secret_key":"secret-1","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"access_key":"access-2","secret_key":"secret-1","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
+			wantBody:      `{"service_settings":{"access_key":"access-2","secret_key":"secret-1"}}`,
 		},
 		{
 			name:          "serverless sends only the changed service settings",
@@ -157,7 +181,10 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			server := newInferenceUpdateTestServer(t, tt.serverVersion, tt.buildFlavor)
+			server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
+				serverVersion: tt.serverVersion,
+				buildFlavor:   tt.buildFlavor,
+			})
 
 			result, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
 				Plan:    tt.plan,
@@ -178,6 +205,83 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			assert.JSONEq(t, tt.wantBody, bodies[0])
 		})
 	}
+}
+
+// TestUpdateInferenceEndpoint_VersionLookupFails covers a credential that may
+// manage inference endpoints but may not read the cluster info, which needs
+// the monitor cluster privilege.
+func TestUpdateInferenceEndpoint_VersionLookupFails(t *testing.T) {
+	t.Parallel()
+
+	const (
+		settingsKey1 = `{"api_key":"key-1","model_id":"gpt-4o"}`
+		settingsKey2 = `{"api_key":"key-2","model_id":"gpt-4o"}`
+	)
+
+	t.Run("the complete service settings are sent and the update succeeds", func(t *testing.T) {
+		t.Parallel()
+
+		server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{rootStatus: http.StatusForbidden})
+		prior := testInferenceEndpointModel(settingsKey1, "", "")
+
+		_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+			Plan:    testInferenceEndpointModel(settingsKey2, "", ""),
+			Prior:   &prior,
+			WriteID: testInferenceID,
+		})
+
+		require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
+		assert.Empty(t, diags.Warnings())
+		bodies := server.updateBodies()
+		require.Len(t, bodies, 1)
+		assert.JSONEq(t, `{"service_settings":`+settingsKey2+`}`, bodies[0])
+	})
+
+	t.Run("a rejected update explains the missing privilege", func(t *testing.T) {
+		t.Parallel()
+
+		server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
+			rootStatus:   http.StatusForbidden,
+			updateStatus: http.StatusBadRequest,
+		})
+		prior := testInferenceEndpointModel(settingsKey1, "", "")
+
+		_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+			Plan:    testInferenceEndpointModel(settingsKey2, "", ""),
+			Prior:   &prior,
+			WriteID: testInferenceID,
+		})
+
+		require.True(t, diags.HasError())
+		require.Len(t, diags.Warnings(), 1)
+		assert.Contains(t, diags.Warnings()[0].Detail(), "`monitor`")
+	})
+}
+
+// TestUpdateInferenceEndpoint_InvalidSettingsSendNoUpdate verifies that settings
+// which are valid JSON but not an object fail before the Update API is called.
+func TestUpdateInferenceEndpoint_InvalidSettingsSendNoUpdate(t *testing.T) {
+	t.Parallel()
+
+	server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
+		serverVersion: versionPartial,
+		buildFlavor:   flavorDefault,
+	})
+	prior := testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", "")
+
+	_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+		Plan:    testInferenceEndpointModel(`[]`, "", ""),
+		Prior:   &prior,
+		WriteID: testInferenceID,
+	})
+
+	require.True(t, diags.HasError())
+	assert.Empty(t, server.updateBodies(), "no Update API request expected")
+}
+
+func withUnknownServiceSettings(model Data) Data {
+	model.ServiceSettings = jsontypes.NewNormalizedUnknown()
+	return model
 }
 
 func testInferenceEndpointModel(serviceSettings, taskSettings, chunkingSettings string) Data {
@@ -209,7 +313,16 @@ type inferenceUpdateTestServer struct {
 	unexpected []string
 }
 
-func newInferenceUpdateTestServer(t *testing.T, serverVersion, buildFlavor string) *inferenceUpdateTestServer {
+type inferenceUpdateTestServerOptions struct {
+	serverVersion string
+	buildFlavor   string
+	// rootStatus, when set, is the status of GET / in place of the cluster info.
+	rootStatus int
+	// updateStatus, when set, is the status of the Update API in place of success.
+	updateStatus int
+}
+
+func newInferenceUpdateTestServer(t *testing.T, opts inferenceUpdateTestServerOptions) *inferenceUpdateTestServer {
 	t.Helper()
 
 	server := &inferenceUpdateTestServer{}
@@ -221,11 +334,16 @@ func newInferenceUpdateTestServer(t *testing.T, serverVersion, buildFlavor strin
 
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/":
+			if opts.rootStatus != 0 {
+				w.WriteHeader(opts.rootStatus)
+				_ = json.NewEncoder(w).Encode(testElasticsearchError("security_exception", "action [cluster:monitor/main] is unauthorized", opts.rootStatus))
+				return
+			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"cluster_uuid": "cluster-uuid",
 				"version": map[string]any{
-					"number":       serverVersion,
-					"build_flavor": buildFlavor,
+					"number":       opts.serverVersion,
+					"build_flavor": opts.buildFlavor,
 				},
 			})
 		case r.Method == http.MethodPut && r.URL.Path == updatePath:
@@ -237,6 +355,11 @@ func newInferenceUpdateTestServer(t *testing.T, serverVersion, buildFlavor strin
 			server.mu.Lock()
 			server.bodies = append(server.bodies, string(body))
 			server.mu.Unlock()
+			if opts.updateStatus != 0 {
+				w.WriteHeader(opts.updateStatus)
+				_ = json.NewEncoder(w).Encode(testElasticsearchError("status_exception", "Configuration contains settings unknown to the service", opts.updateStatus))
+				return
+			}
 			_ = json.NewEncoder(w).Encode(map[string]any{
 				"inference_id":     testInferenceID,
 				"task_type":        "completion",
@@ -262,6 +385,17 @@ func newInferenceUpdateTestServer(t *testing.T, serverVersion, buildFlavor strin
 	server.client = clients.NewElasticsearchScopedClientForTest(esClient, []string{srv.URL})
 
 	return server
+}
+
+func testElasticsearchError(errorType, reason string, status int) map[string]any {
+	return map[string]any{
+		"error": map[string]any{
+			"type":       errorType,
+			"reason":     reason,
+			"root_cause": []map[string]any{{"type": errorType, "reason": reason}},
+		},
+		"status": status,
+	}
 }
 
 func (s *inferenceUpdateTestServer) updateBodies() []string {
