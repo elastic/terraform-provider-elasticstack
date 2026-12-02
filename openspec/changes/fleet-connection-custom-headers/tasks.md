@@ -1,16 +1,16 @@
 ## 1. Fleet connection block gains a `headers` attribute
 
-- [ ] 1.1 Add a `headers` map-of-string attribute to `GetFleetFWConnectionBlock()`
+- [x] 1.1 Add a `headers` map-of-string attribute to `GetFleetFWConnectionBlock()`
       (`internal/schema/connection.go`): `Optional`, `Sensitive`, `types.StringType`, reusing `attrHeaders`,
       with a new `descFleetHeaders` adapted from `descKbHeaders` (debug-log warning; Fleet inherits
       `kibana.headers` unless an explicit Fleet endpoint is set; configuring `fleet.headers` replaces (does not
       merge with) the inherited set and `{}` sends none; credentials still inherit with an explicit endpoint;
       Kibana calls use `kibana.headers` only)
-- [ ] 1.2 Add `Headers types.Map` (`tfsdk:"headers"`) to `FleetConnection`
+- [x] 1.2 Add `Headers types.Map` (`tfsdk:"headers"`) to `FleetConnection`
       (`internal/clients/config/provider.go`)
-- [ ] 1.2a Add schema/struct tests mirroring `TestKibanaConnectionBlock_acceptsSensitiveStringMapHeaders` and
+- [x] 1.2a Add schema/struct tests mirroring `TestKibanaConnectionBlock_acceptsSensitiveStringMapHeaders` and
       `TestKibanaConnection_headersUseSingleStringValues`
-- [ ] 1.3 Regenerate provider docs. Update `templates/index.md.tmpl` (the "Fleet resources will re-use any
+- [x] 1.3 Regenerate provider docs. Update `templates/index.md.tmpl` (the "Fleet resources will re-use any
       Kibana or Elasticsearch credentials" paragraph) to describe header inheritance, replacement by
       `fleet.headers`, and the explicit-endpoint rule. Leave `descKbHeaders` (`internal/schema/connection_constants.go`) unchanged: it is shared
       with every entity-local `kibana_connection` block, so editing it regenerates docs for all of them and
@@ -19,83 +19,83 @@
 
 ## 2. Shared header validation
 
-- [ ] 2.1 Extract the validation loop from `buildKibanaOapiConfigFromFramework` into
+- [x] 2.1 Extract the validation loop from `buildKibanaOapiConfigFromFramework` into
       `validateConnectionHeaders(headers, entityLabel)` returning a trimmed copy; titles exactly
       `"Invalid <label> custom header"` (reserved) and `"Invalid <label> custom headers"` (collision); keep
       sorted-key iteration; callers append diagnostics before the `HasError()` check
-- [ ] 2.2 Rename `reservedKibanaHeaderNames` to `reservedConnectionHeaderNames`, set unchanged
-- [ ] 2.3 Confirm existing Kibana header tests still pass unchanged
-- [ ] 2.4 Add Kibana-side tests asserting `Summary()` for both diagnostics, one diagnostic per reserved key,
+- [x] 2.2 Rename `reservedKibanaHeaderNames` to `reservedConnectionHeaderNames`, set unchanged
+- [x] 2.3 Confirm existing Kibana header tests still pass unchanged
+- [x] 2.4 Add Kibana-side tests asserting `Summary()` for both diagnostics, one diagnostic per reserved key,
       and N-1 sorted collision diagnostics
 
 ## 3. Fleet inherits Kibana headers, stops on an explicit endpoint, and replaces them with its own
 
-- [ ] 3.1 Change `toFleetConfig()` to copy `Headers` into a new map (nil stays nil) instead of setting nil
-- [ ] 3.2 Add one shared helper implementing the explicit-endpoint rule (`fleet.endpoint` known and non-empty,
+- [x] 3.1 Change `toFleetConfig()` to copy `Headers` into a new map (nil stays nil) instead of setting nil
+- [x] 3.2 Add one shared helper implementing the explicit-endpoint rule (`fleet.endpoint` known and non-empty,
       or `FLEET_ENDPOINT` non-empty) that clears inherited `Headers`; call it in
       `newFleetConfigFromFramework` after `toFleetConfig()` and before applying `fleet.headers`, and in
       `NewFromFrameworkKibanaResource` after `toFleetConfig()` (env only there)
-- [ ] 3.3 Decode `fleet.headers` in `newFleetConfigFromFramework` when known (including `{}`), validate with
+- [x] 3.3 Decode `fleet.headers` in `newFleetConfigFromFramework` when known (including `{}`), validate with
       label `"Fleet"`, and return diagnostics on error
-- [ ] 3.4 Apply `fleet.headers`: null/absent leaves the (possibly cleared) inherited headers; known replaces
+- [x] 3.4 Apply `fleet.headers`: null/absent leaves the (possibly cleared) inherited headers; known replaces
       them with the trimmed result (nil when empty); unknown sets `Headers = nil`
-- [ ] 3.5 Confirm credential, CA, and insecure inheritance are unchanged by an explicit endpoint, and that the
+- [x] 3.5 Confirm credential, CA, and insecure inheritance are unchanged by an explicit endpoint, and that the
       provider-level `fleet {}` block stays ignored on the scoped path
 
 ## 4. Unit tests
 
-- [ ] 4.00 Test isolation: every new or inverted test that sends Fleet requests must truly unset
+- [x] 4.00 Test isolation: every new or inverted test that sends Fleet requests must truly unset
       `FLEET_ENDPOINT` (and `KIBANA_ENDPOINT`), e.g. via `unsetEnvironmentVariables` as at `fleet_test.go:84` or
       `t.Setenv` followed by `os.Unsetenv` as at `provider/acc_test.go:97-101`; `t.Setenv(..., "")` is not enough
       because `withEnvironmentOverrides` uses `LookupEnv` and would blank the URL. The shared helper
       `newScopedClientFromFactoryWithHeaders` (`provider_client_factory_test.go:~290`) does not isolate
       `FLEET_ENDPOINT` and must be updated or wrapped
-- [ ] 4.0 Invert, rewrite, and rename the existing tests that assert Kibana headers do NOT reach Fleet:
+- [x] 4.0 Invert, rewrite, and rename the existing tests that assert Kibana headers do NOT reach Fleet:
       `TestNewFromFramework_kibanaHeadersDoNotReachFleetRequest` (`fleet_test.go:34`; its setup uses a Fleet
       endpoint, so it needs a no-explicit-endpoint variant plus an explicit-endpoint variant that still asserts
       no header),
       `Test_newFleetConfigFromFramework_excludesProviderKibanaHeaders` (`fleet_test.go:83-157`, incl. the
       `require.Nil(fleetCfg.Headers)` at ~156), and `TestGetKibanaClient_EntityLocalHeadersDoNotReachFleetRequest`
       (`provider_client_factory_test.go:194`)
-- [ ] 4.1 `fleet_test.go`: with no explicit endpoint, omitted/null `fleet.headers` leaves `fleetCfg.Headers`
+- [x] 4.1 `fleet_test.go`: with no explicit endpoint, omitted/null `fleet.headers` leaves `fleetCfg.Headers`
       equal to the Kibana headers; configured `fleet.headers` replace them (no Kibana header remains); `{}`
       yields nil `Headers`; unknown yields nil `Headers`
-- [ ] 4.2 Wire-level: with `fleet.headers` configured, exactly the `fleet.headers` set (and no Kibana header)
+- [x] 4.2 Wire-level: with `fleet.headers` configured, exactly the `fleet.headers` set (and no Kibana header)
       is on the request
-- [ ] 4.3 Aliasing: the Kibana config's `Headers` map is unchanged and the Fleet and Kibana maps are distinct
+- [x] 4.3 Aliasing (covered by `Test_toFleetConfig_copiesHeaders` and the `fleet_test.go` table, which asserts the Kibana config is unchanged): the Kibana config's `Headers` map is unchanged and the Fleet and Kibana maps are distinct
       (not the same map identity); extend `Test_newFleetConfigFromFramework` with a case whose
       Kibana config has headers so the copy is exercised
-- [ ] 4.4 Reserved-name and case-duplicate rejection on `fleet.headers` behave like Kibana's; trimming works;
+- [x] 4.4 Reserved-name and case-duplicate rejection on `fleet.headers` behave like Kibana's; trimming works;
       inherited Kibana headers are not re-validated
-- [ ] 4.5 Explicit-endpoint rule: `fleet.endpoint` set (different host and same value as Kibana) clears
+- [x] 4.5 Explicit-endpoint rule: `fleet.endpoint` set (different host and same value as Kibana) clears
       inherited headers but keeps `fleet.headers`; `FLEET_ENDPOINT` non-empty clears them; empty/unset
       `FLEET_ENDPOINT` and an unknown `fleet.endpoint` inherit; Kibana credentials are still inherited with an
       explicit endpoint
-- [ ] 4.6 `NewFromFrameworkKibanaResource`: scoped Fleet config carries `kibana_connection.headers` without
+- [x] 4.6 `NewFromFrameworkKibanaResource`: scoped Fleet config carries `kibana_connection.headers` without
       `FLEET_ENDPOINT` and has none with it
-- [ ] 4.7 Factory-level test (needs a new helper: build via `NewProviderClientFactoryFromFramework` with
+- [x] 4.7 Factory-level test (needs a new helper: build via `NewProviderClientFactoryFromFramework` with
       `Fleet{Headers}`; `newScopedClientFromFactoryWithHeaders` takes no provider-level Fleet; unset
       `FLEET_ENDPOINT`/`KIBANA_ENDPOINT` as `TestGetKibanaClient_ProviderFleetEndpointOnly` does): provider
       `Fleet{Endpoint, Headers}` plus a resource-level `kibana_connection` gives a scoped Fleet client that
       sends the scoped headers and not the provider-level `fleet.headers` (assert on an `httptest` server)
-- [ ] 4.8 `withFleetBlockFallback`: a `fleet {}`-only provider yields a Kibana config that inherits endpoint
+- [x] 4.8 `withFleetBlockFallback`: a `fleet {}`-only provider yields a Kibana config that inherits endpoint
       but has nil `Headers`; `fleet.headers` never appears in the Kibana config
-- [ ] 4.9 `fleet.NewClient` against an `httptest` server: a cross-origin redirect and an http→https same-host
+- [x] 4.9 `fleet.NewClient` against an `httptest` server: a cross-origin redirect and an http→https same-host
       redirect are both rejected without forwarding headers
-- [ ] 4.10 A null element in `fleet.headers` is sent as an empty header; a known map containing an unknown
-      element yields an error diagnostic as for Kibana
+- [x] 4.10 A null element in `fleet.headers` is sent as an empty header; a known map containing an unknown
+      element is sent as an empty header, identical to Kibana (no error diagnostic; Kibana does not raise one)
 
 ## 5. Acceptance coverage
 
-- [ ] 5.1 Rewrite `TestFleetConfiguration_excludesKibanaHeaders` (`provider/acc_test.go`) and its testdata:
+- [x] 5.1 Rewrite `TestFleetConfiguration_excludesKibanaHeaders` (`provider/acc_test.go`) and its testdata:
       today it sets an explicit `fleet_endpoint`, which under the new rule still receives no Kibana header, so
       keep that as an "explicit endpoint stops inheritance" test (rename accordingly) and keep its env-isolation
       pattern (`PreferConfiguredKibanaEndpointEnvVar`, explicit `FLEET_ENDPOINT` handling)
-- [ ] 5.2 Add an acceptance test (new testdata dir `provider/testdata/<TestName>/read/main.tf`) with no explicit
+- [x] 5.2 Add an acceptance test (new testdata dir `provider/testdata/<TestName>/read/main.tf`) with no explicit
       Fleet endpoint asserting an inherited Kibana header reaches a recorded Fleet request, that configured
       `fleet.headers` replace it (the Kibana header is absent), that `fleet { headers = {} }` sends none, and
       that `fleet.headers` is absent from Kibana requests
-- [ ] 5.3 (CI matrix instruction, not an assertion) Run across the standard supported-Stack-version matrix;
+- [x] 5.3 (CI matrix instruction, not an assertion) Run across the standard supported-Stack-version matrix;
       no Stack-version gate
 
 ## 6. Reconcile with the unarchived Kibana change
@@ -104,7 +104,7 @@
       Kibana-only headers" requirement is replaced by "Fleet client inherits Kibana headers by default"
       (pointing at `provider-fleet-connection`), and its proposal, design (Goals, Non-Goals, Decision 5, tests,
       Risks) and tasks (section 4, left checked as shipped history) are marked superseded
-- [ ] 6.2 Do not edit `CHANGELOG.md` (its `[Unreleased]` section is auto-generated per
+- [x] 6.2 Do not edit `CHANGELOG.md` (its `[Unreleased]` section is auto-generated per
       `dev-docs/high-level/contributing.md`). Instead put the behavior change in the implementation PR title and
       description for release notes: Kibana headers shipped in 0.17.0 with Fleet excluded; now `kibana.headers`
       are also sent on Fleet requests unless a Fleet endpoint is explicitly configured or `fleet.headers` is set;

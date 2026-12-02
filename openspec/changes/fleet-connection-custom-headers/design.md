@@ -163,7 +163,8 @@ endpoint without headers.
 Unchanged and out of scope: when Kibana has headers but no `kibana.endpoints`, and `fleet.endpoint` is set,
 `withFleetBlockFallback` gives the *Kibana* client the Fleet URL, so `kibana.headers` go to that host on Kibana
 requests. That is existing Kibana-side behavior; Decision 4 only governs what the Fleet client inherits. A known
-map containing an unknown element makes `ElementsAs` return an error diagnostic, as for Kibana.
+map containing an unknown element does not error: `ElementsAs` decodes it to an empty value, so it is sent as an
+empty header, identically for Kibana and Fleet (verified by tests; the original text here claimed an error).
 
 ### 6. Relationship to `provider-kibana-connection`
 
