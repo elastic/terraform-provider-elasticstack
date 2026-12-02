@@ -32,11 +32,11 @@ comment's recommendation as the final scope, with the following refinements that
 the research comment's own variants where they differ:
 
 - The isolated-space fixture wires `space_id` via an attribute reference
-  (`elasticstack_kibana_space.test.space_id`), not the looser var-correlation the existing `in_space`
-  fixture uses today, matching the repo's own convention elsewhere (e.g.
+  (`elasticstack_kibana_space.test.space_id`), not the independent `var.space_id` reads the original `in_space`
+  fixture used (now also converted, see Decision 2), matching the repo's own convention elsewhere (e.g.
   `security_detection_rule`'s `..._QueryMinimalWithSpace` fixture).
 - The deterministic rule selector uses a single `FindRules` call with a large `per_page` and picks the
-  first eligible rule (`immutable == true` or `rule_source.type == "external"`), failing via `require.NotEmpty` if none is found. This is narrower
+  first eligible rule (`immutable == true` or `rule_source.type == "external"`), failing with a descriptive assertion if none is found. This is narrower
   than the research comment's Approach A write-up, which additionally proposed a page-looping helper
   (to handle spaces with more rules than any single `per_page` value) plus a dedicated unit test for
   that helper. The human direction explicitly places "a paginated-selector helper and its unit test"
@@ -94,7 +94,7 @@ randomly-generated one for the `"default"` table entry, mirroring `"in_space"`'s
 provider-created rather than assumed to pre-exist.
 
 Using an attribute reference rather than two independent `var.space_id` reads (as `in_space`'s
-existing fixture does) gives Terraform an explicit dependency edge between the space and the install
+original fixture did) gives Terraform an explicit dependency edge between the space and the install
 resource, matching the convention already used by `security_detection_rule`'s
 `..._QueryMinimalWithSpace` fixture and the APM `source_map` space fixture. This also means the
 `"default"` table entry's own name in the test table ("default") no longer refers to the Kibana
@@ -104,8 +104,8 @@ entry keeps its name (it is referenced by name in the issue and CI history) and 
 noting it no longer targets the Kibana `default` space.
 
 Why: this directly removes the shared-space dependency that makes the collision possible in the first
-place, independent of execution timing between the two test binaries, and reuses an
-already-passing, in-package pattern (`in_space`) rather than inventing a new one.
+place, independent of execution timing between the two test binaries, and reuses the
+existing in-package `in_space` pattern (random space ID plus a space resource) rather than inventing a new one.
 
 Trade-off, acknowledged: after this change, no test in this package exercises a prebuilt-rule
 delete-and-reinstall cycle against the literal Kibana `default` space.
@@ -135,7 +135,7 @@ select the first entry whose `rule_source.type` is `external` or whose `immutabl
 `rule_source` check is the fallback if a Kibana version stops returning it) (accessed the same way the existing code already accesses `id` — marshal the
 union-typed `SecurityDetectionsAPIRuleResponse` entry to JSON and unmarshal into a `map[string]any`,
 since the generated client models this field as a discriminated union with no direct struct field
-access) is `true`. If no such rule is found, fail the test immediately with `require.NotEmpty` (or an
+access) is `true`. If no such rule is found, fail the test immediately with a descriptive assertion (e.g. `require.True` or `require.NotEmpty`; or an
 equivalent assertion with a descriptive message identifying the space and rule count), replacing the
 current unchecked `Data[0]` access that would otherwise panic with an index-out-of-range on an empty
 page.
@@ -161,10 +161,11 @@ non-blocking for this reason.
 Inside the step 2 `PreConfig` (step 2 is `PlanOnly`, so `Check` functions do not run), before calling
 `deleteSingleDetectionRule`, read `_status` (via `kibanaoapi.GetPrebuiltRulesStatus` with the client
 from `clients.NewAcceptanceTestingKibanaScopedClient()`, scoped to the subtest's space) and capture
-`rules_installed` and `rules_not_installed`. After the delete, read `_status` again and assert:
+all five counters. After the delete, poll `_status` (for up to 30 seconds, to tolerate counter lag behind the
+rule delete) until it shows:
 `rules_not_installed` increased by exactly 1, `rules_installed` decreased by exactly 1, and
-`rules_not_updated`, `timelines_not_installed`, and `timelines_not_updated` are unchanged from their
-pre-delete values. This replaces (or supplements, depending on implementation convenience) the current
+`rules_not_updated`, `timelines_not_installed`, and `timelines_not_updated` unchanged from their
+pre-delete values, failing with the last mismatch otherwise. This supplements the current
 step 2 assertion, which only checks `ExpectNonEmptyPlan: true` via the Terraform plan.
 
 Why: this is what actually proves the selected rule was a tracked, bundled prebuilt rule — not merely

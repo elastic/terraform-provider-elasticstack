@@ -48,8 +48,8 @@ deterministic given the shard layout).
   all supported versions (verified on 9.5.5 and 9.6.x).
 - Make `deleteSingleDetectionRule` select a rule deterministically: request a single page
   (e.g. `per_page=500`), and pick the first rule with `immutable == true` or
-  `rule_source.type == "external"`, failing the test via
-  `require.NotEmpty` (with a clear message) instead of indexing `Data[0]` directly. This is correct
+  `rule_source.type == "external"`, failing the test with a
+  descriptive assertion message instead of indexing `Data[0]` directly. This is correct
   once the subtest's own space is no longer also written to by anything else.
 - Strengthen the subtest's assertions around the delete/reinstall cycle to check the `_status` delta
   directly, inside the step 2 `PreConfig`: after `deleteSingleDetectionRule` runs, `rules_not_installed` increases by exactly 1 and
@@ -87,7 +87,7 @@ _None — this adds an acceptance-test isolation requirement to an existing test
 ## Impact
 
 - `internal/kibana/prebuilt_rules/acc_test.go`: `deleteSingleDetectionRule` deterministic selection
-  and `require.NotEmpty` failure path; `TestAccResourcePrebuiltRules`'s `"default"` table entry is
+  and an explicit failure path; `TestAccResourcePrebuiltRules`'s `"default"` table entry is
   isolated, and the `prebuiltRulesInSpaceConstraints` guard and its unit test are removed (the tests
   now run on 9.4.x/9.5.x too); `testAccResourcePrebuiltRules` gains `_status`
   delta assertions around the delete step.
