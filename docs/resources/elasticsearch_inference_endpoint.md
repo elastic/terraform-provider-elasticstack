@@ -36,13 +36,13 @@ resource "elasticstack_elasticsearch_inference_endpoint" "example" {
 
 - `inference_id` (String) The unique identifier of the inference endpoint.
 - `service` (String) The service type for the inference endpoint (e.g. `openai`, `cohere`, `elasticsearch`).
-- `service_settings` (String, Sensitive) Settings specific to the service provider, as a JSON object. May include credentials and model identifiers. Elasticsearch updates only some of these settings in place, such as credentials. A change to any other setting, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later and ignored by earlier versions; replace the resource to apply it. Removing a key does not remove the setting from the endpoint on any version; replace the resource to remove it.
+- `service_settings` (String, Sensitive) Settings specific to the service provider, as a JSON object. May include credentials and model identifiers. Which of these settings Elasticsearch updates in place depends on the service and the Elasticsearch version; credentials are among them. Changing a setting that cannot be updated in place, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later with an error that names the setting, and ignored by earlier versions; replace the resource to apply it. Removing a key from this object is different: it does not remove the setting from the endpoint, and the apply can succeed while the endpoint keeps the setting. Replace the resource to remove a setting.
 
 ### Optional
 
-- `chunking_settings` (String) Configuration for chunking input text, as a JSON object. Applicable only for embedding task types.
+- `chunking_settings` (String) Configuration for chunking input text, as a JSON object. Applicable only for embedding task types. Removing the attribute leaves the chunking settings of the endpoint as they are; replace the resource to reset them.
 - `elasticsearch_connection` (Block List) Elasticsearch connection configuration block. (see [below for nested schema](#nestedblock--elasticsearch_connection))
-- `task_settings` (String) Task-specific settings, as a JSON object. Optional and service-dependent. Only keys explicitly set here are tracked; server-applied defaults returned by the API are ignored to avoid perpetual drift.
+- `task_settings` (String) Task-specific settings, as a JSON object. Optional and service-dependent. Only keys explicitly set here are tracked; server-applied defaults returned by the API are ignored to avoid perpetual drift. Removing a key or the attribute does not remove the setting from the endpoint, because Elasticsearch merges an update into the stored settings; replace the resource to remove it.
 - `task_type` (String) must be one of [`sparse_embedding`, `text_embedding`, `rerank`, `completion`, `chat_completion`, `embedding`]
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 

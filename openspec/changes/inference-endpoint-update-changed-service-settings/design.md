@@ -15,6 +15,7 @@
   | `task_settings` and all of `service_settings` | 200 | 400, settings unknown to the service |
   | empty body | not tested | 400, request body is empty |
 
+- Measured with an `openai` `text_embedding` endpoint: an update that carries `chunking_settings` returns 200 on 9.5.6, also when the object is unchanged, and a changed object replaces the stored one. On 9.4.2 every such update returns 400 (`Request contained fields which cannot be updated`), changed or not. The update request parser knows `chunking_settings` from 9.5.0; the sources of 8.18.0, 8.19.9, 9.4.2 and 9.4.9 reject it as an unknown field. An update without `chunking_settings` leaves the stored object in place on both versions.
 - On both versions an update is validated with a call to the inference service before it is stored, also when `xpack.inference.skip_validate_and_start` is set. A key the service rejects fails the update and leaves the endpoint as it was.
 - `entitycore.WriteRequest.Prior` gives the update callback the prior state, and `ElasticsearchScopedClient.EnforceMinVersion` reports whether the server is at least a given version (always true on serverless). It reads the cluster info (`GET /`), which needs the `monitor` cluster privilege. An API key with only `manage_inference` gets a 403 for it on 9.4.2 and 9.5.6; before this change an update with such a key worked on 9.4.2.
 - On 9.5.6 the `amazonbedrock` service rejects an update that carries one of `access_key` and `secret_key` without the other (`[access_key] and [secret_key] must be updated together`).
@@ -33,6 +34,7 @@
 - Deciding at plan time which service settings need a replacement.
 - Detecting settings that Elasticsearch before 9.5.0 ignores.
 - Removing keys from stored settings.
+- Updating an endpoint that configures `chunking_settings` on Elasticsearch before 9.5.0. Those versions reject every update that carries it, so such an update fails before this change and after it.
 
 ## Decisions
 
@@ -44,7 +46,7 @@ A key is compared as a JSON value, so key order and whitespace are not a change.
 
 ### Gate on the server version
 
-Before 9.5.0 the secret must be present whenever `service_settings` is sent, so a request with only a changed non-secret key would fail there. Those versions also ignore the keys they cannot update, so the complete object works. The changed-keys request is therefore used only when `EnforceMinVersion(9.5.0)` is true, which includes serverless.
+Before 9.5.0 the secret must be present whenever `service_settings` is sent, so a request with only a changed non-secret key would fail there. Those versions also ignore the keys they cannot update, so the complete object works. The changed-keys request is therefore used only when `EnforceMinVersion(9.5.0)` is true. That is always the case on serverless, whatever version it reports. Serverless was not measured: it is handled as 9.5.0 or later by the provider's rule for every version gate (`EnforceMinVersion` is true on serverless), which rests on serverless running newer code than the latest release.
 
 When the `service_settings` in prior state is null or unknown there is nothing to compare with, and the complete object is sent.
 
@@ -62,9 +64,13 @@ Sending only the changed keys would make it impossible to change one of `access_
 
 On 9.5.0 and later an update that changes only `timeouts` or the connection block produces an empty request when the endpoint configures neither `task_settings` nor `chunking_settings`. The Update API answers an empty body with a 400, so the resource does not call it; the read that follows refreshes state as usual and can still report an error. An endpoint that configures `task_settings` or `chunking_settings` still sends them on such an update, as described below, and Elasticsearch handles that request as any other update.
 
+### Reject `service_settings` that is JSON null
+
+`jsonencode(null)` is a known string for Terraform and decodes into a nil Go map without an error. Compared with prior state it has no changed key, so on 9.5.0 and later the update would send nothing, succeed, and record `null` in state while the endpoint keeps its settings. The conversion shared by create and update therefore rejects it. Elasticsearch rejects `"service_settings": null` on both requests itself, on 9.4.2 and on 9.5.6 (`Missing required field [service_settings]` on create, `Unable to parse` on update), so nothing that worked is refused. `task_settings` and `chunking_settings` are left alone: Elasticsearch 9.5.6 accepts `"task_settings": null` on create, so rejecting it could refuse a configuration that works, and answers it with a 400 on update (`Unable to parse`, on 9.4.2 as well), which the resource reports.
+
 ### Leave `task_settings` and `chunking_settings` as they are
 
-They are sent whenever they are configured, as before. All of their keys are accepted by the Update API on both sides of 9.5.0, so narrowing them would add risk without fixing anything.
+They are sent whenever they are configured, as before. On 9.5.0 and later the Update API accepts both, changed or not, so narrowing them would add risk without fixing anything. Before 9.5.0 it accepts `task_settings` and rejects `chunking_settings` altogether (see Context). Leaving unchanged `chunking_settings` out of the request there would let such an endpoint update its other settings. That is a second defect with its own cause, on versions this change otherwise leaves alone, and is not part of this change.
 
 ## Risks / Trade-offs
 
@@ -72,5 +78,8 @@ They are sent whenever they are configured, as before. All of their keys are acc
 - Another service whose update parser needs two keys together would receive only the changed one. `access_key` and `secret_key` are the only such pair found in the Elasticsearch sources; a further pair would be added to the same list.
 - A credential without the `monitor` privilege on 9.5.0 and later still cannot update in place. That was the case before this change, and the warning now says which privilege is missing.
 - A key removed from `service_settings` is not reported at apply: nothing is sent for it and the endpoint keeps its value. A warning for keys that are in prior state and absent from the plan was considered and rejected. After an import, prior state holds the settings Elasticsearch returns, including defaults the configuration never had (`rate_limit` for `openai`), so the warning could not tell a removed key from an adopted default and would fire on the first apply after every import. The `service_settings` description states that a removal needs a replacement.
+- Removing a key from `task_settings`, or removing `task_settings` or `chunking_settings` altogether, applies without an error and leaves the endpoint as it was. The Update API merges: on 9.4.2 and 9.5.6 an update with `"task_settings": {}` keeps every stored key, and so does one with other keys only on 9.5.6. Before this change that was already the outcome before 9.5.0; it is now the outcome on 9.5.0 and later too, where the update used to fail for the reason this change fixes. The two descriptions now say that a removal needs a replacement.
 - JSON numbers are compared and sent after decoding into Go values, as the create request does, so two integers that differ only beyond 2^53 are treated as equal. Sending numbers verbatim would also stop normalising a value such as `100.0` to `100`, which Elasticsearch parses as an integer today; no inference setting is known to need such a range.
+- The version lookup runs under the deadline of the update, like the version checks of the provider's shared write path and of its other resources. A lookup that hangs until `timeouts.update` expires leaves no time for the update. A shorter deadline for the lookup alone was considered and rejected: it is one request to the node that also serves the Update API, its result is cached for the client, and no other version check in the provider has a deadline of its own.
+- When `elasticsearch_connection` is changed to point at a different cluster that has an endpoint with the same `inference_id`, prior state describes the endpoint of the old cluster and is compared all the same. The provider does not check for any resource that the connection still leads to the cluster recorded in `id`. Before this change such an update sent the planned settings to the new cluster and kept the old `id` as well. Comparing the cluster UUID would need the cluster info, which this resource cannot rely on (see the decision on an unreadable version), and it belongs in the shared write path.
 - The successful update steps of the acceptance tests still need a real API key, because Elasticsearch validates an update against the service. The request shape is covered by the unit test, and the empty-update path by an acceptance test that needs no key.

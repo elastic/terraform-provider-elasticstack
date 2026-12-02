@@ -378,7 +378,8 @@ func TestAccResourceInferenceEndpointChunkingSettings(t *testing.T) {
 				PlanOnly:                 true,
 				ExpectNonEmptyPlan:       false,
 			},
-			// Step 3: remove chunking_settings — must apply cleanly and leave no trace.
+			// Step 3: remove chunking_settings — must apply cleanly and leave no trace
+			// in state. The endpoint itself keeps its chunking settings.
 			{
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("without_chunking"),

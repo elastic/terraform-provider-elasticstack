@@ -27,6 +27,7 @@ Out of scope:
 
 - Planning a replacement when a setting that Elasticsearch cannot update in place changes. Which settings those are depends on the service and the Elasticsearch version. Elasticsearch 9.5.0 and later reject such a change with an error; earlier versions ignore it, as before.
 - Removing a key from `service_settings` or `task_settings` in place. The Update API merges the request into the stored settings and cannot remove a key.
+- Updating an endpoint that configures `chunking_settings` on Elasticsearch before 9.5.0. Those versions reject every update that carries `chunking_settings`, and the resource sends it whenever it is configured, as before.
 
 ## Capabilities
 

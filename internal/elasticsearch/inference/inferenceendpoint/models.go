@@ -62,6 +62,11 @@ func (data *Data) toAPIModel(_ context.Context) (*estypes.InferenceEndpoint, dia
 			diags.AddError("Invalid service_settings JSON", fmt.Sprintf("Error parsing service_settings: %s", err))
 			return nil, diags
 		}
+		if ss == nil {
+			// JSON null decodes into a nil map without an error.
+			diags.AddError("Invalid service_settings JSON", "service_settings must be a JSON object, got null")
+			return nil, diags
+		}
 		b, err := json.Marshal(ss)
 		if err != nil {
 			diags.AddError("JSON Marshal Error", fmt.Sprintf("Error marshaling service_settings: %s", err))

@@ -120,6 +120,14 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			wantBody:      "",
 		},
 		{
+			name:          "no request is sent when task_settings is removed",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, `{"user":"a"}`, ""),
+			plan:          testInferenceEndpointModel(settingsKey1, "", ""),
+			wantBody:      "",
+		},
+		{
 			name:          "all planned service settings are sent when the prior value is null",
 			serverVersion: versionPartial,
 			buildFlavor:   flavorDefault,
@@ -150,6 +158,14 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			prior:         testInferenceEndpointModel(`{"access_key":"access-1","secret_key":"secret-1","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
 			plan:          testInferenceEndpointModel(`{"access_key":"access-2","secret_key":"secret-1","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
 			wantBody:      `{"service_settings":{"access_key":"access-2","secret_key":"secret-1"}}`,
+		},
+		{
+			name:          "an AWS credential that is not in the plan is not added to the pair",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(`{"access_key":"access-1","secret_key":"secret-1","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"secret_key":"secret-2","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
+			wantBody:      `{"service_settings":{"secret_key":"secret-2"}}`,
 		},
 		{
 			name:          "serverless sends only the changed service settings",
@@ -193,6 +209,8 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			})
 
 			require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
+			// State records the complete planned settings, never the reduced
+			// request.
 			assert.Equal(t, tt.plan.ServiceSettings, result.Model.ServiceSettings)
 			assert.Empty(t, server.unexpectedRequests())
 
@@ -258,25 +276,116 @@ func TestUpdateInferenceEndpoint_VersionLookupFails(t *testing.T) {
 	})
 }
 
-// TestUpdateInferenceEndpoint_InvalidSettingsSendNoUpdate verifies that settings
-// which are valid JSON but not an object fail before the Update API is called.
-func TestUpdateInferenceEndpoint_InvalidSettingsSendNoUpdate(t *testing.T) {
+// TestUpdateInferenceEndpoint_RejectedUpdateWithKnownVersion verifies that the
+// warning about an unreadable version is not added to an update Elasticsearch
+// rejects when the version was read.
+func TestUpdateInferenceEndpoint_RejectedUpdateWithKnownVersion(t *testing.T) {
 	t.Parallel()
 
 	server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
 		serverVersion: versionPartial,
 		buildFlavor:   flavorDefault,
+		updateStatus:  http.StatusBadRequest,
 	})
 	prior := testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", "")
 
 	_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
-		Plan:    testInferenceEndpointModel(`[]`, "", ""),
+		Plan:    testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o-mini"}`, "", ""),
 		Prior:   &prior,
 		WriteID: testInferenceID,
 	})
 
 	require.True(t, diags.HasError())
-	assert.Empty(t, server.updateBodies(), "no Update API request expected")
+	assert.Empty(t, diags.Warnings())
+	bodies := server.updateBodies()
+	require.Len(t, bodies, 1)
+	assert.JSONEq(t, `{"service_settings":{"model_id":"gpt-4o-mini"}}`, bodies[0])
+}
+
+// TestUpdateInferenceEndpoint_InvalidSettingsSendNoUpdate verifies that
+// service_settings which is valid JSON but not an object fails before the
+// Update API is called. JSON null decodes into a Go map without an error, so it
+// is rejected explicitly: it would otherwise compare as "no key changed" and
+// the update would succeed without changing the endpoint.
+func TestUpdateInferenceEndpoint_InvalidSettingsSendNoUpdate(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		serverVersion string
+		settings      string
+	}{
+		{name: "array", serverVersion: versionPartial, settings: `[]`},
+		{name: "null", serverVersion: versionPartial, settings: `null`},
+		{name: "null before 9.5.0", serverVersion: versionBeforeCheck, settings: `null`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
+				serverVersion: tt.serverVersion,
+				buildFlavor:   flavorDefault,
+			})
+			prior := testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", "")
+
+			_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+				Plan:    testInferenceEndpointModel(tt.settings, "", ""),
+				Prior:   &prior,
+				WriteID: testInferenceID,
+			})
+
+			require.True(t, diags.HasError(), "service_settings = %s must be rejected", tt.settings)
+			assert.Empty(t, server.updateBodies(), "no Update API request expected")
+		})
+	}
+}
+
+// TestToAPIModel_SettingsMustBeObjects covers the conversion shared by create
+// and update.
+func TestToAPIModel_SettingsMustBeObjects(t *testing.T) {
+	t.Parallel()
+
+	for _, settings := range []string{`null`, `[]`, `"text"`, `1`} {
+		t.Run(settings, func(t *testing.T) {
+			t.Parallel()
+
+			model := testInferenceEndpointModel(settings, "", "")
+			endpoint, diags := model.toAPIModel(context.Background())
+
+			require.True(t, diags.HasError(), "service_settings = %s must be rejected", settings)
+			assert.Nil(t, endpoint)
+		})
+	}
+
+	t.Run("task_settings that is not an object is rejected", func(t *testing.T) {
+		t.Parallel()
+
+		model := testInferenceEndpointModel(`{}`, `[]`, "")
+		_, diags := model.toAPIModel(context.Background())
+
+		require.True(t, diags.HasError())
+	})
+
+	t.Run("chunking_settings that is not an object is rejected", func(t *testing.T) {
+		t.Parallel()
+
+		model := testInferenceEndpointModel(`{}`, "", `[]`)
+		_, diags := model.toAPIModel(context.Background())
+
+		require.True(t, diags.HasError())
+	})
+
+	t.Run("an empty object is accepted", func(t *testing.T) {
+		t.Parallel()
+
+		model := testInferenceEndpointModel(`{}`, "", "")
+		endpoint, diags := model.toAPIModel(context.Background())
+
+		require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
+		assert.JSONEq(t, `{}`, string(endpoint.ServiceSettings))
+	})
 }
 
 func withUnknownServiceSettings(model Data) Data {

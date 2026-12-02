@@ -89,23 +89,27 @@ func getSchemaFactory(_ context.Context) schema.Schema {
 			},
 			"service_settings": schema.StringAttribute{
 				MarkdownDescription: "Settings specific to the service provider, as a JSON object. May include credentials and model identifiers. " +
-					"Elasticsearch updates only some of these settings in place, such as credentials. " +
-					"A change to any other setting, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later and ignored by earlier versions; replace the resource to apply it. " +
-					"Removing a key does not remove the setting from the endpoint on any version; replace the resource to remove it.",
+					"Which of these settings Elasticsearch updates in place depends on the service and the Elasticsearch version; credentials are among them. " +
+					"Changing a setting that cannot be updated in place, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later " +
+					"with an error that names the setting, and ignored by earlier versions; replace the resource to apply it. " +
+					"Removing a key from this object is different: it does not remove the setting from the endpoint, and the apply can succeed while the endpoint keeps the setting. " +
+					"Replace the resource to remove a setting.",
 				Required:   true,
 				CustomType: jsontypes.NormalizedType{},
 				Sensitive:  true,
 			},
 			"task_settings": schema.StringAttribute{
 				MarkdownDescription: "Task-specific settings, as a JSON object. Optional and service-dependent. " +
-					"Only keys explicitly set here are tracked; server-applied defaults returned by the API are ignored to avoid perpetual drift.",
+					"Only keys explicitly set here are tracked; server-applied defaults returned by the API are ignored to avoid perpetual drift. " +
+					"Removing a key or the attribute does not remove the setting from the endpoint, because Elasticsearch merges an update into the stored settings; replace the resource to remove it.",
 				Optional:   true,
 				CustomType: jsontypes.NormalizedType{},
 			},
 			"chunking_settings": schema.StringAttribute{
-				MarkdownDescription: "Configuration for chunking input text, as a JSON object. Applicable only for embedding task types.",
-				Optional:            true,
-				CustomType:          customtypes.NewJSONWithDefaultsType(populateChunkingSettingsDefaults),
+				MarkdownDescription: "Configuration for chunking input text, as a JSON object. Applicable only for embedding task types. " +
+					"Removing the attribute leaves the chunking settings of the endpoint as they are; replace the resource to reset them.",
+				Optional:   true,
+				CustomType: customtypes.NewJSONWithDefaultsType(populateChunkingSettingsDefaults),
 			},
 		},
 	}
