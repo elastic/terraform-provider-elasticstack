@@ -1,0 +1,277 @@
+// Licensed to Elasticsearch B.V. under one or more contributor
+// license agreements. See the NOTICE file distributed with
+// this work for additional information regarding copyright
+// ownership. Elasticsearch B.V. licenses this file to you under
+// the Apache License, Version 2.0 (the "License"); you may
+// not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing,
+// software distributed under the License is distributed on an
+// "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+// KIND, either express or implied.  See the License for the
+// specific language governing permissions and limitations
+// under the License.
+
+package inferenceendpoint
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+
+	elasticsearch "github.com/elastic/go-elasticsearch/v8"
+	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
+	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
+	"github.com/elastic/terraform-provider-elasticstack/internal/utils/customtypes"
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	testInferenceID    = "test-endpoint"
+	flavorDefault      = "default"
+	flavorServerless   = "serverless"
+	versionPartial     = "9.5.0"
+	versionBeforeCheck = "9.4.9"
+)
+
+func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
+	t.Parallel()
+
+	const (
+		settingsKey1 = `{"api_key":"key-1","model_id":"gpt-4o","url":"https://example.com/v1/chat/completions"}`
+		settingsKey2 = `{"api_key":"key-2","model_id":"gpt-4o","url":"https://example.com/v1/chat/completions"}`
+	)
+
+	tests := []struct {
+		name          string
+		serverVersion string
+		buildFlavor   string
+		prior         Data
+		plan          Data
+		// wantBody is the expected Update API request body. Empty means no
+		// request is expected.
+		wantBody string
+	}{
+		{
+			name:          "rotated secret is the only service setting sent",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, "", ""),
+			plan:          testInferenceEndpointModel(settingsKey2, "", ""),
+			wantBody:      `{"service_settings":{"api_key":"key-2"}}`,
+		},
+		{
+			name:          "service_settings is omitted when only task_settings changes",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, `{"user":"a"}`, ""),
+			plan:          testInferenceEndpointModel(settingsKey1, `{"user":"b"}`, ""),
+			wantBody:      `{"task_settings":{"user":"b"}}`,
+		},
+		{
+			name:          "key order and whitespace are not a change",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(`{"model_id":"gpt-4o","api_key":"key-1"}`, `{"user":"a"}`, ""),
+			plan:          testInferenceEndpointModel(`{ "api_key": "key-1", "model_id": "gpt-4o" }`, `{"user":"b"}`, ""),
+			wantBody:      `{"task_settings":{"user":"b"}}`,
+		},
+		{
+			name:          "a changed nested value sends its whole top-level key",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","rate_limit":{"requests_per_minute":500}}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","rate_limit":{"requests_per_minute":100}}`, "", ""),
+			wantBody:      `{"service_settings":{"rate_limit":{"requests_per_minute":100}}}`,
+		},
+		{
+			name:          "an added key is sent and a removed key is not",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","organization_id":"org-1"}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","max_input_tokens":512}`, "", ""),
+			wantBody:      `{"service_settings":{"max_input_tokens":512}}`,
+		},
+		{
+			name:          "chunking_settings is still sent when service_settings is unchanged",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, "", `{"strategy":"word","max_chunk_size":100,"overlap":10}`),
+			plan:          testInferenceEndpointModel(settingsKey1, "", `{"strategy":"word","max_chunk_size":200,"overlap":10}`),
+			wantBody:      `{"chunking_settings":{"strategy":"word","max_chunk_size":200,"overlap":10}}`,
+		},
+		{
+			name:          "no request is sent when there is nothing to update",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, "", ""),
+			plan:          testInferenceEndpointModel(settingsKey1, "", ""),
+			wantBody:      "",
+		},
+		{
+			name:          "all planned service settings are sent when the prior value is unknown",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel("", "", ""),
+			plan:          testInferenceEndpointModel(settingsKey2, "", ""),
+			wantBody:      `{"service_settings":` + settingsKey2 + `}`,
+		},
+		{
+			name:          "serverless sends only the changed service settings",
+			serverVersion: "8.11.0",
+			buildFlavor:   flavorServerless,
+			prior:         testInferenceEndpointModel(settingsKey1, "", ""),
+			plan:          testInferenceEndpointModel(settingsKey2, "", ""),
+			wantBody:      `{"service_settings":{"api_key":"key-2"}}`,
+		},
+		{
+			name:          "before 9.5.0 all service settings are sent",
+			serverVersion: versionBeforeCheck,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, "", ""),
+			plan:          testInferenceEndpointModel(settingsKey2, "", ""),
+			wantBody:      `{"service_settings":` + settingsKey2 + `}`,
+		},
+		{
+			name:          "before 9.5.0 unchanged service settings are sent with task_settings",
+			serverVersion: versionBeforeCheck,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, `{"user":"a"}`, ""),
+			plan:          testInferenceEndpointModel(settingsKey1, `{"user":"b"}`, ""),
+			wantBody:      `{"service_settings":` + settingsKey1 + `,"task_settings":{"user":"b"}}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := newInferenceUpdateTestServer(t, tt.serverVersion, tt.buildFlavor)
+
+			result, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+				Plan:    tt.plan,
+				Prior:   &tt.prior,
+				WriteID: testInferenceID,
+			})
+
+			require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
+			assert.Equal(t, tt.plan.ServiceSettings, result.Model.ServiceSettings)
+			assert.Empty(t, server.unexpectedRequests())
+
+			bodies := server.updateBodies()
+			if tt.wantBody == "" {
+				assert.Empty(t, bodies, "no Update API request expected")
+				return
+			}
+			require.Len(t, bodies, 1)
+			assert.JSONEq(t, tt.wantBody, bodies[0])
+		})
+	}
+}
+
+func testInferenceEndpointModel(serviceSettings, taskSettings, chunkingSettings string) Data {
+	model := Data{
+		ID:               types.StringValue("cluster-uuid/" + testInferenceID),
+		InferenceID:      types.StringValue(testInferenceID),
+		TaskType:         types.StringValue("completion"),
+		Service:          types.StringValue("openai"),
+		ServiceSettings:  jsontypes.NewNormalizedNull(),
+		TaskSettings:     jsontypes.NewNormalizedNull(),
+		ChunkingSettings: customtypes.NewJSONWithDefaultsValue(chunkingSettings, populateChunkingSettingsDefaults),
+	}
+	if serviceSettings != "" {
+		model.ServiceSettings = jsontypes.NewNormalizedValue(serviceSettings)
+	}
+	if taskSettings != "" {
+		model.TaskSettings = jsontypes.NewNormalizedValue(taskSettings)
+	}
+	return model
+}
+
+// inferenceUpdateTestServer is a fake Elasticsearch that reports a server
+// version and records the body of every Inference Update API request.
+type inferenceUpdateTestServer struct {
+	client *clients.ElasticsearchScopedClient
+
+	mu         sync.Mutex
+	bodies     []string
+	unexpected []string
+}
+
+func newInferenceUpdateTestServer(t *testing.T, serverVersion, buildFlavor string) *inferenceUpdateTestServer {
+	t.Helper()
+
+	server := &inferenceUpdateTestServer{}
+	updatePath := "/_inference/completion/" + testInferenceID + "/_update"
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Elastic-Product", "Elasticsearch")
+		w.Header().Set("Content-Type", "application/json")
+
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/":
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"cluster_uuid": "cluster-uuid",
+				"version": map[string]any{
+					"number":       serverVersion,
+					"build_flavor": buildFlavor,
+				},
+			})
+		case r.Method == http.MethodPut && r.URL.Path == updatePath:
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				w.WriteHeader(http.StatusInternalServerError)
+				return
+			}
+			server.mu.Lock()
+			server.bodies = append(server.bodies, string(body))
+			server.mu.Unlock()
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"inference_id":     testInferenceID,
+				"task_type":        "completion",
+				"service":          "openai",
+				"service_settings": map[string]any{"model_id": "gpt-4o"},
+			})
+		default:
+			server.mu.Lock()
+			server.unexpected = append(server.unexpected, r.Method+" "+r.URL.Path)
+			server.mu.Unlock()
+			w.WriteHeader(http.StatusNotFound)
+			_ = json.NewEncoder(w).Encode(map[string]any{"error": "unexpected request"})
+		}
+	}))
+	t.Cleanup(srv.Close)
+
+	esClient, err := elasticsearch.NewTypedClient(elasticsearch.Config{
+		Addresses: []string{srv.URL},
+		Username:  "elastic",
+		Password:  "changeme",
+	})
+	require.NoError(t, err)
+	server.client = clients.NewElasticsearchScopedClientForTest(esClient, []string{srv.URL})
+
+	return server
+}
+
+func (s *inferenceUpdateTestServer) updateBodies() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.bodies...)
+}
+
+func (s *inferenceUpdateTestServer) unexpectedRequests() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return strings.Join(s.unexpected, ", ")
+}

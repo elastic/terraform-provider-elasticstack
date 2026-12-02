@@ -36,7 +36,7 @@ resource "elasticstack_elasticsearch_inference_endpoint" "example" {
 
 - `inference_id` (String) The unique identifier of the inference endpoint.
 - `service` (String) The service type for the inference endpoint (e.g. `openai`, `cohere`, `elasticsearch`).
-- `service_settings` (String, Sensitive) Settings specific to the service provider, as a JSON object. May include credentials and model identifiers.
+- `service_settings` (String, Sensitive) Settings specific to the service provider, as a JSON object. May include credentials and model identifiers. Elasticsearch updates only some of these settings in place, such as credentials. A change to any other setting, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later and ignored by earlier versions; replace the resource to apply it.
 
 ### Optional
 

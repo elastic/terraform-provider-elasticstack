@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 
 	estypes "github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
@@ -103,8 +104,54 @@ func (data *Data) toAPIModel(_ context.Context) (*estypes.InferenceEndpoint, dia
 	return endpoint, diags
 }
 
-func (data *Data) toUpdateModel(ctx context.Context) (*estypes.InferenceEndpoint, diag.Diagnostics) {
-	return data.toAPIModel(ctx)
+// toUpdateModel builds the Inference Update API request from the plan. When
+// onlyChangedServiceSettings is set, service_settings carries only the
+// top-level keys whose planned value differs from prior, and is left empty when
+// none differ.
+func (data *Data) toUpdateModel(ctx context.Context, prior *Data, onlyChangedServiceSettings bool) (*estypes.InferenceEndpoint, diag.Diagnostics) {
+	endpoint, diags := data.toAPIModel(ctx)
+	if diags.HasError() || !onlyChangedServiceSettings {
+		return endpoint, diags
+	}
+	if prior == nil || !typeutils.IsKnown(prior.ServiceSettings) || !typeutils.IsKnown(data.ServiceSettings) {
+		return endpoint, diags
+	}
+
+	changed, err := changedServiceSettings(prior.ServiceSettings.ValueString(), data.ServiceSettings.ValueString())
+	if err != nil {
+		diags.AddError("Invalid service_settings JSON", fmt.Sprintf("Error comparing service_settings with the prior state: %s", err))
+		return nil, diags
+	}
+	endpoint.ServiceSettings = changed
+
+	return endpoint, diags
+}
+
+// changedServiceSettings returns the top-level keys of planned whose value
+// differs from prior, as a JSON object. It returns nil when no key differs.
+// Keys present only in prior are not returned: the Update API merges the
+// request into the stored settings and cannot remove a key.
+func changedServiceSettings(prior, planned string) (json.RawMessage, error) {
+	var priorSettings, plannedSettings map[string]any
+	if err := json.Unmarshal([]byte(prior), &priorSettings); err != nil {
+		return nil, err
+	}
+	if err := json.Unmarshal([]byte(planned), &plannedSettings); err != nil {
+		return nil, err
+	}
+
+	changed := make(map[string]any)
+	for key, plannedValue := range plannedSettings {
+		priorValue, ok := priorSettings[key]
+		if !ok || !reflect.DeepEqual(priorValue, plannedValue) {
+			changed[key] = plannedValue
+		}
+	}
+	if len(changed) == 0 {
+		return nil, nil
+	}
+
+	return json.Marshal(changed)
 }
 
 func (data *Data) fromAPIModel(_ context.Context, endpoint *estypes.InferenceEndpointInfo) diag.Diagnostics {

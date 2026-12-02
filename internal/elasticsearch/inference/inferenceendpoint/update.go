@@ -31,9 +31,24 @@ func updateInferenceEndpoint(ctx context.Context, client *clients.ElasticsearchS
 	plan := req.Plan
 	resourceID := req.WriteID
 
-	update, modelDiags := plan.toUpdateModel(ctx)
+	// From 9.5.0 Elasticsearch rejects an update that carries service settings
+	// it cannot update in place, so only the changed ones are sent. Earlier
+	// versions need the complete object: they require the service's secret
+	// whenever service_settings is present.
+	onlyChangedServiceSettings, versionDiags := client.EnforceMinVersion(ctx, MinVersionPartialServiceSettingsUpdate)
+	diags.Append(versionDiags...)
+	if diags.HasError() {
+		return entitycore.WriteResult[Data]{Model: plan}, diags
+	}
+
+	update, modelDiags := plan.toUpdateModel(ctx, req.Prior, onlyChangedServiceSettings)
 	diags.Append(modelDiags...)
 	if diags.HasError() {
+		return entitycore.WriteResult[Data]{Model: plan}, diags
+	}
+
+	if len(update.ServiceSettings) == 0 && len(update.TaskSettings) == 0 && update.ChunkingSettings == nil {
+		// Nothing the Update API can change, and it rejects an empty request.
 		return entitycore.WriteResult[Data]{Model: plan}, diags
 	}
 

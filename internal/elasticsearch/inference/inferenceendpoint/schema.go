@@ -37,8 +37,14 @@ const inferenceEndpointDescription = "Creates or updates an inference endpoint."
 
 var (
 	MinSupportedVersion = version.Must(version.NewVersion("8.18.0"))
-	validTaskTypes      = []string{"sparse_embedding", "text_embedding", "rerank", "completion", "chat_completion", "embedding"}
-	taskTypesMarkdown   = fmt.Sprintf("[`%s`]", strings.Join(validTaskTypes, "`, `"))
+	// MinVersionPartialServiceSettingsUpdate is the first Elasticsearch version
+	// whose Inference Update API rejects service settings it cannot update in
+	// place and accepts service_settings without the service's secret. Earlier
+	// versions require the secret whenever service_settings is sent and ignore
+	// the settings they cannot update.
+	MinVersionPartialServiceSettingsUpdate = version.Must(version.NewVersion("9.5.0"))
+	validTaskTypes                         = []string{"sparse_embedding", "text_embedding", "rerank", "completion", "chat_completion", "embedding"}
+	taskTypesMarkdown                      = fmt.Sprintf("[`%s`]", strings.Join(validTaskTypes, "`, `"))
 )
 
 // getSchemaFactory returns the schema for the inference endpoint resource without
@@ -82,7 +88,9 @@ func getSchemaFactory(_ context.Context) schema.Schema {
 				},
 			},
 			"service_settings": schema.StringAttribute{
-				MarkdownDescription: "Settings specific to the service provider, as a JSON object. May include credentials and model identifiers.",
+				MarkdownDescription: "Settings specific to the service provider, as a JSON object. May include credentials and model identifiers. " +
+					"Elasticsearch updates only some of these settings in place, such as credentials. " +
+					"A change to any other setting, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later and ignored by earlier versions; replace the resource to apply it.",
 				Required:            true,
 				CustomType:          jsontypes.NormalizedType{},
 				Sensitive:           true,
