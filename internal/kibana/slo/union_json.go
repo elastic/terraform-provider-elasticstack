@@ -19,7 +19,9 @@ package slo
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -79,7 +81,8 @@ func unionOrDiag[T any, PT interface {
 // unionStringOrDiag reads a string-valued union wrapper for state. The generated unions also
 // allow an object-form KQL filter, which the Terraform attributes backed by this helper cannot
 // represent; reading one as "" would silently drop its restriction on the next update, so it
-// is reported as an error instead. An absent (null) union yields a null string.
+// is reported as an error instead. An absent or null union yields "" (the empty string), whereas
+// optUnionStringOrDiag yields a null string for a nil pointer.
 func unionStringOrDiag(diags *diag.Diagnostics, path string, union interface{ MarshalJSON() ([]byte, error) }) types.String {
 	raw, err := union.MarshalJSON()
 	if err != nil || len(raw) == 0 || string(raw) == "null" {
@@ -100,4 +103,15 @@ func optUnionStringOrDiag[T interface{ MarshalJSON() ([]byte, error) }](diags *d
 		return types.StringNull()
 	}
 	return unionStringOrDiag(diags, path, *union)
+}
+
+// nestedFilterDecodeError describes a failure to decode an indicator sub-object (a metric or a
+// histogram good/total). When the cause is an object-form KQL value in a string-only "filter"
+// field it says so, instead of reporting a generic unrecognised-variant error.
+func nestedFilterDecodeError(err error) string {
+	var typeErr *json.UnmarshalTypeError
+	if errors.As(err, &typeErr) && strings.HasSuffix(typeErr.Field, "filter") {
+		return "filter is a KQL object, but only string filters are supported by this provider"
+	}
+	return err.Error()
 }

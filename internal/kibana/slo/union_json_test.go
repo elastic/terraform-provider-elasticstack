@@ -18,6 +18,8 @@
 package slo
 
 import (
+	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
@@ -57,4 +59,13 @@ func TestPopulateFromApmLatencyIndicator_objectFilterIsError(t *testing.T) {
 	diags := m.populateFromApmLatencyIndicator(ind)
 	require.True(t, diags.HasError())
 	assert.Contains(t, diags[0].Detail(), "apm_latency_indicator.filter")
+}
+
+func TestNestedFilterDecodeError(t *testing.T) {
+	t.Parallel()
+	var item metricItemJSON
+	err := json.Unmarshal([]byte(`{"name":"a","aggregation":"sum","filter":{"kqlQuery":"x"}}`), &item)
+	require.Error(t, err)
+	require.Contains(t, nestedFilterDecodeError(err), "filter is a KQL object")
+	require.Equal(t, "boom", nestedFilterDecodeError(errors.New("boom")))
 }

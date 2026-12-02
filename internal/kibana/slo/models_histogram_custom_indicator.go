@@ -114,10 +114,10 @@ func (m *tfModel) populateFromHistogramCustomIndicator(apiIndicator kbapi.Kibana
 
 	var good, total histogramRangeJSON
 	if err := unionToValue(p.Good, &good); err != nil {
-		diags.AddError("Unexpected API response", "histogram indicator good: "+err.Error())
+		diags.AddError("Unexpected API response", "histogram indicator good: "+nestedFilterDecodeError(err))
 	}
 	if err := unionToValue(p.Total, &total); err != nil {
-		diags.AddError("Unexpected API response", "histogram indicator total: "+err.Error())
+		diags.AddError("Unexpected API response", "histogram indicator total: "+nestedFilterDecodeError(err))
 	}
 	if diags.HasError() {
 		return diags

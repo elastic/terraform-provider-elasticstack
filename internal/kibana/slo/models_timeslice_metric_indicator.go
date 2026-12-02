@@ -162,7 +162,11 @@ func (m *tfModel) populateFromTimesliceMetricIndicator(apiIndicator kbapi.Kibana
 			Filter:     types.StringNull(),
 		}
 		var item timesliceMetricItemJSON
-		if err := unionToValue(mm, &item); err != nil || item.Name == "" {
+		if err := unionToValue(mm, &item); err != nil {
+			diags.AddError("Unexpected API response", "timeslice metric: "+nestedFilterDecodeError(err))
+			return diags
+		}
+		if item.Name == "" {
 			diags.AddError(
 				"Unrecognized timeslice metric aggregation type",
 				"Could not determine the aggregation type for a timeslice metric entry. The API returned an unrecognized metric variant.",

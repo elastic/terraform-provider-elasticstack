@@ -18,6 +18,7 @@
 package slo
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
@@ -121,8 +122,12 @@ func metricItemsToTF[T interface{ MarshalJSON() ([]byte, error) }](items []T, la
 	out := make([]tfMetricCustomMetric, 0, len(items))
 	for i, it := range items {
 		var item metricItemJSON
-		if err := unionToValue(it, &item); err != nil || item.Name == "" {
-			diags.AddError("Unexpected API response", fmt.Sprintf("%s.metrics[%d]: unrecognised metric variant", label, i))
+		err := unionToValue(it, &item)
+		if err == nil && item.Name == "" {
+			err = errors.New("unrecognised metric variant")
+		}
+		if err != nil {
+			diags.AddError("Unexpected API response", fmt.Sprintf("%s.metrics[%d]: %s", label, i, nestedFilterDecodeError(err)))
 			return nil
 		}
 		out = append(out, metricItemToTF(item))
