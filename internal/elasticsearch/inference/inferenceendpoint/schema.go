@@ -91,9 +91,9 @@ func getSchemaFactory(_ context.Context) schema.Schema {
 				MarkdownDescription: "Settings specific to the service provider, as a JSON object. May include credentials and model identifiers. " +
 					"Elasticsearch updates only some of these settings in place, such as credentials. " +
 					"A change to any other setting, for example `model_id`, is rejected by Elasticsearch 9.5.0 and later and ignored by earlier versions; replace the resource to apply it.",
-				Required:            true,
-				CustomType:          jsontypes.NormalizedType{},
-				Sensitive:           true,
+				Required:   true,
+				CustomType: jsontypes.NormalizedType{},
+				Sensitive:  true,
 			},
 			"task_settings": schema.StringAttribute{
 				MarkdownDescription: "Task-specific settings, as a JSON object. Optional and service-dependent. " +
