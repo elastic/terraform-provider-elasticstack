@@ -7,14 +7,13 @@
       `space_id = elasticstack_kibana_space.test.space_id` (attribute reference) instead of
       `var.space_id`, matching the convention used by `security_detection_rule`'s
       `..._QueryMinimalWithSpace` fixture.
-- [x] 1.3 In `TestAccResourcePrebuiltRules`'s test table (`acc_test.go`), change the `"default"` entry's
-      `spaceID` to a randomly-generated value (mirroring `"in_space"`'s
-      `"security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum)` pattern),
-      keeping the table entry's `name` as `"default"` and adding a code comment that the entry no longer
-      targets the Kibana `default` space.
-- [x] 1.4 Apply the same attribute-reference wiring to the `"in_space"` fixture, and remove
-      `prebuiltRulesInSpaceConstraints` (and its unit test) and every use of it, so the tests run on
-      9.4.x/9.5.x.
+- [x] 1.3 In `TestAccResourcePrebuiltRules` (`acc_test.go`), give the `"default"` subtest a
+      randomly-generated `spaceID` (`"security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum)`),
+      keeping the subtest name `"default"` and adding a code comment that it no longer targets the
+      Kibana `default` space.
+- [x] 1.4 Remove the now-duplicate `"in_space"` table entry and its fixture directory (it became
+      identical to `"default"`), and remove `prebuiltRulesInSpaceConstraints` (and its unit test) and
+      every use of it, so the tests run on 9.4.x/9.5.x.
 
 ## 2. Deterministic rule selection in `deleteSingleDetectionRule`
 

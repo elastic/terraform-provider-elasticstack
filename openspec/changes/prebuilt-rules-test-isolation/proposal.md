@@ -80,8 +80,9 @@ _None — this adds an acceptance-test isolation requirement to an existing test
 ### Modified Capabilities
 
 - `acceptance-test-isolation`: adds REQ-ACC-003 (`TestAccResourcePrebuiltRules`'s `"default"` subtest
-  and `"in_space"` run against isolated, dedicated Kibana spaces wired by attribute reference, not the
-  literal `default` space, with no version-based skip) and REQ-ACC-004 (`deleteSingleDetectionRule` selects
+  runs against an isolated, dedicated Kibana space wired by attribute reference, not the literal
+  `default` space, and no prebuilt-rules test is skipped by a custom-space version constraint; the
+  redundant `"in_space"` entry is removed) and REQ-ACC-004 (`deleteSingleDetectionRule` selects
   a rule deterministically and the test asserts the resulting `_status` counter delta).
 
 ## Impact

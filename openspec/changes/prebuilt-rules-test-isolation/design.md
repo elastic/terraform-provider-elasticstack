@@ -88,8 +88,7 @@ Add `elasticstack_kibana_space.test` to
 `testdata/TestAccResourcePrebuiltRules/default/create/main.tf` and update the install resource in
 that fixture to reference `elasticstack_kibana_space.test.space_id` instead of `var.space_id`
 directly. `testAccResourcePrebuiltRules(t, spaceID)` continues to receive a `spaceID` value (now a
-randomly-generated one for the `"default"` table entry, mirroring `"in_space"`'s
-`"security_rules" + sdkacctest.RandStringFromCharSet(...)"` pattern) and passes it through
+randomly-generated one, `"security_rules" + sdkacctest.RandStringFromCharSet(...)`) and passes it through
 `ConfigVariables` as today; the only fixture-level change is that the space itself is now
 provider-created rather than assumed to pre-exist.
 
@@ -97,15 +96,17 @@ Using an attribute reference rather than two independent `var.space_id` reads (a
 original fixture did) gives Terraform an explicit dependency edge between the space and the install
 resource, matching the convention already used by `security_detection_rule`'s
 `..._QueryMinimalWithSpace` fixture and the APM `source_map` space fixture. This also means the
-`"default"` table entry's own name in the test table ("default") no longer refers to the Kibana
-`default` space — it continues to label the *original/no-special-configuration* row of the table, as
-opposed to `"in_space"`, which exercises `space_id` as an explicit resource attribute concern. The
-entry keeps its name (it is referenced by name in the issue and CI history) and gets a code comment
-noting it no longer targets the Kibana `default` space.
+`"default"` subtest's name no longer refers to the Kibana `default` space. It keeps its name (it is
+referenced by name in the issue and CI history) and gets a code comment noting it no longer targets
+the Kibana `default` space.
+
+The `"in_space"` table entry is removed: once `"default"` runs in its own random space with the same
+fixture, the two were byte-identical and ran the same three-step scenario twice, doubling the cost for
+no extra coverage.
 
 Why: this directly removes the shared-space dependency that makes the collision possible in the first
 place, independent of execution timing between the two test binaries, and reuses the
-existing in-package `in_space` pattern (random space ID plus a space resource) rather than inventing a new one.
+existing in-package pattern (random space ID plus a space resource) rather than inventing a new one.
 
 Trade-off, acknowledged: after this change, no test in this package exercises a prebuilt-rule
 delete-and-reinstall cycle against the literal Kibana `default` space.
@@ -115,8 +116,8 @@ real default space (with Defend potentially present) is the exact problem being 
 
 ### 2. Remove `prebuiltRulesInSpaceConstraints`; fix the root cause with an attribute reference
 
-`prebuiltRulesInSpaceConstraints` (`< 9.4.0` or `>= 9.6.0-0`) skipped the `"in_space"` entry (and
-`TestAccResourcePrebuiltRulesSpaceIDForcesReplace`) on 9.4.x/9.5.x, attributing a 400 from
+`prebuiltRulesInSpaceConstraints` (`< 9.4.0` or `>= 9.6.0-0`) skipped the `"in_space"` entry (since removed as a duplicate) and
+`TestAccResourcePrebuiltRulesSpaceIDForcesReplace` on 9.4.x/9.5.x, attributing a 400 from
 `PUT /s/{space}/api/detection_engine/rules/prepackaged` to a Kibana bug (`elastic/kibana#285497`).
 Investigation showed the 400 ("deprecated rule stub ... is not a valid detection engine rule") is what
 Kibana returns when the target space does not exist. It reproduces on 9.5.5 and 9.6.0 with a plain

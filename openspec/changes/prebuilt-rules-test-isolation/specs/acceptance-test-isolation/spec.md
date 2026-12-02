@@ -1,36 +1,37 @@
 ## ADDED Requirements
 
-### Requirement: Isolated Kibana space for `TestAccResourcePrebuiltRules/default` (REQ-ACC-003)
+### Requirement: Isolated Kibana spaces and no custom-space version skips for prebuilt-rules acceptance tests (REQ-ACC-003)
 
 The `"default"`-named subtest of `TestAccResourcePrebuiltRules` (`internal/kibana/prebuilt_rules`)
 SHALL install prebuilt rules into a dedicated, randomly-generated Kibana space created via an
 `elasticstack_kibana_space.test` resource in its Terraform fixture, rather than the literal Kibana
 `default` space. The install resource in that fixture SHALL reference the space through an attribute
 reference (`space_id = elasticstack_kibana_space.test.space_id`), not an independently-read
-`var.space_id`, so that Terraform creates the space before installing into it. The `"in_space"`
-fixture SHALL use the same wiring. Neither subtest SHALL be skipped by a version constraint specific to
-custom spaces. `TestAccResourcePrebuiltRulesDefaultSpaceID` is unaffected by this requirement and
-SHALL continue to target the literal Kibana `default` space.
+`var.space_id`, so that Terraform creates the space before installing into it. No test in
+`internal/kibana/prebuilt_rules` SHALL be skipped by a version constraint specific to custom spaces.
+`TestAccResourcePrebuiltRulesDefaultSpaceID` is unaffected by this requirement and SHALL continue to
+target the literal Kibana `default` space.
 
 #### Scenario: Default subtest does not share the Kibana default space
 
-- **GIVEN** `TestAccResourcePrebuiltRules`'s `"default"` table entry
+- **GIVEN** `TestAccResourcePrebuiltRules`'s `"default"` subtest
 - **WHEN** the fixture is applied
 - **THEN** the prebuilt rules install resource SHALL target a dedicated space created by
   `elasticstack_kibana_space.test` in that same fixture, not the literal `"default"` space
 
 #### Scenario: Fixture never targets the literal default space
 
-- **GIVEN** `TestAccResourcePrebuiltRules`'s `"default"` table entry
+- **GIVEN** `TestAccResourcePrebuiltRules`'s `"default"` subtest
 - **WHEN** its fixture is inspected
 - **THEN** the install resource's `space_id` SHALL NOT resolve to the literal `"default"` space
 
 #### Scenario: Install is ordered after space creation
 
-- **GIVEN** the `"default"` or `"in_space"` fixture
+- **GIVEN** any fixture in `internal/kibana/prebuilt_rules` that installs prebuilt rules into a space
+  created by the same fixture (including the `"default"` subtest and `TestAccResourcePrebuiltRulesSpaceIDForcesReplace`)
 - **WHEN** the fixture is applied on any supported stack version, including 9.4.x and 9.5.x
 - **THEN** the space SHALL be created before the install resource runs
-- **AND** the subtest SHALL NOT be skipped by a custom-space version constraint
+- **AND** the test SHALL NOT be skipped by a custom-space version constraint
 
 #### Scenario: `TestAccResourcePrebuiltRulesDefaultSpaceID` is unaffected
 

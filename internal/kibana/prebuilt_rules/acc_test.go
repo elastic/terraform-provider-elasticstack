@@ -47,28 +47,14 @@ var (
 )
 
 func TestAccResourcePrebuiltRules(t *testing.T) {
-	testCases := []struct {
-		name    string
-		spaceID string
-	}{
-		{
-			// Despite its name, this entry no longer targets the Kibana "default" space:
-			// sharing it with other acceptance tests (e.g. elastic_defend_integration_policy)
-			// made the delete/reinstall flow non-deterministic. It runs in an isolated space.
-			name:    "default",
-			spaceID: "security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum),
-		},
-		{
-			name:    "in_space",
-			spaceID: "security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum),
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			testAccResourcePrebuiltRules(t, tc.spaceID)
-		})
-	}
+	// Despite its name, this subtest does not target the Kibana "default" space: sharing it with
+	// other acceptance tests (e.g. elastic_defend_integration_policy) made the delete/reinstall
+	// flow non-deterministic. It installs into its own randomly named space, created by the
+	// fixture, and the install resource references that space so Terraform creates it first.
+	t.Run("default", func(t *testing.T) {
+		spaceID := "security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum)
+		testAccResourcePrebuiltRules(t, spaceID)
+	})
 }
 
 func testAccResourcePrebuiltRules(t *testing.T, spaceID string) {
@@ -315,8 +301,13 @@ func waitForStatusDelta(t *testing.T, spaceID string, before prebuiltRulesStatus
 	ctx, cancel := context.WithTimeout(t.Context(), statusDeltaTimeout)
 	defer cancel()
 
+	oapiClient, err := newPrebuiltRulesOapiClient()
+	if err != nil {
+		return err
+	}
+
 	return pollStatusDelta(ctx, before, time.Second, func(ctx context.Context) (prebuiltRulesStatus, error) {
-		return tryReadPrebuiltRulesStatus(ctx, spaceID)
+		return tryReadPrebuiltRulesStatus(ctx, oapiClient, spaceID)
 	})
 }
 
@@ -343,19 +334,26 @@ func pollStatusDelta(ctx context.Context, before prebuiltRulesStatus, interval t
 func readPrebuiltRulesStatus(t *testing.T, spaceID string) prebuiltRulesStatus {
 	t.Helper()
 
-	status, err := tryReadPrebuiltRulesStatus(t.Context(), spaceID)
+	oapiClient, err := newPrebuiltRulesOapiClient()
+	require.NoError(t, err)
+
+	status, err := tryReadPrebuiltRulesStatus(t.Context(), oapiClient, spaceID)
 	require.NoError(t, err)
 
 	return status
 }
 
-func tryReadPrebuiltRulesStatus(ctx context.Context, spaceID string) (prebuiltRulesStatus, error) {
+func newPrebuiltRulesOapiClient() (*kibanaoapi.Client, error) {
 	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
 	if err != nil {
-		return prebuiltRulesStatus{}, err
+		return nil, err
 	}
 
-	resp, diags := kibanaoapi.GetPrebuiltRulesStatus(ctx, client.GetKibanaOapiClient(), spaceID)
+	return client.GetKibanaOapiClient(), nil
+}
+
+func tryReadPrebuiltRulesStatus(ctx context.Context, oapiClient *kibanaoapi.Client, spaceID string) (prebuiltRulesStatus, error) {
+	resp, diags := kibanaoapi.GetPrebuiltRulesStatus(ctx, oapiClient, spaceID)
 	if diags.HasError() {
 		return prebuiltRulesStatus{}, fmt.Errorf("failed to read prebuilt rules status: %v", diags)
 	}
