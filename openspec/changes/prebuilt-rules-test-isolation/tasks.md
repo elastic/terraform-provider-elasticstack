@@ -49,9 +49,10 @@
 ## 4. Verification
 
 - [x] 4.1 Run `go vet ./internal/kibana/prebuilt_rules/...` and `make build`.
-- [ ] 4.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate prebuilt-rules-test-isolation --type change`
+- [x] 4.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate prebuilt-rules-test-isolation --type change`
       and resolve any reported issues.
-- [ ] 4.3 At implementation time (not in this proposal), run the updated `TestAccResourcePrebuiltRules`
+- [x] 4.3 (verified on 8.16.6 with `elastic_defend_integration_policy` running concurrently, and on
+      9.5.5 and 9.6.0; 8.14.3 and 8.15.5 left to CI) At implementation time (not in this proposal), run the updated `TestAccResourcePrebuiltRules`
       suite against a live Elastic Stack, including a run where `elastic_defend_integration_policy`'s
       suite executes concurrently in the same shard on 8.14.3, 8.15.5, and 8.16.6, to confirm the
       originally reported collision no longer reproduces.

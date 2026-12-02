@@ -47,7 +47,7 @@ response whose `immutable` field is `true` or whose `rule_source.type` is `exter
 assertion failure (e.g. `require.NotEmpty`) rather than indexing into an empty or arbitrary result.
 
 `TestAccResourcePrebuiltRules` SHALL assert the `_status` counter delta produced by the delete
-directly, within the step 2 `PreConfig` (step 2 is `PlanOnly`, so `Check` functions do not run): immediately after `deleteSingleDetectionRule` runs, `rules_not_installed` SHALL have
+directly, within the step 2 `PreConfig` (step 2 is `PlanOnly`, so `Check` functions do not run): after `deleteSingleDetectionRule` runs (polling `_status` for up to 30 seconds to tolerate counter lag), `rules_not_installed` SHALL have
 increased by exactly 1 and `rules_installed` SHALL have decreased by exactly 1 relative to their
 values before the delete, and `rules_not_updated`, `timelines_not_installed`, and
 `timelines_not_updated` SHALL be unchanged from their pre-delete values.

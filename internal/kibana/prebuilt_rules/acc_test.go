@@ -119,12 +119,7 @@ func testAccResourcePrebuiltRules(t *testing.T, spaceID string) {
 					before := readPrebuiltRulesStatus(t, spaceID)
 					deleteSingleDetectionRule(t, spaceID)
 					// Allow for brief lag between the rule delete and the _status counters.
-					var deltaErr error
-					require.Eventually(t, func() bool {
-						deltaErr = statusDeltaAfterRuleDeleteError(before, readPrebuiltRulesStatus(t, spaceID))
-						return deltaErr == nil
-					}, 30*time.Second, time.Second, "unexpected _status delta after deleting a rule")
-					require.NoError(t, deltaErr)
+					require.NoError(t, waitForStatusDelta(t, spaceID, before))
 				},
 			},
 			{
@@ -309,15 +304,48 @@ func statusDeltaAfterRuleDeleteError(before, after prebuiltRulesStatus) error {
 	return errors.Join(errs...)
 }
 
+// waitForStatusDelta polls _status until the counters reflect exactly one deleted prebuilt
+// rule, returning the last mismatch (or read error) if that does not happen in time.
+func waitForStatusDelta(t *testing.T, spaceID string, before prebuiltRulesStatus) error {
+	t.Helper()
+
+	deadline := time.Now().Add(30 * time.Second)
+	for {
+		after, err := tryReadPrebuiltRulesStatus(t, spaceID)
+		if err == nil {
+			err = statusDeltaAfterRuleDeleteError(before, after)
+		}
+		if err == nil || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(time.Second)
+	}
+}
+
 func readPrebuiltRulesStatus(t *testing.T, spaceID string) prebuiltRulesStatus {
 	t.Helper()
 
-	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
+	status, err := tryReadPrebuiltRulesStatus(t, spaceID)
 	require.NoError(t, err)
 
+	return status
+}
+
+func tryReadPrebuiltRulesStatus(t *testing.T, spaceID string) (prebuiltRulesStatus, error) {
+	t.Helper()
+
+	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
+	if err != nil {
+		return prebuiltRulesStatus{}, err
+	}
+
 	resp, diags := kibanaoapi.GetPrebuiltRulesStatus(t.Context(), client.GetKibanaOapiClient(), spaceID)
-	require.False(t, diags.HasError(), "failed to read prebuilt rules status: %v", diags)
-	require.NotNil(t, resp.JSON200)
+	if diags.HasError() {
+		return prebuiltRulesStatus{}, fmt.Errorf("failed to read prebuilt rules status: %v", diags)
+	}
+	if resp.JSON200 == nil {
+		return prebuiltRulesStatus{}, errors.New("prebuilt rules status response had no body")
+	}
 
 	return prebuiltRulesStatus{
 		RulesInstalled:        resp.JSON200.RulesInstalled,
@@ -325,7 +353,7 @@ func readPrebuiltRulesStatus(t *testing.T, spaceID string) prebuiltRulesStatus {
 		RulesNotUpdated:       resp.JSON200.RulesNotUpdated,
 		TimelinesNotInstalled: resp.JSON200.TimelinesNotInstalled,
 		TimelinesNotUpdated:   resp.JSON200.TimelinesNotUpdated,
-	}
+	}, nil
 }
 
 // findEligibleRuleID returns the ID of the first rule that is a bundled prebuilt rule:
