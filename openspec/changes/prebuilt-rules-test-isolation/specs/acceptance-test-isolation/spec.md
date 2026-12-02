@@ -7,11 +7,10 @@ SHALL install prebuilt rules into a dedicated, randomly-generated Kibana space c
 `elasticstack_kibana_space.test` resource in its Terraform fixture, rather than the literal Kibana
 `default` space. The install resource in that fixture SHALL reference the space through an attribute
 reference (`space_id = elasticstack_kibana_space.test.space_id`), not an independently-read
-`var.space_id`. The `"default"` table entry SHALL apply the same version constraints as the
-`"in_space"` table entry (`prebuiltRulesInSpaceConstraints`), since both now install the full
-prepackaged rule set into a new custom space. `TestAccResourcePrebuiltRulesDefaultSpaceID` is
-unaffected by this requirement and SHALL continue to target the literal Kibana `default` space with
-no custom-space version constraint.
+`var.space_id`, so that Terraform creates the space before installing into it. The `"in_space"`
+fixture SHALL use the same wiring. Neither subtest SHALL be skipped by a version constraint specific to
+custom spaces. `TestAccResourcePrebuiltRulesDefaultSpaceID` is unaffected by this requirement and
+SHALL continue to target the literal Kibana `default` space.
 
 #### Scenario: Default subtest does not share the Kibana default space
 
@@ -26,20 +25,19 @@ no custom-space version constraint.
 - **WHEN** its fixture is inspected
 - **THEN** the install resource's `space_id` SHALL NOT resolve to the literal `"default"` space
 
-#### Scenario: `in_space`-style version constraint applies to the converted default entry
+#### Scenario: Install is ordered after space creation
 
-- **GIVEN** the Elastic Stack version under test matches 9.4.x or 9.5.x (the known custom-space
-  install-failure range, `elastic/kibana#285497`)
-- **WHEN** `TestAccResourcePrebuiltRules`'s `"default"` table entry would otherwise run
-- **THEN** the subtest SHALL be skipped, identically to how `"in_space"` is skipped on those versions
+- **GIVEN** the `"default"` or `"in_space"` fixture
+- **WHEN** the fixture is applied on any supported stack version, including 9.4.x and 9.5.x
+- **THEN** the space SHALL be created before the install resource runs
+- **AND** the subtest SHALL NOT be skipped by a custom-space version constraint
 
 #### Scenario: `TestAccResourcePrebuiltRulesDefaultSpaceID` is unaffected
 
 - **GIVEN** `TestAccResourcePrebuiltRulesDefaultSpaceID`
 - **WHEN** it runs
 - **THEN** it SHALL continue to target the literal Kibana `default` space
-- **AND** it SHALL NOT apply `prebuiltRulesInSpaceConstraints` or any other custom-space version
-  constraint
+- **AND** it SHALL NOT apply any custom-space version constraint
 
 ### Requirement: Deterministic rule selection and `_status` delta assertion in `deleteSingleDetectionRule` (REQ-ACC-004)
 

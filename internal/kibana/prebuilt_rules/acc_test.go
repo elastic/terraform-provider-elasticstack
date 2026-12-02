@@ -43,73 +43,28 @@ import (
 
 var (
 	minVersionPrebuiltRules = version.Must(version.NewVersion("8.0.0"))
-	// 9.4.x and 9.5.x install-all in a new custom space 400s on a deprecated rule stub
-	// (elastic/kibana#285497). go-version constraints are AND-only, so the supported range
-	// is expressed as alternatives (OR): < 9.4.0 or >= 9.6.0 (including 9.6.0 prereleases).
-	prebuiltRulesInSpaceConstraints = []version.Constraints{
-		version.MustConstraints(version.NewConstraint("< 9.4.0")),
-		version.MustConstraints(version.NewConstraint(">= 9.6.0-0")),
-	}
 )
-
-func TestPrebuiltRulesInSpaceConstraints(t *testing.T) {
-	t.Parallel()
-
-	tests := []struct {
-		name    string
-		version string
-		allowed bool
-	}{
-		{name: "8.19.21", version: "8.19.21", allowed: true},
-		{name: "9.3.9", version: "9.3.9", allowed: true},
-		{name: "9.4.0", version: "9.4.0", allowed: false},
-		{name: "9.4.6", version: "9.4.6", allowed: false},
-		{name: "9.4.8", version: "9.4.8", allowed: false},
-		{name: "9.5.0", version: "9.5.0", allowed: false},
-		{name: "9.5.3", version: "9.5.3", allowed: false},
-		{name: "9.5.5", version: "9.5.5", allowed: false},
-		{name: "9.6.0-SNAPSHOT", version: "9.6.0-SNAPSHOT", allowed: true},
-	}
-
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			v := version.Must(version.NewVersion(tc.version))
-			allowed := false
-			for _, c := range prebuiltRulesInSpaceConstraints {
-				allowed = allowed || c.Check(v)
-			}
-			require.Equal(t, tc.allowed, allowed)
-		})
-	}
-}
 
 func TestAccResourcePrebuiltRules(t *testing.T) {
 	testCases := []struct {
-		name        string
-		spaceID     string
-		constraints []version.Constraints
+		name    string
+		spaceID string
 	}{
 		{
 			// Despite its name, this entry no longer targets the Kibana "default" space:
 			// sharing it with other acceptance tests (e.g. elastic_defend_integration_policy)
 			// made the delete/reinstall flow non-deterministic. It runs in an isolated space.
-			name:        "default",
-			spaceID:     "security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum),
-			constraints: prebuiltRulesInSpaceConstraints,
+			name:    "default",
+			spaceID: "security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum),
 		},
 		{
-			name:        "in_space",
-			spaceID:     "security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum),
-			constraints: prebuiltRulesInSpaceConstraints,
+			name:    "in_space",
+			spaceID: "security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum),
 		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			if len(tc.constraints) > 0 {
-				versionutils.SkipIfUnsupportedAnyConstraints(t, versionutils.FlavorAny, tc.constraints...)
-			}
 			testAccResourcePrebuiltRules(t, tc.spaceID)
 		})
 	}
@@ -240,7 +195,6 @@ func TestAccResourcePrebuiltRulesDefaultSpaceID(t *testing.T) {
 // reflects a given space_id.
 func TestAccResourcePrebuiltRulesSpaceIDForcesReplace(t *testing.T) {
 	versionutils.SkipIfUnsupported(t, minVersionPrebuiltRules, versionutils.FlavorAny)
-	versionutils.SkipIfUnsupportedAnyConstraints(t, versionutils.FlavorAny, prebuiltRulesInSpaceConstraints...)
 
 	spaceAID := "security_rules_a_" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum)
 	spaceBID := "security_rules_b_" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum)

@@ -12,8 +12,9 @@
       `"security_rules" + sdkacctest.RandStringFromCharSet(4, sdkacctest.CharSetAlphaNum)` pattern),
       keeping the table entry's `name` as `"default"` and adding a code comment that the entry no longer
       targets the Kibana `default` space.
-- [x] 1.4 Set the `"default"` entry's `constraints` field to `prebuiltRulesInSpaceConstraints`, the
-      same constraint already applied to `"in_space"`.
+- [x] 1.4 Apply the same attribute-reference wiring to the `"in_space"` fixture, and remove
+      `prebuiltRulesInSpaceConstraints` (and its unit test) and every use of it, so the tests run on
+      9.4.x/9.5.x.
 
 ## 2. Deterministic rule selection in `deleteSingleDetectionRule`
 

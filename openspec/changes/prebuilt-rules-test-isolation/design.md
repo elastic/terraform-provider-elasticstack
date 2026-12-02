@@ -64,9 +64,8 @@ overriding its spine.
 - Assert the actual `_status` counter deltas the delete/reinstall cycle is supposed to produce, not
   just "the plan is non-empty", so a future regression in rule selection is caught even if some other
   counter happens to produce a nonzero plan diff.
-- Apply the existing 9.4.x/9.5.x custom-space install-failure constraint
-  (`prebuiltRulesInSpaceConstraints`) to the converted `"default"` entry, since it now installs into a
-  new custom space.
+- Remove the 9.4.x/9.5.x `prebuiltRulesInSpaceConstraints` skip: the failure it guarded against was a
+  fixture ordering race (see Decision 2), fixed by wiring the install resource to the space resource.
 
 **Non-Goals:**
 - Hard-coding a known bundled `rule_id` (explicitly out of scope per human direction).
@@ -108,22 +107,25 @@ Why: this directly removes the shared-space dependency that makes the collision 
 place, independent of execution timing between the two test binaries, and reuses an
 already-passing, in-package pattern (`in_space`) rather than inventing a new one.
 
-Trade-off, acknowledged: because the converted entry carries `prebuiltRulesInSpaceConstraints` (Decision 2),
-it is skipped on 9.4.x/9.5.x, so delete/reinstall coverage on those versions is dropped. Also, after this change, no test in this package exercises a prebuilt-rule
+Trade-off, acknowledged: after this change, no test in this package exercises a prebuilt-rule
 delete-and-reinstall cycle against the literal Kibana `default` space.
 `TestAccResourcePrebuiltRulesDefaultSpaceID` still exercises default-space *install* behavior, but it
 is single-step and create-only. This loss is accepted because reproducing the collision safely in the
 real default space (with Defend potentially present) is the exact problem being fixed.
 
-### 2. Apply `prebuiltRulesInSpaceConstraints` to the converted `"default"` entry
+### 2. Remove `prebuiltRulesInSpaceConstraints`; fix the root cause with an attribute reference
 
-`prebuiltRulesInSpaceConstraints` (`< 9.4.0` or `>= 9.6.0-0`) exists because installing the full
-prepackaged rule set into a new custom space fails on 9.4.x/9.5.x (`elastic/kibana#285497`). It is
-currently applied only to the `"in_space"` table entry because `"default"` doesn't use a custom space
-today. Once `"default"` is converted to use an isolated space, the same failure mode applies to it, so
-the table entry's `constraints` field is set to `prebuiltRulesInSpaceConstraints` exactly as
-`"in_space"`'s is. `TestAccResourcePrebuiltRulesDefaultSpaceID` keeps no constraint, since it continues
-to target the real default space and is unaffected by this failure mode.
+`prebuiltRulesInSpaceConstraints` (`< 9.4.0` or `>= 9.6.0-0`) skipped the `"in_space"` entry (and
+`TestAccResourcePrebuiltRulesSpaceIDForcesReplace`) on 9.4.x/9.5.x, attributing a 400 from
+`PUT /s/{space}/api/detection_engine/rules/prepackaged` to a Kibana bug (`elastic/kibana#285497`).
+Investigation showed the 400 ("deprecated rule stub ... is not a valid detection engine rule") is what
+Kibana returns when the target space does not exist. It reproduces on 9.5.5 and 9.6.0 with a plain
+`PUT` to a missing space, while the same call to an existing space returns 200 on both. The old
+`in_space` fixture read `var.space_id` independently for `elasticstack_kibana_space.test` and the
+install resource, so Terraform could run the install before the space was created. Using
+`space_id = elasticstack_kibana_space.test.space_id` in both fixtures creates the dependency edge, and
+the version guard is no longer needed. `TestAccResourcePrebuiltRulesSpaceIDForcesReplace` already used
+`depends_on`, so only its guard is removed.
 
 ### 3. Deterministic rule selection: single large-`per_page` request, first eligible rule, explicit failure on none found
 
