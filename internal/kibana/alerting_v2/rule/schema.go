@@ -223,7 +223,7 @@ func getSchema(_ context.Context) schema.Schema {
 						Required:    true,
 						ElementType: types.StringType,
 						Validators: []validator.List{
-							nonEmptyListValidator(),
+							utils.NonEmptyListValidator(),
 							listvalidator.SizeAtMost(16),
 							listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 256)),
 						},
@@ -235,7 +235,7 @@ func getSchema(_ context.Context) schema.Schema {
 					"Known types are validated server-side against their `data` shape; unknown types are stored as given.",
 				Optional: true,
 				Validators: []validator.List{
-					nonEmptyListValidator(),
+					utils.NonEmptyListValidator(),
 					listvalidator.SizeAtMost(100),
 					artifactIDsUniqueValidator(),
 				},
@@ -310,7 +310,7 @@ func stateTransitionPhaseAttribute(phase, targetStatus, events string) schema.Si
 // items of 1-128 characters, never an empty list.
 func tagListValidators() []validator.List {
 	return []validator.List{
-		nonEmptyListValidator(),
+		utils.NonEmptyListValidator(),
 		listvalidator.SizeAtMost(20),
 		listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 128)),
 	}

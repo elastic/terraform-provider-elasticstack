@@ -129,3 +129,30 @@ func parseDuration(value string) (time.Duration, bool) {
 	}
 	return time.Duration(amount) * unit, true
 }
+
+// NonEmptyListValidator rejects a configured empty list. The API rejects
+// empty arrays, so the attribute must be omitted instead.
+func NonEmptyListValidator() validator.List {
+	return nonEmptyList{}
+}
+
+type nonEmptyList struct{}
+
+func (nonEmptyList) Description(_ context.Context) string {
+	return "must contain at least one item; omit the attribute instead of configuring an empty list"
+}
+
+func (v nonEmptyList) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (nonEmptyList) ValidateList(_ context.Context, req validator.ListRequest, resp *validator.ListResponse) {
+	if !typeutils.IsKnown(req.ConfigValue) || len(req.ConfigValue.Elements()) > 0 {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(
+		req.Path,
+		"Empty list not allowed",
+		"The list must contain at least one item. The API rejects empty lists, so omit the attribute instead of setting it to [].",
+	)
+}
