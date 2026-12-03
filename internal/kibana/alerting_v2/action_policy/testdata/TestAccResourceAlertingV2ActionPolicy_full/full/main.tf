@@ -18,9 +18,24 @@ provider "elasticstack" {
   kibana {}
 }
 
-resource "elasticstack_kibana_agentbuilder_workflow" "test" {
+resource "elasticstack_kibana_agentbuilder_workflow" "primary" {
   configuration_yaml = <<-EOT
-name: ${var.name} workflow
+name: ${var.action_policy_id} primary
+description: Destination for the action policy acceptance test
+enabled: true
+triggers:
+  - type: manual
+steps:
+  - name: log_alert
+    type: console
+    with:
+      message: "alert received"
+EOT
+}
+
+resource "elasticstack_kibana_agentbuilder_workflow" "secondary" {
+  configuration_yaml = <<-EOT
+name: ${var.action_policy_id} secondary
 description: Destination for the action policy acceptance test
 enabled: true
 triggers:
@@ -41,7 +56,11 @@ resource "elasticstack_kibana_alerting_v2_action_policy" "test" {
   destinations = [
     {
       type = "workflow"
-      id   = elasticstack_kibana_agentbuilder_workflow.test.workflow_id
+      id   = elasticstack_kibana_agentbuilder_workflow.primary.workflow_id
+    },
+    {
+      type = "workflow"
+      id   = elasticstack_kibana_agentbuilder_workflow.secondary.workflow_id
     },
   ]
 
