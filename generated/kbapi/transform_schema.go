@@ -1027,6 +1027,32 @@ func removeBrokenDiscriminator(schema *Schema) {
 	// and their oneOf branches are inline schemas, which oapi-codegen rejects.
 	schema.Components.Delete("schemas.Kibana_HTTP_APIs_kbn-field-format-color.properties.params.discriminator")
 	schema.Components.Delete("schemas.Kibana_HTTP_APIs_kbn-field-format-url.properties.params.discriminator")
+
+	// The datatable visualization schemas carry discriminators that oapi-codegen
+	// cannot honour: some have inline oneOf branches with no mapping, others
+	// discriminate on a property (apply_color_to, fill_mode) that not every
+	// branch declares, which generates uncompilable union helpers. Several sit
+	// nested inside array items, so strip every discriminator under these
+	// components. The provider does not use the datatable panel types.
+	datatableComponents := []string{
+		"Kibana_HTTP_APIs_datatableLibItemNoESQL",
+		"Kibana_HTTP_APIs_visDatatableESQL",
+		"Kibana_HTTP_APIs_visDatatableESQLMetricProgressBar",
+		"Kibana_HTTP_APIs_visDatatableESQLRowProgressBar",
+		"Kibana_HTTP_APIs_visDatatableNoESQL",
+		"Kibana_HTTP_APIs_visDatatableProgressBar",
+		"Kibana_HTTP_APIs_visDatatableProgressBarValueRange",
+	}
+	componentSchemas := schema.Components.MustGetMap("schemas")
+	for _, name := range datatableComponents {
+		component, ok := componentSchemas.GetMap(name)
+		if !ok {
+			continue
+		}
+		component.Iterate(func(_ string, node Map) {
+			delete(node, "discriminator")
+		})
+	}
 }
 
 // fixStreamsForkWhere collapses the recursive `where` condition on the streams

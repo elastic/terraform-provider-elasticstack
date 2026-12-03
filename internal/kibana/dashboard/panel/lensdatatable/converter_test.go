@@ -85,9 +85,10 @@ func TestConverter_roundTrip_NoESQL(t *testing.T) {
 func TestConverter_roundTrip_ESQL_datatable(t *testing.T) {
 	ctx := t.Context()
 	var c converter
-	metric := kbapi.KibanaHTTPAPIsVisDatatableESQLMetric{
+	var metric kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item
+	require.NoError(t, metric.FromKibanaHTTPAPIsVisDatatableESQLMetric(kbapi.KibanaHTTPAPIsVisDatatableESQLMetric{
 		Column: "host.name",
-	}
+	}))
 	title := "Datatable ESQL RT"
 	desc := "Converter test"
 	igf := false
@@ -103,7 +104,7 @@ func TestConverter_roundTrip_ESQL_datatable(t *testing.T) {
 		IgnoreGlobalFilters: &igf,
 		Sampling:            &samp,
 		Styling:             &styling,
-		Metrics:             &[]kbapi.KibanaHTTPAPIsVisDatatableESQLMetric{metric},
+		Metrics:             &[]kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item{metric},
 	}
 	require.NoError(t, json.Unmarshal([]byte(`{"type":"esql","query":"FROM metrics-* | LIMIT 10"}`), &api.DataSource))
 
