@@ -20,12 +20,16 @@ package actionpolicy_test
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"testing"
+	"time"
 
+	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest/checks"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
+	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanautil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/google/uuid"
 	"github.com/hashicorp/go-version"
@@ -127,6 +131,136 @@ func TestAccResourceAlertingV2ActionPolicy(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestAccResourceAlertingV2ActionPolicy_full(t *testing.T) {
+	policyID := uuid.NewString()
+	name := "tf-acc-" + uuid.NewString()[:8]
+	variables := func(name string, tags ...string) config.Variables {
+		tagValues := make([]config.Variable, len(tags))
+		for i, tag := range tags {
+			tagValues[i] = config.StringVariable(tag)
+		}
+		return config.Variables{
+			"action_policy_id": config.StringVariable(policyID),
+			"name":             config.StringVariable(name),
+			"tags":             config.ListVariable(tagValues...),
+		}
+	}
+	clearedVariables := config.Variables{
+		"action_policy_id": config.StringVariable(policyID),
+		"name":             config.StringVariable(name + "-updated"),
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheckWithWorkflowsEnabled(t, minAlertingV2ActionPolicySupport) },
+		CheckDestroy: checkActionPolicyDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("full"),
+				ConfigVariables:          variables(name, "prod", "db"),
+				ConfigPlanChecks:         emptyPlanAfterApply(),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceAddr, "name", name),
+					resource.TestCheckResourceAttr(resourceAddr, "description", "Routes production database alerts to the on-call workflow"),
+					resource.TestCheckResourceAttr(resourceAddr, "enabled", "true"),
+					resource.TestCheckResourceAttr(resourceAddr, "matcher.tags.#", "2"),
+					resource.TestCheckResourceAttr(resourceAddr, "matcher.tags.0", "prod"),
+					resource.TestCheckResourceAttr(resourceAddr, "matcher.tags.1", "db"),
+					resource.TestCheckResourceAttr(resourceAddr, "matcher.expression", "data.host.name : web-*"),
+					resource.TestCheckResourceAttr(resourceAddr, "grouping.mode", "per_field"),
+					resource.TestCheckResourceAttr(resourceAddr, "grouping.fields.#", "2"),
+					resource.TestCheckResourceAttr(resourceAddr, "grouping.fields.0", "host.name"),
+					resource.TestCheckResourceAttr(resourceAddr, "grouping.fields.1", "service.name"),
+					resource.TestCheckResourceAttr(resourceAddr, "throttle.strategy", "time_interval"),
+					resource.TestCheckResourceAttr(resourceAddr, "throttle.interval", "15m"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("full"),
+				ConfigVariables:          variables(name+"-updated", "prod", "db", "cache"),
+				ConfigPlanChecks:         expectActionThenEmptyPlan(plancheck.ResourceActionUpdate),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceAddr, "name", name+"-updated"),
+					resource.TestCheckResourceAttr(resourceAddr, "matcher.tags.#", "3"),
+					resource.TestCheckResourceAttr(resourceAddr, "matcher.tags.2", "cache"),
+				),
+			},
+			{
+				// Snoozing is runtime state, not configuration: it must not drift.
+				ProtoV6ProviderFactories: acctest.Providers,
+				PreConfig:                func() { snoozePolicy(t, "default", policyID) },
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("full"),
+				ConfigVariables:          variables(name+"-updated", "prod", "db", "cache"),
+				PlanOnly:                 true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("full"),
+				ConfigVariables:          variables(name+"-updated", "prod", "db", "cache"),
+				ResourceName:             resourceAddr,
+				ImportState:              true,
+				ImportStateId:            "default/" + policyID,
+				ImportStateVerify:        true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("cleared"),
+				ConfigVariables:          clearedVariables,
+				ConfigPlanChecks:         expectActionThenEmptyPlan(plancheck.ResourceActionUpdate),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckNoResourceAttr(resourceAddr, "matcher"),
+					resource.TestCheckNoResourceAttr(resourceAddr, "grouping"),
+					resource.TestCheckNoResourceAttr(resourceAddr, "throttle"),
+					checkServerCleared("default", policyID),
+				),
+			},
+		},
+	})
+}
+
+// snoozePolicy snoozes the policy for an hour outside Terraform.
+func snoozePolicy(t *testing.T, spaceID, policyID string) {
+	t.Helper()
+	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
+	if err != nil {
+		t.Fatalf("create Kibana client: %v", err)
+	}
+	resp, err := client.GetKibanaOapiClient().API.PostAlertingV2ActionPoliciesIdSnoozeWithResponse(
+		context.Background(), policyID,
+		kbapi.KibanaHTTPAPIsAlertingSnoozeActionPolicyRequest{SnoozedUntil: time.Now().Add(time.Hour).UTC()},
+		kibanautil.SpaceAwarePathRequestEditor(spaceID),
+	)
+	if err != nil {
+		t.Fatalf("snooze action policy: %v", err)
+	}
+	if resp.StatusCode() != http.StatusOK {
+		t.Fatalf("snooze action policy: HTTP %d: %s", resp.StatusCode(), resp.Body)
+	}
+}
+
+// checkServerCleared asserts that removing matcher, grouping, and throttle
+// from the configuration removed them server-side, not just from state.
+func checkServerCleared(spaceID, policyID string) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		client, err := clients.NewAcceptanceTestingKibanaScopedClient()
+		if err != nil {
+			return err
+		}
+		policy, diags := kibanaoapi.GetAlertingV2ActionPolicy(context.Background(), client.GetKibanaOapiClient(), spaceID, policyID)
+		if diags.HasError() {
+			return diagutil.FwDiagsAsError(diags)
+		}
+		if policy == nil {
+			return fmt.Errorf("action policy %s/%s not found", spaceID, policyID)
+		}
+		if policy.Matcher != nil || policy.Grouping != nil || policy.Throttle != nil {
+			return fmt.Errorf("action policy %s/%s still has matcher, grouping, or throttle after they were removed", spaceID, policyID)
+		}
+		return nil
+	}
 }
 
 func emptyPlanAfterApply() resource.ConfigPlanChecks {

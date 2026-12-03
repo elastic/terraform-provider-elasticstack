@@ -29,6 +29,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func getSchema(_ context.Context) schema.Schema {
@@ -88,6 +89,69 @@ func getSchema(_ context.Context) schema.Schema {
 							Required:            true,
 							Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 150)},
 						},
+					},
+				},
+			},
+			"matcher": schema.SingleNestedAttribute{
+				MarkdownDescription: "Selects the alerts this policy applies to. Omit it for a catch-all policy that applies to every alert. " +
+					"When set, at least one of `tags` and `expression` is required; when both are set, an alert must match both.",
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"tags": schema.ListAttribute{
+						MarkdownDescription: "Routing tags to match: the policy applies to alerts from any rule whose `metadata.routing_tags` include at least one of them. 1-50 items of 1-128 characters.",
+						Optional:            true,
+						ElementType:         types.StringType,
+						Validators: []validator.List{
+							utils.NonEmptyListValidator(),
+							listvalidator.SizeAtMost(50),
+							listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 128)),
+						},
+					},
+					"expression": schema.StringAttribute{
+						MarkdownDescription: "KQL query evaluated against each alert, for example `data.host.name : web-*`. Supported fields are `alert_id`, `alert_status`, `group_hash`, " +
+							"`last_event_timestamp`, `severity`, and the rule's query output columns under `data.*`. Not parsed by the provider. 1-4096 characters.",
+						Optional:   true,
+						Validators: []validator.String{stringvalidator.UTF8LengthBetween(1, 4096)},
+					},
+				},
+			},
+			"grouping": schema.SingleNestedAttribute{
+				MarkdownDescription: "How matched alerts are batched into notifications. Omitted means one notification per alert (`per_alert`).",
+				Optional:            true,
+				Attributes: map[string]schema.Attribute{
+					"mode": schema.StringAttribute{
+						MarkdownDescription: "`per_alert` sends one notification per alert lifecycle, `all` sends a single notification for all matching alerts, and `per_field` groups alerts by `fields`.",
+						Required:            true,
+						Validators:          []validator.String{stringvalidator.OneOf(groupingModes...)},
+					},
+					"fields": schema.ListAttribute{
+						MarkdownDescription: "Fields alerts are grouped by. Required when `mode` is `per_field` and not allowed otherwise. 1-16 items of 1-256 characters.",
+						Optional:            true,
+						ElementType:         types.StringType,
+						Validators: []validator.List{
+							utils.NonEmptyListValidator(),
+							listvalidator.SizeAtMost(16),
+							listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 256)),
+						},
+					},
+				},
+			},
+			"throttle": schema.SingleNestedAttribute{
+				MarkdownDescription: "How often notifications are sent. With `per_alert` grouping (or no grouping) the strategy must be `on_status_change`, `per_status_interval`, or `every_time`; " +
+					"with `all` or `per_field` grouping it must be `time_interval` or `every_time`.",
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"strategy": schema.StringAttribute{
+						MarkdownDescription: "`on_status_change` notifies on alert status transitions, `per_status_interval` on transitions and then every `interval`, " +
+							"`time_interval` every `interval` regardless of status, and `every_time` on every evaluation.",
+						Required:   true,
+						Validators: []validator.String{stringvalidator.OneOf(throttleStrategies...)},
+					},
+					"interval": schema.StringAttribute{
+						MarkdownDescription: "Notification cadence as an unsigned integer followed by `ms`, `s`, `m`, `h`, `d`, or `w` (for example `15m`), at most `365d`. " +
+							"Required for `per_status_interval` and `time_interval`, not allowed otherwise.",
+						Optional:   true,
+						Validators: []validator.String{utils.DurationValidator()},
 					},
 				},
 			},

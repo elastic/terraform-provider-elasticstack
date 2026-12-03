@@ -45,6 +45,9 @@ type Model struct {
 	Description  types.String       `tfsdk:"description"`
 	Enabled      types.Bool         `tfsdk:"enabled"`
 	Destinations []destinationModel `tfsdk:"destinations"`
+	Matcher      *matcherModel      `tfsdk:"matcher"`
+	Grouping     *groupingModel     `tfsdk:"grouping"`
+	Throttle     *throttleModel     `tfsdk:"throttle"`
 	CreatedAt    types.String       `tfsdk:"created_at"`
 	UpdatedAt    types.String       `tfsdk:"updated_at"`
 }
@@ -65,23 +68,30 @@ func (m Model) GetVersionRequirements(_ context.Context) ([]entitycore.VersionRe
 func (m Model) GetID() types.String         { return m.ID }
 func (m Model) GetResourceID() types.String { return m.ActionPolicyID }
 
-func (m Model) toAPIPutBody() (kbapi.KibanaHTTPAPIsAlertingPutActionPolicy, diag.Diagnostics) {
+func (m Model) toAPIPutBody(ctx context.Context) (kbapi.KibanaHTTPAPIsAlertingPutActionPolicy, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	return kbapi.KibanaHTTPAPIsAlertingPutActionPolicy{
+	body := kbapi.KibanaHTTPAPIsAlertingPutActionPolicy{
 		Name:         m.Name.ValueString(),
 		Description:  m.Description.ValueStringPointer(),
 		Enabled:      m.Enabled.ValueBoolPointer(),
 		Destinations: destinationsToAPI(m.Destinations, &diags),
-	}, diags
+		Grouping:     m.Grouping.toAPI(ctx, &diags),
+		Throttle:     m.Throttle.toAPI(&diags),
+	}
+	body.Matcher = m.Matcher.toAPI(ctx, &diags)
+	return body, diags
 }
 
-func (m *Model) populateFromAPI(resp *kbapi.KibanaHTTPAPIsAlertingActionPolicyResponse) diag.Diagnostics {
+func (m *Model) populateFromAPI(ctx context.Context, resp *kbapi.KibanaHTTPAPIsAlertingActionPolicyResponse) diag.Diagnostics {
 	var diags diag.Diagnostics
 
 	m.Name = types.StringValue(resp.Name)
 	m.Description = types.StringPointerValue(resp.Description)
 	m.Enabled = types.BoolValue(resp.Enabled)
 	m.Destinations = destinationsFromAPI(resp.Destinations, &diags)
+	m.Matcher = matcherFromAPI(ctx, resp.Matcher, &diags)
+	m.Grouping = groupingFromAPI(ctx, resp.Grouping, &diags)
+	m.Throttle = throttleFromAPI(resp.Throttle, &diags)
 	m.CreatedAt = types.StringValue(resp.CreatedAt.UTC().Format(kbschema.KibanaTimestampLayout))
 	m.UpdatedAt = types.StringValue(resp.UpdatedAt.UTC().Format(kbschema.KibanaTimestampLayout))
 
@@ -132,8 +142,7 @@ func destinationsFromAPI(in []kbapi.KibanaHTTPAPIsAlertingActionPolicyDestinatio
 				ID:   types.StringValue(workflow.Id),
 			})
 		default:
-			diags.AddAttributeError(attrPath, "Unsupported destination type",
-				`Kibana returned destination type "`+discriminator+`", which this provider version does not support. Upgrade the provider to manage this action policy.`)
+			diags.AddAttributeError(attrPath, "Unsupported destination type", unsupportedFromServer("destination type", discriminator))
 		}
 	}
 	return out

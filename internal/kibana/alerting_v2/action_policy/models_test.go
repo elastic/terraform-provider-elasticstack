@@ -18,6 +18,7 @@
 package actionpolicy
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
@@ -46,7 +47,7 @@ func TestToAPIPutBody_minimalPolicyAlwaysSendsEnabled(t *testing.T) {
 				Destinations: []destinationModel{{Type: types.StringValue("workflow"), ID: types.StringValue("wf-notify")}},
 			}
 
-			body, diags := m.toAPIPutBody()
+			body, diags := m.toAPIPutBody(context.Background())
 			require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
 
 			raw, err := json.Marshal(body)
@@ -74,7 +75,7 @@ func TestToAPIPutBody_descriptionAndDestinationOrder(t *testing.T) {
 		},
 	}
 
-	body, diags := m.toAPIPutBody()
+	body, diags := m.toAPIPutBody(context.Background())
 	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
 
 	raw, err := json.Marshal(body)
@@ -96,7 +97,7 @@ func TestToAPIPutBody_unsupportedDestinationTypeIsAnAttributeError(t *testing.T)
 		Destinations: []destinationModel{{Type: types.StringValue("email"), ID: types.StringValue("x")}},
 	}
 
-	_, diags := m.toAPIPutBody()
+	_, diags := m.toAPIPutBody(context.Background())
 
 	require.True(t, diags.HasError())
 	require.Contains(t, diags[0].Detail(), `"email"`)
@@ -106,7 +107,7 @@ func TestPopulateFromAPI_mapsEveryGroup5Field(t *testing.T) {
 	t.Parallel()
 
 	var m Model
-	diags := m.populateFromAPI(decodePolicy(t, `{
+	diags := m.populateFromAPI(context.Background(), decodePolicy(t, `{
 		"id": "oncall",
 		"name": "On-call",
 		"description": "Pages the on-call engineer",
@@ -133,7 +134,7 @@ func TestPopulateFromAPI_absentDescriptionIsNull(t *testing.T) {
 	t.Parallel()
 
 	m := Model{Description: types.StringValue("stale")}
-	diags := m.populateFromAPI(decodePolicy(t, `{
+	diags := m.populateFromAPI(context.Background(), decodePolicy(t, `{
 		"id": "oncall", "name": "On-call", "enabled": true,
 		"created_at": "2026-01-02T03:04:05.000Z", "updated_at": "2026-01-02T03:04:05.000Z",
 		"destinations": [{"type": "workflow", "id": "wf"}]
@@ -147,7 +148,7 @@ func TestPopulateFromAPI_unknownDestinationTypeFails(t *testing.T) {
 	t.Parallel()
 
 	var m Model
-	diags := m.populateFromAPI(decodePolicy(t, `{
+	diags := m.populateFromAPI(context.Background(), decodePolicy(t, `{
 		"id": "oncall", "name": "On-call", "enabled": true,
 		"created_at": "2026-01-02T03:04:05.000Z", "updated_at": "2026-01-02T03:04:05.000Z",
 		"destinations": [{"type": "pager", "id": "p1"}]
