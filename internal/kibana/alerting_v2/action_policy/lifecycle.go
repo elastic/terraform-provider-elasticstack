@@ -87,7 +87,7 @@ func updateActionPolicy(ctx context.Context, client *clients.KibanaScopedClient,
 // 201 (created) rather than 200 (replaced); ambiguous reports a transport
 // error. A body-mapping error happens before any request, so both are false.
 func putActionPolicy(ctx context.Context, client *clients.KibanaScopedClient, spaceID, policyID string, plan Model) (created bool, ambiguous bool, written Model, diags diag.Diagnostics) {
-	body, bodyDiags := plan.toAPIPutBody()
+	body, bodyDiags := plan.toAPIPutBody(ctx)
 	diags.Append(bodyDiags...)
 	if diags.HasError() {
 		return false, false, plan, diags
@@ -113,7 +113,7 @@ func readActionPolicy(ctx context.Context, client *clients.KibanaScopedClient, r
 		return model, false, diags
 	}
 
-	diags.Append(utils.WithCompositeID(model.populateFromAPI(policy), actionPolicyNoun, spaceID, resourceID)...)
+	diags.Append(utils.WithCompositeID(model.populateFromAPI(ctx, policy), actionPolicyNoun, spaceID, resourceID)...)
 	if diags.HasError() {
 		return model, false, diags
 	}

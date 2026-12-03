@@ -30,3 +30,32 @@ resource "elasticstack_kibana_alerting_v2_action_policy" "oncall" {
     },
   ]
 }
+
+# A targeted policy: alerts from rules routed with the "prod" or "db" tags whose
+# host matches web-*, batched per host and sent at most every 15 minutes.
+resource "elasticstack_kibana_alerting_v2_action_policy" "prod_web" {
+  name        = "Production web hosts"
+  description = "Batches production web alerts per host"
+
+  destinations = [
+    {
+      type = "workflow"
+      id   = elasticstack_kibana_agentbuilder_workflow.notify_oncall.workflow_id
+    },
+  ]
+
+  matcher = {
+    tags       = ["prod", "db"]
+    expression = "data.host.name : web-*"
+  }
+
+  grouping = {
+    mode   = "per_field"
+    fields = ["host.name"]
+  }
+
+  throttle = {
+    strategy = "time_interval"
+    interval = "15m"
+  }
+}
