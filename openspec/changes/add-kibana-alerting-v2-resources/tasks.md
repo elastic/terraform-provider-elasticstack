@@ -40,7 +40,7 @@
 ## 6. Every typed action policy field round-trips and clears on removal
 
 - [x] 6.1 Extend the schema and mapping with `matcher` (tags, expression), `grouping` (mode, fields), and `throttle` (strategy, interval), mapping null ⇄ absent and every union variant and failing with a diagnostic on an unrecognised discriminator on read. Add the fail-closed field-accounting test (recursive through the anonymous `matcher` struct and every union variant, per design D4). Verify with mapping unit tests in both directions.
-- [ ] 6.2 Add the acceptance test for a fully configured policy (description, matcher with tags and expression, `per_field` grouping, `time_interval` throttle): create, read back every attribute, update `name` and `matcher.tags`, import by composite id with `ImportStateVerify`, then remove `matcher`, `grouping`, and `throttle` and assert they read back null. Verify empty plans after each step and that snoozing the policy outside Terraform does not create drift.
+- [x] 6.2 Add the acceptance test for a fully configured policy (description, matcher with tags and expression, `per_field` grouping, `time_interval` throttle): create, read back every attribute, update `name` and `matcher.tags`, import by composite id with `ImportStateVerify`, then remove `matcher`, `grouping`, and `throttle` and assert they read back null. Verify empty plans after each step and that snoozing the policy outside Terraform does not create drift.
 - [x] 6.3 Update the example and descriptions to show matcher, grouping, and throttle. Verify `make docs-generate` output includes every attribute.
 
 ## 7. Invalid action policy configurations are rejected before any API call
@@ -50,9 +50,9 @@
 
 ## 8. Action policy failure modes and non-default spaces behave as specified
 
-- [ ] 8.1 Add acceptance tests for a policy in a non-default space with composite-id import and a `space_id` change planning a replace, a supplied versus generated `action_policy_id`, an externally deleted policy, and create against a pre-existing id. Verify routing, stable ids, state removal, and the import-recommending error, plus the `PUT` 200 race path on create and the `PUT` 201 path on update through wrapper tests.
-- [ ] 8.2 Add the `kibana_connection` acceptance test for the policy resource and verify the 503 diagnostic through wrapper tests.
-- [ ] 8.3 Run the `schema-coverage` skill against the action policy resource and close any reported gaps. Verify `make lint`, `make build`, `go test ./provider/...`, and the targeted acceptance suite pass.
+- [x] 8.1 Add acceptance tests for a policy in a non-default space with composite-id import and a `space_id` change planning a replace, a supplied versus generated `action_policy_id`, an externally deleted policy, and create against a pre-existing id. Verify routing, stable ids, state removal, and the import-recommending error, plus the `PUT` 200 race path on create and the `PUT` 201 path on update through wrapper tests.
+- [x] 8.2 Add the `kibana_connection` acceptance test for the policy resource and verify the 503 diagnostic through wrapper tests.
+- [x] 8.3 Run the `schema-coverage` skill against the action policy resource and close any reported gaps. Verify `make lint`, `make build`, `go test ./provider/...`, and the targeted acceptance suite pass.
 
 ## Workflow follow-up
 
