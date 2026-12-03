@@ -45,8 +45,8 @@
 
 ## 7. Invalid action policy configurations are rejected before any API call
 
-- [ ] 7.1 Add attribute validators for every bound in the spec's Schema section and the presence-only intra-object rules (at least one of `tags`/`expression`, unique destinations, supported `type`). Verify with plan-only `ExpectError` steps for each spec scenario.
-- [ ] 7.2 Implement `ValidateConfig` for the value-dependent variant contracts (`fields` iff `mode = "per_field"`, `interval` iff an interval strategy) and throttle-strategy-by-grouping-mode, each skipped when a participating value is unknown. Verify with unit tests for known and unknown inputs and plan-only `ExpectError` steps.
+- [x] 7.1 Add attribute validators for every bound in the spec's Schema section and the presence-only intra-object rules (at least one of `tags`/`expression`, unique destinations, supported `type`). Verify with plan-only `ExpectError` steps for each spec scenario.
+- [x] 7.2 Implement `ValidateConfig` for the value-dependent variant contracts (`fields` iff `mode = "per_field"`, `interval` iff an interval strategy) and throttle-strategy-by-grouping-mode, each skipped when a participating value is unknown. Verify with unit tests for known and unknown inputs and plan-only `ExpectError` steps.
 
 ## 8. Action policy failure modes and non-default spaces behave as specified
 
