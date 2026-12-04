@@ -134,7 +134,7 @@ Required:
 
 Optional:
 
-- `description` (String) Human-readable description of the rule. 1-1024 characters.
+- `description` (String) Human-readable description of the rule. 1-1024 characters, without leading or trailing whitespace (wrap a heredoc in `chomp()`).
 - `routing_tags` (List of String) Routing tags that link alerts from this rule to action policies: a policy applies when its `matcher.tags` contains at least one of them. Only allowed when `kind` is `alert`. 1-20 items of 1-128 characters.
 - `tags` (List of String) Tags for categorisation, for example `["production", "infra"]`. Stored in the configured order. 1-20 items of 1-128 characters.
 
