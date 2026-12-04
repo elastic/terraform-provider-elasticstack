@@ -71,7 +71,7 @@ Kibana resources will re-use any Elasticsearch credentials specified, these may 
 - `KIBANA_API_KEY` - An Elasticsearch API key to use instead of `KIBANA_USERNAME` and `KIBANA_PASSWORD`
 - `KIBANA_BEARER_TOKEN` - A bearer token to use for Kibana authorization header
 
-Fleet resources will re-use any Kibana or Elasticsearch credentials specified, these may be overridden with the following variables:
+Fleet resources will re-use any Kibana or Elasticsearch credentials specified, and send the Kibana `headers` on Fleet requests unless an explicit Fleet endpoint (`fleet.endpoint` or `FLEET_ENDPOINT`) is set. Configuring `fleet.headers` replaces the inherited headers (it does not merge), and `{}` sends none. Credentials may be overridden with the following variables:
 - `FLEET_USERNAME` - The username to use for Fleet authentication
 - `FLEET_PASSWORD` - The password to use for Fleet authentication
 - `FLEET_ENDPOINT` - The Kibana host to connect to. ** Note the Fleet API is hosted within Kibana. This must be a Kibana HTTP host **

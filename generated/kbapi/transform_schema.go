@@ -615,8 +615,9 @@ var transformers = []TransformFunc{
 	fixSyntheticsMonitorParams,
 	fixAlertingRuleBody,
 	fixCasesTemplateTagsQueryParameter,
+	fixCasesAttachmentTypeFilterParameter,
 	fixSloFloatFormats,
-	fixSloResponseArtifacts,
+	fixSloSettingsPreventInitialBackfillOptional,
 	transformRemoveExamples,
 	transformRemoveUnusedComponents,
 	transformOmitEmptyNullable,
@@ -1258,6 +1259,12 @@ func collectLeafSchemaRefs(schema *Schema, ref string) []string {
 	if !ok {
 		return []string{ref}
 	}
+	// Follow pure alias schemas ({$ref: ...} with only annotations such as title
+	// or description) to the schema they point at, so presentation properties are
+	// merged into the real chart schema rather than the alias.
+	if target, _ := node["$ref"].(string); target != "" && !node.Has("anyOf") && !node.Has("oneOf") && !node.Has("properties") {
+		return collectLeafSchemaRefs(schema, target)
+	}
 	for _, key := range []string{"anyOf", "oneOf"} {
 		items, ok := node.GetSlice(key)
 		if !ok || len(items) == 0 {
@@ -1747,6 +1754,20 @@ func fixCasesTemplateTagsQueryParameter(schema *Schema) {
 	schema.Components.Set("parameters.Cases_template_tags.x-go-name", "CasesTemplateTagsQueryParameter")
 }
 
+// fixCasesAttachmentTypeFilterParameter replaces the inline string/array oneOf
+// of the Cases attachment type query parameter with component schema refs.
+// oapi-codegen cannot name inline primitive union members and emits undefined
+// N0/N1 types for them.
+func fixCasesAttachmentTypeFilterParameter(schema *Schema) {
+	if _, ok := schema.Components.Get("parameters.Cases_attachment_type_filter"); !ok {
+		return
+	}
+	schema.Components.Set("parameters.Cases_attachment_type_filter.schema.oneOf", Slice{
+		Map{"$ref": "#/components/schemas/Cases_string"},
+		Map{"$ref": "#/components/schemas/Cases_string_array"},
+	})
+}
+
 func transformRemoveExamples(schema *Schema) {
 	deleteExampleFn := func(key string, node Map) {
 		if node.Has("example") {
@@ -1816,46 +1837,60 @@ func fixAlertingRuleBody(schema *Schema) {
 	postEndpoint.CreateRef(schema, "Alerting_Rule_API_Body_Union", "requestBody.content.application/json.schema")
 }
 
-// fixSloFloatFormats adds format: double to all floating-point fields in SLO
-// schemas that the Terraform provider surfaces as Float64 attributes. Without
-// an explicit format the Kibana spec uses "type: number" which oapi-codegen
-// maps to float32, causing silent precision loss when users write values such
-// as 0.999 (see https://github.com/elastic/terraform-provider-elasticstack/issues/2396).
-// format: double instructs oapi-codegen to emit float64 instead, preserving
-// full IEEE-754 double precision throughout the read/write cycle.
-func fixSloFloatFormats(schema *Schema) {
-	// Objective target and timeslice target (the fields reported in issue #2396)
-	schema.Components.Set("schemas.SLOs_objective.properties.target.format", "double")
-	schema.Components.Set("schemas.SLOs_objective.properties.timesliceTarget.format", "double")
-
-	// Histogram range indicator good/total from & to
-	const histGoodFrom = "schemas.SLOs_indicator_properties_histogram.properties.params.properties.good.properties.from.format"
-	const histGoodTo = "schemas.SLOs_indicator_properties_histogram.properties.params.properties.good.properties.to.format"
-	const histTotalFrom = "schemas.SLOs_indicator_properties_histogram.properties.params.properties.total.properties.from.format"
-	const histTotalTo = "schemas.SLOs_indicator_properties_histogram.properties.params.properties.total.properties.to.format"
-	schema.Components.Set(histGoodFrom, "double")
-	schema.Components.Set(histGoodTo, "double")
-	schema.Components.Set(histTotalFrom, "double")
-	schema.Components.Set(histTotalTo, "double")
-
-	// APM latency threshold (milliseconds)
-	schema.Components.Set("schemas.SLOs_indicator_properties_apm_latency.properties.params.properties.threshold.format", "double")
-
-	// Timeslice metric threshold and percentile
-	schema.Components.Set("schemas.SLOs_indicator_properties_timeslice_metric.properties.params.properties.metric.properties.threshold.format", "double")
-	schema.Components.Set("schemas.SLOs_timeslice_metric_percentile_metric.properties.percentile.format", "double")
+// fixSloSettingsPreventInitialBackfillOptional drops preventInitialBackfill from the required
+// properties of the SLO settings schema. Stacks older than 8.15 do not return it, and as a
+// required field it would decode as a known false instead of being absent, which the provider
+// would then send back on update.
+func fixSloSettingsPreventInitialBackfillOptional(schema *Schema) {
+	settings, ok := schema.Components.GetMap("schemas.Kibana_HTTP_APIs_SLOSettings")
+	if !ok {
+		return
+	}
+	required, ok := settings.GetSlice("required")
+	if !ok {
+		return
+	}
+	kept := make(Slice, 0, len(required))
+	for _, name := range required {
+		if name != "preventInitialBackfill" {
+			kept = append(kept, name)
+		}
+	}
+	settings.Set("required", kept)
 }
 
-// fixSloResponseArtifacts adds the `artifacts` property to the SLO response
-// schema. Kibana's published OpenAPI omits it from SLOs_slo_with_summary_response
-// even though the GET endpoint returns it (it is documented on the create/update
-// request schemas). Adding it here lets oapi-codegen populate JSON200.Artifacts
-// directly, removing the need for the resource layer to re-decode the body.
-func fixSloResponseArtifacts(schema *Schema) {
-	schema.Components.Set(
-		"schemas.SLOs_slo_with_summary_response.properties.artifacts",
-		Map{"$ref": "#/components/schemas/SLOs_artifacts"},
-	)
+// sloFloatSchemaPrefixes lists the SLO component schemas whose numeric fields
+// are user-provided floating point values (objective targets, thresholds,
+// percentiles, histogram ranges).
+var sloFloatSchemaPrefixes = []string{
+	"Kibana_HTTP_APIs_SLOObjective",
+	"Kibana_HTTP_APIs_SLOIndicatorProperties",
+	"Kibana_HTTP_APIs_SLOTimesliceMetric",
+}
+
+// fixSloFloatFormats marks every untyped `number` in the SLO request-side
+// schemas as `double`. Without a format oapi-codegen emits float32, which loses
+// precision on values such as 0.999 (issue #2396).
+func fixSloFloatFormats(schema *Schema) {
+	schemas, ok := schema.Components["schemas"].(Map)
+	if !ok {
+		return
+	}
+
+	for name, def := range schemas {
+		if !slices.ContainsFunc(sloFloatSchemaPrefixes, func(prefix string) bool { return strings.HasPrefix(name, prefix) }) {
+			continue
+		}
+		node, ok := def.(Map)
+		if !ok {
+			continue
+		}
+		node.Iterate(func(_ string, n Map) {
+			if n["type"] == "number" && !n.Has("format") {
+				n["format"] = "double"
+			}
+		})
+	}
 }
 
 func fixSyntheticsMonitorModels(schema *Schema) {

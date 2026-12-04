@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/config"
@@ -191,13 +192,34 @@ func TestGetKibanaClient_EntityLocalHeadersTrimWhitespace(t *testing.T) {
 	require.Equal(t, "secret", (<-receivedHeaders).Get("X-Proxy-Token"))
 }
 
-func TestGetKibanaClient_EntityLocalHeadersDoNotReachFleetRequest(t *testing.T) {
+func TestGetKibanaClient_EntityLocalHeadersReachFleetRequest(t *testing.T) {
+	t.Setenv("FLEET_ENDPOINT", "")
+	require.NoError(t, os.Unsetenv("FLEET_ENDPOINT"))
 	receivedHeaders := make(chan http.Header, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		receivedHeaders <- r.Header.Clone()
 		w.WriteHeader(http.StatusOK)
 	}))
 	t.Cleanup(server.Close)
+
+	scoped := newScopedClientFromFactoryWithHeaders(t, server.URL, map[string]string{"X-Proxy-Token": "secret"})
+
+	fleetClient := scoped.GetFleetClient()
+	response, err := fleetClient.HTTP.Get(fleetClient.URL)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = response.Body.Close() })
+
+	require.Equal(t, "secret", (<-receivedHeaders).Get("X-Proxy-Token"))
+}
+
+func TestGetKibanaClient_EntityLocalHeadersDoNotReachFleetRequestWithExplicitFleetEndpoint(t *testing.T) {
+	receivedHeaders := make(chan http.Header, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedHeaders <- r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv("FLEET_ENDPOINT", server.URL)
 
 	scoped := newScopedClientFromFactoryWithHeaders(t, server.URL, map[string]string{"X-Proxy-Token": "secret"})
 
@@ -680,4 +702,60 @@ func TestGetKibanaClient_SuccessfulFactoryReturnsNonNilAccessors(t *testing.T) {
 	require.NotNil(t, scoped)
 	require.NotNil(t, scoped.GetKibanaOapiClient())
 	require.NotNil(t, scoped.GetFleetClient())
+}
+
+func TestGetKibanaClient_ScopedFleetUsesScopedHeadersNotProviderFleetHeaders(t *testing.T) {
+	receivedHeaders := make(chan http.Header, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedHeaders <- r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv(config.PreferConfiguredKibanaEndpointEnvVar, "true")
+	t.Setenv("KIBANA_ENDPOINT", "")
+	t.Setenv("FLEET_ENDPOINT", "")
+	require.NoError(t, os.Unsetenv("KIBANA_ENDPOINT"))
+	require.NoError(t, os.Unsetenv("FLEET_ENDPOINT"))
+
+	ctx := context.Background()
+	factory, diags := NewProviderClientFactoryFromFramework(ctx, config.ProviderConfiguration{
+		Fleet: []config.FleetConnection{{
+			Endpoint: types.StringValue("https://fleet.example.com"),
+			Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+				"X-Provider-Fleet": types.StringValue("provider"),
+			}),
+			CACerts:  types.ListValueMust(types.StringType, []attr.Value{}),
+			Insecure: types.BoolValue(false),
+		}},
+	}, "test-version")
+	require.False(t, diags.HasError())
+
+	conn := config.KibanaConnection{
+		Username:    types.StringValue("kibana-user"),
+		Password:    types.StringValue("kibana-pass"),
+		APIKey:      types.StringValue(""),
+		BearerToken: types.StringValue(""),
+		Endpoints:   types.ListValueMust(types.StringType, []attr.Value{types.StringValue(server.URL)}),
+		Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+			"X-Scoped": types.StringValue("scoped"),
+		}),
+		CACerts:  types.ListValueMust(types.StringType, []attr.Value{}),
+		Insecure: types.BoolValue(false),
+	}
+	list, diags := types.ListValueFrom(ctx,
+		types.ObjectType{AttrTypes: kibanaConnectionAttrTypes()},
+		[]config.KibanaConnection{conn},
+	)
+	require.False(t, diags.HasError())
+	scoped, diags := factory.GetKibanaClient(ctx, list)
+	require.False(t, diags.HasError())
+
+	fleetClient := scoped.GetFleetClient()
+	response, err := fleetClient.HTTP.Get(fleetClient.URL)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = response.Body.Close() })
+
+	got := <-receivedHeaders
+	require.Equal(t, "scoped", got.Get("X-Scoped"))
+	require.Empty(t, got.Get("X-Provider-Fleet"))
 }

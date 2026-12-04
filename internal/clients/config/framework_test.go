@@ -53,3 +53,29 @@ func TestNewFromFrameworkKibanaResource_usesKibanaConnectionOnly(t *testing.T) {
 	require.Equal(t, "https://override.example.com", client.KibanaOapi.URL)
 	require.Equal(t, "https://override.example.com", client.Fleet.URL)
 }
+
+func TestNewFromFrameworkKibanaResource_fleetInheritsKibanaConnectionHeaders(t *testing.T) {
+	kibanaConns := []KibanaConnection{{
+		Endpoints: types.ListValueMust(types.StringType, []attr.Value{types.StringValue("https://override.example.com")}),
+		Headers:   types.MapValueMust(types.StringType, map[string]attr.Value{"X-Proxy-Token": types.StringValue("secret")}),
+		CACerts:   types.ListValueMust(types.StringType, []attr.Value{}),
+		Insecure:  types.BoolValue(false),
+	}}
+
+	t.Run("without FLEET_ENDPOINT", func(t *testing.T) {
+		isolateConnectionEnv(t)
+		client, diags := NewFromFrameworkKibanaResource(context.Background(), kibanaConns, "test")
+		require.False(t, diags.HasError())
+		require.Equal(t, map[string]string{"X-Proxy-Token": "secret"}, client.Fleet.Headers)
+		require.Equal(t, map[string]string{"X-Proxy-Token": "secret"}, client.KibanaOapi.Headers)
+	})
+
+	t.Run("with FLEET_ENDPOINT", func(t *testing.T) {
+		isolateConnectionEnv(t)
+		t.Setenv("FLEET_ENDPOINT", "https://fleet.example.com")
+		client, diags := NewFromFrameworkKibanaResource(context.Background(), kibanaConns, "test")
+		require.False(t, diags.HasError())
+		require.Nil(t, client.Fleet.Headers)
+		require.Equal(t, map[string]string{"X-Proxy-Token": "secret"}, client.KibanaOapi.Headers)
+	})
+}

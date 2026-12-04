@@ -37,13 +37,15 @@ a different origin. The redirect boundary therefore forms part of the credential
   keys differ only by case.
 - Prevent configured custom headers from being forwarded when Kibana or an intermediary redirects to
   a different origin, including an HTTPS-to-HTTP destination.
-- Keep Fleet's client configuration unaffected by Kibana-only custom headers, since Fleet's endpoint
-  can diverge from Kibana's.
+- Fleet inherits Kibana custom headers by default (revised by change `fleet-connection-custom-headers`;
+  originally Fleet's client configuration was kept unaffected because its endpoint can diverge from
+  Kibana's, which that change now handles with an explicit-endpoint rule).
 - Ship as a normal additive feature with no stack-version gate, and prove the behavior holds across the
   provider's supported Stack-version test matrix.
 
 **Non-Goals:**
-- Adding a `headers` attribute to the Fleet connection block (tracked as a non-blocking follow-up).
+- Adding a `headers` attribute to the Fleet connection block (done by change
+  `fleet-connection-custom-headers`).
 - Changing the existing Elasticsearch `headers` attribute's behavior.
 - Adding new redaction logic to the debug-log transport (`internal/debugutils/http_log.go`);
   `Authorization` is already masked by the existing debug formatter, while arbitrary custom
@@ -166,7 +168,11 @@ Alternatives considered:
 - Disable all redirects: rejected because ordinary same-origin redirects do not cross the credential
   boundary and may be required by a Kibana proxy.
 
-### 5. Explicitly drop `Headers` in `toFleetConfig()`
+### 5. ~~Explicitly drop `Headers` in `toFleetConfig()`~~ (superseded)
+
+> **Superseded by `fleet-connection-custom-headers`.** `toFleetConfig()` now copies `Headers`, Fleet inherits
+> them by default, an explicitly configured Fleet endpoint (`fleet.endpoint` or `FLEET_ENDPOINT`) stops
+> inheritance, and `fleet.headers` replaces the inherited set. The text below records the original reasoning.
 
 The Kibana and Fleet client configurations share an underlying configuration shape, and Fleet is
 currently derived by converting the effective Kibana configuration. Once custom headers are added,
@@ -178,8 +184,8 @@ derivation boundary therefore explicitly clears Kibana custom headers.
 Why:
 - Keeps the default behavior safe (no implicit credential forwarding to a potentially different host)
   without requiring a decision about Fleet's own `headers` attribute in this change.
-- Fleet gaining its own `headers` attribute is left as a clearly-scoped, non-blocking follow-up (see
-  Open Questions).
+- Fleet gaining its own `headers` attribute was left as a follow-up, now done by
+  `fleet-connection-custom-headers`.
 
 ### 6. No Stack/Kibana minimum-version gate; validate via the supported-version test matrix instead
 
@@ -225,7 +231,7 @@ one as part of the acceptance-test boundary.
 ### 8. Test each security boundary at the narrowest observable layer
 
 Use config-level tests for header decoding, every reserved-name rejection, case-insensitive duplicate
-rejection, and Fleet exclusion; transport tests for ordinary request injection; HTTP client tests with
+rejection, and (originally) Fleet exclusion, now reversed; transport tests for ordinary request injection; HTTP client tests with
 controlled redirect endpoints for same-origin success and cross-origin rejection; and acceptance tests
 with a recording proxy for provider-level and entity-local delivery. Redirect tests assert that
 rejected destinations receive no request at all, including host, effective-port, and scheme changes.
@@ -255,5 +261,6 @@ Why:
 - **A recording proxy adds acceptance-test complexity and can be bypassed by endpoint environment
   precedence** → Force configured-endpoint preference (or point the environment endpoint at the proxy)
   and assert that the proxy actually observed the expected header.
-- **Kibana headers are deliberately unavailable to Fleet** → Drop them at the Fleet derivation
-  boundary; a separate Fleet `headers` attribute requires its own user requirement and follow-up.
+- **Kibana headers are deliberately unavailable to Fleet** *(superseded)* → Originally dropped at the Fleet
+  derivation boundary; now replaced by default inheritance with an explicit-endpoint exception (see
+  `fleet-connection-custom-headers`).

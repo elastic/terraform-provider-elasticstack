@@ -50,124 +50,107 @@ type tfTimesliceMetricMetric struct {
 	Filter      types.String  `tfsdk:"filter"`
 }
 
-func buildTimesliceMetricItem(metric tfTimesliceMetricMetric, idx int) (kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item, diag.Diagnostics) {
-	var diags diag.Diagnostics
-	var item kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item
-
-	var filter *string
-	if typeutils.IsKnown(metric.Filter) {
-		filter = metric.Filter.ValueStringPointer()
-	}
-
-	agg := metric.Aggregation.ValueString()
-	switch {
-	case slices.Contains(timesliceMetricAggregationsBasic, agg):
-		bm := kbapi.SLOsTimesliceMetricBasicMetricWithField{
-			Name:        metric.Name.ValueString(),
-			Aggregation: kbapi.SLOsTimesliceMetricBasicMetricWithFieldAggregation(agg),
-			Field:       metric.Field.ValueString(),
-			Filter:      filter,
-		}
-		if err := item.FromSLOsTimesliceMetricBasicMetricWithField(bm); err != nil {
-			diags.AddError("Invalid configuration", fmt.Sprintf("metrics[%d]: %s", idx, err.Error()))
-		}
-	case agg == timesliceMetricAggregationPercentile:
-		pm := kbapi.SLOsTimesliceMetricPercentileMetric{
-			Name:        metric.Name.ValueString(),
-			Aggregation: kbapi.SLOsTimesliceMetricPercentileMetricAggregation(agg),
-			Field:       metric.Field.ValueString(),
-			Percentile:  metric.Percentile.ValueFloat64(),
-			Filter:      filter,
-		}
-		if err := item.FromSLOsTimesliceMetricPercentileMetric(pm); err != nil {
-			diags.AddError("Invalid configuration", fmt.Sprintf("metrics[%d]: %s", idx, err.Error()))
-		}
-	case agg == timesliceMetricAggregationDocCount:
-		dm := kbapi.SLOsTimesliceMetricDocCountMetric{
-			Name:        metric.Name.ValueString(),
-			Aggregation: kbapi.SLOsTimesliceMetricDocCountMetricAggregation(agg),
-			Filter:      filter,
-		}
-		if err := item.FromSLOsTimesliceMetricDocCountMetric(dm); err != nil {
-			diags.AddError("Invalid configuration", fmt.Sprintf("metrics[%d]: %s", idx, err.Error()))
-		}
-	default:
-		diags.AddError("Invalid configuration", fmt.Sprintf("metrics[%d]: unsupported aggregation '%s'", idx, agg))
-	}
-	return item, diags
+// timesliceMetricItemJSON is the wire shape shared by all arms (basic, percentile and
+// doc_count) of the timeslice metric item union.
+type timesliceMetricItemJSON struct {
+	Name        string   `json:"name"`
+	Aggregation string   `json:"aggregation"`
+	Field       *string  `json:"field,omitempty"`
+	Percentile  *float64 `json:"percentile,omitempty"`
+	Filter      *string  `json:"filter,omitempty"`
 }
 
-func (m tfModel) timesliceMetricIndicatorToAPI() (bool, kbapi.SLOsSloWithSummaryResponse_Indicator, diag.Diagnostics) {
+func buildTimesliceMetricItem(metric tfTimesliceMetricMetric, idx int) (kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item, diag.Diagnostics) {
+	var diags diag.Diagnostics
+
+	item := timesliceMetricItemJSON{
+		Name:        metric.Name.ValueString(),
+		Aggregation: metric.Aggregation.ValueString(),
+	}
+	if typeutils.IsKnown(metric.Filter) {
+		item.Filter = metric.Filter.ValueStringPointer()
+	}
+
+	agg := item.Aggregation
+	switch {
+	case slices.Contains(timesliceMetricAggregationsBasic, agg):
+		field := metric.Field.ValueString()
+		item.Field = &field
+	case agg == timesliceMetricAggregationPercentile:
+		field := metric.Field.ValueString()
+		percentile := metric.Percentile.ValueFloat64()
+		item.Field = &field
+		item.Percentile = &percentile
+	case agg == timesliceMetricAggregationDocCount:
+	default:
+		diags.AddError("Invalid configuration", fmt.Sprintf("metrics[%d]: unsupported aggregation '%s'", idx, agg))
+		return kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item{}, diags
+	}
+
+	out, err := unionFromValue[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item](item)
+	if err != nil {
+		diags.AddError("Invalid configuration", fmt.Sprintf("metrics[%d]: %s", idx, err.Error()))
+	}
+	return out, diags
+}
+
+func (m tfModel) timesliceMetricIndicatorToAPI() (bool, kbapi.KibanaHTTPAPIsSLOIndicator, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	if len(m.TimesliceMetricIndicator) != 1 {
-		return false, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return false, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 
 	ind := m.TimesliceMetricIndicator[0]
 	if len(ind.Metric) != 1 {
 		diags.AddError("Invalid configuration", "timeslice_metric_indicator.metric must have exactly 1 item")
-		return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 	metricDef := ind.Metric[0]
 
-	metrics := make([]kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item, 0, len(metricDef.Metrics))
+	metrics := make([]kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item, 0, len(metricDef.Metrics))
 	for i, metric := range metricDef.Metrics {
 		item, itemDiags := buildTimesliceMetricItem(metric, i)
 		diags.Append(itemDiags...)
 		if diags.HasError() {
-			return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 		}
 		metrics = append(metrics, item)
 	}
 
-	tsIndicator := kbapi.SLOsIndicatorPropertiesTimesliceMetric{
-		Type: indicatorAddressToType["timeslice_metric_indicator"],
-		Params: struct {
-			DataViewId *string `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-			Filter     *string `json:"filter,omitempty"`
-			Index      string  `json:"index"`
-			Metric     struct {
-				Comparator kbapi.SLOsIndicatorPropertiesTimesliceMetricParamsMetricComparator        `json:"comparator"`
-				Equation   string                                                                    `json:"equation"`
-				Metrics    []kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item `json:"metrics"`
-				Threshold  float64                                                                   `json:"threshold"`
-			} `json:"metric"`
-			TimestampField string `json:"timestampField"`
-		}{
-			Index:          ind.Index.ValueString(),
-			DataViewId:     typeutils.ValueStringPointer(ind.DataViewID),
-			TimestampField: ind.TimestampField.ValueString(),
-			Filter:         typeutils.ValueStringPointer(ind.Filter),
-			Metric: struct {
-				Comparator kbapi.SLOsIndicatorPropertiesTimesliceMetricParamsMetricComparator        `json:"comparator"`
-				Equation   string                                                                    `json:"equation"`
-				Metrics    []kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item `json:"metrics"`
-				Threshold  float64                                                                   `json:"threshold"`
-			}{
-				Metrics:    metrics,
-				Equation:   metricDef.Equation.ValueString(),
-				Comparator: kbapi.SLOsIndicatorPropertiesTimesliceMetricParamsMetricComparator(metricDef.Comparator.ValueString()),
-				Threshold:  metricDef.Threshold.ValueFloat64(),
-			},
-		},
+	var tsIndicator kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric
+	tsIndicator.Type = kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetricType(indicatorAddressToType["timeslice_metric_indicator"])
+	p := &tsIndicator.Params
+	p.Index = ind.Index.ValueString()
+	p.DataViewId = typeutils.ValueStringPointer(ind.DataViewID)
+	p.TimestampField = ind.TimestampField.ValueString()
+	if typeutils.IsKnown(ind.Filter) {
+		f := unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Filter](&diags, "timeslice_metric_indicator.filter", ind.Filter.ValueString())
+		if diags.HasError() {
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
+		}
+		p.Filter = &f
 	}
+	p.Metric.Metrics = metrics
+	p.Metric.Equation = metricDef.Equation.ValueString()
+	p.Metric.Comparator = kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetricParamsMetricComparator(metricDef.Comparator.ValueString())
+	p.Metric.Threshold = metricDef.Threshold.ValueFloat64()
 
-	var result kbapi.SLOsSloWithSummaryResponse_Indicator
-	if err := result.FromSLOsIndicatorPropertiesTimesliceMetric(tsIndicator); err != nil {
+	var result kbapi.KibanaHTTPAPIsSLOIndicator
+	if err := result.FromKibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric(tsIndicator); err != nil {
 		diags.AddError("Failed to build Timeslice Metric indicator", err.Error())
-		return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 	return true, result, diags
 }
 
-func (m *tfModel) populateFromTimesliceMetricIndicator(apiIndicator kbapi.SLOsIndicatorPropertiesTimesliceMetric) diag.Diagnostics {
+func (m *tfModel) populateFromTimesliceMetricIndicator(apiIndicator kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric) diag.Diagnostics {
 	diags := diag.Diagnostics{}
 
 	p := apiIndicator.Params
 	ind := tfTimesliceMetricIndicator{
 		Index:          types.StringValue(p.Index),
 		TimestampField: types.StringValue(p.TimestampField),
-		Filter:         types.StringPointerValue(p.Filter),
+		Filter:         optUnionStringOrDiag(&diags, "timeslice_metric_indicator.filter", p.Filter),
 
 		DataViewID: typeutils.StringishPointerValue(p.DataViewId)}
 
@@ -178,30 +161,26 @@ func (m *tfModel) populateFromTimesliceMetricIndicator(apiIndicator kbapi.SLOsIn
 			Percentile: types.Float64Null(),
 			Filter:     types.StringNull(),
 		}
-		// All As* calls on kbapi unions succeed because they just unmarshal raw JSON.
-		// Use the aggregation field value to determine which variant to read, mirroring
-		// the write-path switch in buildTimesliceMetricItem.
-		if pm, err := mm.AsSLOsTimesliceMetricPercentileMetric(); err == nil && string(pm.Aggregation) == timesliceMetricAggregationPercentile {
-			metric.Name = types.StringValue(pm.Name)
-			metric.Aggregation = types.StringValue(string(pm.Aggregation))
-			metric.Field = types.StringValue(pm.Field)
-			metric.Percentile = types.Float64Value(pm.Percentile)
-			metric.Filter = types.StringPointerValue(pm.Filter)
-		} else if dm, err := mm.AsSLOsTimesliceMetricDocCountMetric(); err == nil && string(dm.Aggregation) == timesliceMetricAggregationDocCount {
-			metric.Name = types.StringValue(dm.Name)
-			metric.Aggregation = types.StringValue(string(dm.Aggregation))
-			metric.Filter = types.StringPointerValue(dm.Filter)
-		} else if bm, err := mm.AsSLOsTimesliceMetricBasicMetricWithField(); err == nil && bm.Name != "" {
-			metric.Name = types.StringValue(bm.Name)
-			metric.Aggregation = types.StringValue(string(bm.Aggregation))
-			metric.Field = types.StringValue(bm.Field)
-			metric.Filter = types.StringPointerValue(bm.Filter)
-		} else {
+		var item timesliceMetricItemJSON
+		if err := unionToValue(mm, &item); err != nil {
+			diags.AddError("Unexpected API response", "timeslice metric: "+nestedFilterDecodeError(err))
+			return diags
+		}
+		if item.Name == "" {
 			diags.AddError(
 				"Unrecognized timeslice metric aggregation type",
 				"Could not determine the aggregation type for a timeslice metric entry. The API returned an unrecognized metric variant.",
 			)
 			return diags
+		}
+		metric.Name = types.StringValue(item.Name)
+		metric.Aggregation = types.StringValue(item.Aggregation)
+		metric.Filter = types.StringPointerValue(item.Filter)
+		if item.Aggregation != timesliceMetricAggregationDocCount {
+			metric.Field = types.StringPointerValue(item.Field)
+		}
+		if item.Aggregation == timesliceMetricAggregationPercentile {
+			metric.Percentile = types.Float64PointerValue(item.Percentile)
 		}
 		tm = append(tm, metric)
 	}
