@@ -126,6 +126,7 @@ func createAccMarkdownLibrarySavedObject(t *testing.T) string {
 	require.NoError(t, err)
 	oapi := client.GetKibanaOapiClient()
 
+	//nolint:staticcheck // saved objects API is the only way to seed legacy markdown panels in this test
 	body := kbapi.PostSavedObjectsTypeJSONRequestBody{
 		Attributes: map[string]*any{
 			"title":   ptrSavedObjectAttr(title),
@@ -164,6 +165,7 @@ func deleteAccMarkdownLibrarySavedObject(t *testing.T, id string) {
 		return
 	}
 	oapi := client.GetKibanaOapiClient()
+	//nolint:staticcheck // paired with the deprecated saved objects create above
 	resp, err := oapi.API.DeleteSavedObjectsTypeIdWithResponse(
 		context.Background(),
 		"markdown",

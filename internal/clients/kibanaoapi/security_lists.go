@@ -30,6 +30,7 @@ import (
 // This is required before any list operations can be performed.
 // Returns true if acknowledged, and diagnostics if there was an error.
 func CreateListIndex(ctx context.Context, client *Client, spaceID string) (bool, diag.Diagnostics) {
+	//nolint:staticcheck // no non-deprecated Kibana endpoint creates the list index
 	resp, err := client.API.CreateListIndexWithResponse(ctx, spaceID)
 	if err != nil {
 		return false, diagutil.FrameworkDiagFromError(err)
