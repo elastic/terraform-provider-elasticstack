@@ -93,6 +93,7 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/agentbuilderskill"
 	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/agentbuildertool"
 	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/agentbuilderworkflow"
+	alertingv2actionpolicy "github.com/elastic/terraform-provider-elasticstack/internal/kibana/alerting_v2/action_policy"
 	alertingv2rule "github.com/elastic/terraform-provider-elasticstack/internal/kibana/alerting_v2/rule"
 	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/alertingrule"
 	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/alertingrules"
@@ -243,6 +244,7 @@ func (p *Provider) resources(_ context.Context) []func() resource.Resource {
 		sourcemap.NewSourceMapResource,
 		importsavedobjects.NewResource,
 		alertingrule.NewResource,
+		alertingv2actionpolicy.NewResource,
 		alertingv2rule.NewResource,
 		dashboard.NewResource,
 		dataview.NewResource,

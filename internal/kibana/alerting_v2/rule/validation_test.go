@@ -78,6 +78,7 @@ func TestUnitResourceAlertingV2Rule_validation(t *testing.T) {
 		"recovery_segment_without_condition":    "`segment` is only allowed with `strategy = \"condition\"`",
 		"recovery_query_strategy_without_query": "`query` is required for `strategy = \"query\"`",
 		"no_data_ignore_with_query":             "`query` is not allowed with `strategy = \"ignore\"`",
+		"description_heredoc":                   `Kibana trims leading and trailing whitespace from metadata\.description,.*chomp\(\)`,
 	}
 
 	for name, expectError := range cases {

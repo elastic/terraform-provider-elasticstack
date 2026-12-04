@@ -245,7 +245,7 @@ func datatableESQLConfigToAPI(m *models.DatatableESQLConfigModel) (kbapi.KibanaH
 	api.Filters = lenscommon.BuildFiltersForAPI(m.Filters, &diags)
 
 	if len(m.Metrics) > 0 {
-		metrics := make([]kbapi.KibanaHTTPAPIsVisDatatableESQLMetric, len(m.Metrics))
+		metrics := make([]kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item, len(m.Metrics))
 		if !lenscommon.UnmarshalJSONSliceInto(m.Metrics, metrics, datatableMetricConfigOf, "metric", &diags) {
 			return api, diags
 		}
@@ -253,18 +253,7 @@ func datatableESQLConfigToAPI(m *models.DatatableESQLConfigModel) (kbapi.KibanaH
 	}
 
 	if len(m.Rows) > 0 {
-		rows := make([]struct {
-			Alignment    *kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment    `json:"alignment,omitempty"`
-			ApplyColorTo *kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo `json:"apply_color_to,omitempty"`
-			ClickFilter  *bool                                                             `json:"click_filter,omitempty"`
-			CollapseBy   *kbapi.KibanaHTTPAPIsVisCollapseBy                                `json:"collapse_by,omitempty"`
-			Color        *kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color      `json:"color,omitempty"`
-			Column       string                                                            `json:"column"`
-			Format       *kbapi.KibanaHTTPAPIsVisFormatType                                `json:"format,omitempty"`
-			Label        *string                                                           `json:"label,omitempty"`
-			Visible      *bool                                                             `json:"visible,omitempty"`
-			Width        *float32                                                          `json:"width,omitempty"`
-		}, len(m.Rows))
+		rows := make([]kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item, len(m.Rows))
 		if !lenscommon.UnmarshalJSONSliceInto(m.Rows, rows, datatableRowConfigOf, "row", &diags) {
 			return api, diags
 		}

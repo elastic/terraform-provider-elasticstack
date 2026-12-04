@@ -23,6 +23,7 @@ import (
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/alerting_v2/utils"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -172,4 +173,77 @@ func TestDurationValidator_rejectsAmountsThatOverflow(t *testing.T) {
 			require.NotContains(t, detail, "at least")
 		})
 	}
+}
+
+func TestNonEmptyListValidator(t *testing.T) {
+	t.Parallel()
+
+	validate := func(t *testing.T, value types.List) validator.ListResponse {
+		t.Helper()
+		resp := validator.ListResponse{}
+		utils.NonEmptyListValidator().ValidateList(context.Background(), validator.ListRequest{
+			Path:        path.Root("metadata").AtName("tags"),
+			ConfigValue: value,
+		}, &resp)
+		return resp
+	}
+
+	t.Run("accepts one item", func(t *testing.T) {
+		t.Parallel()
+		resp := validate(t, types.ListValueMust(types.StringType, []attr.Value{types.StringValue("prod")}))
+		require.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %v", resp.Diagnostics)
+	})
+
+	t.Run("rejects an empty list and says to omit the attribute", func(t *testing.T) {
+		t.Parallel()
+		resp := validate(t, types.ListValueMust(types.StringType, []attr.Value{}))
+		require.True(t, resp.Diagnostics.HasError())
+		require.Contains(t, resp.Diagnostics[0].Detail(), "at least one item")
+		require.Contains(t, resp.Diagnostics[0].Detail(), "omit")
+	})
+
+	t.Run("null and unknown lists are skipped", func(t *testing.T) {
+		t.Parallel()
+		require.False(t, validate(t, types.ListNull(types.StringType)).Diagnostics.HasError())
+		require.False(t, validate(t, types.ListUnknown(types.StringType)).Diagnostics.HasError())
+	})
+}
+
+func TestNoSurroundingWhitespaceValidator(t *testing.T) {
+	t.Parallel()
+
+	v := utils.NoSurroundingWhitespaceValidator()
+	for name, value := range map[string]string{
+		"plain":                  "On-call",
+		"inner whitespace":       "line one\nline two",
+		"next line is not JS ws": "\u0085x\u0085",
+	} {
+		t.Run("accepts "+name, func(t *testing.T) {
+			t.Parallel()
+			resp := validateString(t, v, types.StringValue(value))
+			require.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %v", resp.Diagnostics)
+		})
+	}
+	for name, value := range map[string]string{
+		"leading space":     " On-call",
+		"trailing newline":  "Pages on-call\n",
+		"tab":               "\tx",
+		"no-break space":    "x\u00a0",
+		"byte order mark":   "\ufeffx",
+		"ideographic space": "x\u3000",
+		"whitespace only":   "   ",
+	} {
+		t.Run("rejects "+name, func(t *testing.T) {
+			t.Parallel()
+			resp := validateString(t, v, types.StringValue(value))
+			require.True(t, resp.Diagnostics.HasError())
+			require.Contains(t, resp.Diagnostics[0].Detail(), "Kibana trims leading and trailing whitespace")
+			require.Contains(t, resp.Diagnostics[0].Detail(), "chomp()")
+		})
+	}
+	t.Run("skips null and unknown", func(t *testing.T) {
+		t.Parallel()
+		require.False(t, validateString(t, v, types.StringNull()).Diagnostics.HasError())
+		require.False(t, validateString(t, v, types.StringUnknown()).Diagnostics.HasError())
+	})
 }
