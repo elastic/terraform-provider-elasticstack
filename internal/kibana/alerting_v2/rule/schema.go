@@ -99,9 +99,9 @@ func getSchema(_ context.Context) schema.Schema {
 						Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 256)},
 					},
 					"description": schema.StringAttribute{
-						MarkdownDescription: "Human-readable description of the rule. 1-1024 characters.",
+						MarkdownDescription: "Human-readable description of the rule. 1-1024 characters, without leading or trailing whitespace (wrap a heredoc in `chomp()`).",
 						Optional:            true,
-						Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 1024)},
+						Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 1024), utils.NoSurroundingWhitespaceValidator()},
 					},
 					"tags": schema.ListAttribute{
 						MarkdownDescription: "Tags for categorisation, for example `[\"production\", \"infra\"]`. Stored in the configured order. 1-20 items of 1-128 characters.",

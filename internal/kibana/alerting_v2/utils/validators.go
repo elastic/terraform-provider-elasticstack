@@ -25,7 +25,9 @@ import (
 	"context"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/helpers/validatordiag"
@@ -155,4 +157,50 @@ func (nonEmptyList) ValidateList(_ context.Context, req validator.ListRequest, r
 		"Empty list not allowed",
 		"The list must contain at least one item. The API rejects empty lists, so omit the attribute instead of setting it to [].",
 	)
+}
+
+// NoSurroundingWhitespaceValidator rejects a string with leading or trailing
+// whitespace. Kibana trims such values on write, so the stored value would
+// differ from the configuration and the apply would fail with an
+// inconsistent result. A heredoc always ends in a newline, so the message
+// points at chomp() and trimspace().
+func NoSurroundingWhitespaceValidator() validator.String {
+	return noSurroundingWhitespace{}
+}
+
+type noSurroundingWhitespace struct{}
+
+func (noSurroundingWhitespace) Description(_ context.Context) string {
+	return "must not start or end with whitespace"
+}
+
+func (v noSurroundingWhitespace) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (noSurroundingWhitespace) ValidateString(_ context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if !typeutils.IsKnown(req.ConfigValue) {
+		return
+	}
+	value := req.ConfigValue.ValueString()
+	if strings.TrimFunc(value, isJSWhitespace) == value {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(
+		req.Path,
+		"Leading or trailing whitespace",
+		"Kibana trims leading and trailing whitespace from "+req.Path.String()+", so the value would not round-trip. "+
+			"Remove the surrounding whitespace, for example with chomp() for a heredoc or trimspace().",
+	)
+}
+
+// isJSWhitespace matches the characters JavaScript's String.prototype.trim()
+// removes (WhiteSpace and LineTerminator), which differs from unicode.IsSpace:
+// it includes U+FEFF and excludes U+0085.
+func isJSWhitespace(r rune) bool {
+	switch r {
+	case '\t', '\n', '\v', '\f', '\r', '\ufeff', '\u2028', '\u2029':
+		return true
+	}
+	return unicode.Is(unicode.Zs, r)
 }
