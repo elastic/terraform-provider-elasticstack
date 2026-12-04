@@ -8,6 +8,7 @@ can_block: false
 Verify the pull request against the active OpenSpec change under `openspec/changes/<id>/`, following the `openspec-verify-change` skill (completeness, correctness, coherence).
 
 Scope:
+- Ignore anything under `openspec/changes/archive/` and any change directory the PR deletes or moves into the archive. If no touched active change remains, report that and stop.
 - Treat all paths under `openspec/changes/<id>/` as in scope. For each delta spec `specs/<capability>/spec.md`, the matching `openspec/specs/<capability>/spec.md` is in scope if it appears in the PR.
 - If the PR touches more than one active change, say so and review each; do not guess which one is intended.
 - Classify every other changed file against the change's proposal, design, tasks, and delta specs as `relevant`, `uncertain`, or `unassociated`. When unsure, prefer `relevant` or `uncertain`.

@@ -2,6 +2,9 @@ version: 1
 review_drafts: false
 skip_labels:
   - dependencies
+paths:
+  exclude:
+    - "openspec/changes/archive/**"
 skills:
   exclude:
     - existing-entity-requirements
