@@ -55,6 +55,10 @@ func TestUnitResourceAlertingV2ActionPolicy_validation(t *testing.T) {
 		"throttle_interval_malformed":                 `throttle\.interval.*unsigned integer followed by one of ms, s, m, h, d, or w`,
 		"throttle_incompatible_with_all":              "With `grouping.mode = \"all\"`, `throttle.strategy` must be one of: `time_interval`, `every_time`",
 		"throttle_incompatible_with_default_grouping": "When `grouping` is omitted, notifications are sent per alert",
+		"name_padded":                                 `Kibana trims leading and trailing whitespace from name,`,
+		"description_heredoc":                         `Kibana trims leading and trailing whitespace from description,.*chomp\(\)`,
+		"matcher_expression_padded":                   `Kibana trims leading and trailing whitespace from matcher\.expression,`,
+		"grouping_field_padded":                       `Kibana trims leading and trailing whitespace from grouping\.fields\[0\],`,
 	}
 
 	for name, expectError := range cases {
@@ -75,4 +79,20 @@ func TestUnitResourceAlertingV2ActionPolicy_validation(t *testing.T) {
 
 func wrappedDiagnostic(pattern string) *regexp.Regexp {
 	return regexp.MustCompile(`(?s)` + strings.ReplaceAll(pattern, " ", `\s+`))
+}
+
+// TestUnitResourceAlertingV2ActionPolicy_multiByteAccepted verifies every
+// length bound counts characters, not bytes, since Kibana counts characters.
+func TestUnitResourceAlertingV2ActionPolicy_multiByteAccepted(t *testing.T) {
+	t.Parallel()
+	resource.UnitTest(t, resource.TestCase{
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          config.TestNameDirectory(),
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       true,
+			},
+		},
+	})
 }

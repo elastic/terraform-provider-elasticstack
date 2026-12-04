@@ -170,7 +170,7 @@ func TestAccResourceAlertingV2ActionPolicy_full(t *testing.T) {
 				ConfigPlanChecks:         emptyPlanAfterApply(),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceAddr, "name", name),
-					resource.TestCheckResourceAttr(resourceAddr, "description", "Routes production database alerts to the on-call workflow"),
+					resource.TestCheckResourceAttr(resourceAddr, "description", "Routes production database alerts\nto the on-call workflow"),
 					resource.TestCheckResourceAttr(resourceAddr, "enabled", "true"),
 					resource.TestCheckResourceAttr(resourceAddr, "destinations.#", "2"),
 					resource.TestCheckResourceAttrPair(resourceAddr, "destinations.0.id", primary, "workflow_id"),

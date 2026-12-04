@@ -90,12 +90,12 @@ resource "elasticstack_kibana_alerting_v2_action_policy" "prod_web" {
 ### Required
 
 - `destinations` (Attributes List) Where notifications for matched alerts are sent. 1-10 items; each `type` and `id` pair must be unique. (see [below for nested schema](#nestedatt--destinations))
-- `name` (String) Name of the action policy. 1-256 characters.
+- `name` (String) Name of the action policy. 1-256 characters, without leading or trailing whitespace.
 
 ### Optional
 
 - `action_policy_id` (String) Identifier of the action policy within the space: 1-150 characters of letters, digits, underscores, or hyphens. A UUID is generated when omitted. Changing it forces a new resource. Ids appear in URLs and logs, so keep them free of sensitive data.
-- `description` (String) Human-readable description of the action policy. 1-1024 characters.
+- `description` (String) Human-readable description of the action policy. 1-1024 characters, without leading or trailing whitespace (wrap a heredoc in `chomp()`).
 - `enabled` (Boolean) Whether the action policy is enabled. A disabled policy is saved but not applied to alerts. Always sent, so a policy is created in or replaced into the configured state in one request.
 - `grouping` (Attributes) How matched alerts are batched into notifications. Omitted means one notification per alert (`per_alert`). (see [below for nested schema](#nestedatt--grouping))
 - `kibana_connection` (Block List) Kibana connection configuration block. (see [below for nested schema](#nestedblock--kibana_connection))
@@ -128,7 +128,7 @@ Required:
 
 Optional:
 
-- `fields` (List of String) Fields alerts are grouped by. Required when `mode` is `per_field` and not allowed otherwise. 1-16 items of 1-256 characters.
+- `fields` (List of String) Fields alerts are grouped by. Required when `mode` is `per_field` and not allowed otherwise. 1-16 items of 1-256 characters, without leading or trailing whitespace.
 
 
 <a id="nestedblock--kibana_connection"></a>
@@ -151,7 +151,7 @@ Optional:
 
 Optional:
 
-- `expression` (String) KQL query evaluated against each alert, for example `data.host.name : web-*`. Supported fields are `alert_id`, `alert_status`, `group_hash`, `last_event_timestamp`, `severity`, and the rule's query output columns under `data.*`. Not parsed by the provider. 1-4096 characters.
+- `expression` (String) KQL query evaluated against each alert, for example `data.host.name : web-*`. Supported fields are `alert_id`, `alert_status`, `group_hash`, `last_event_timestamp`, `severity`, and the rule's query output columns under `data.*`. Not parsed by the provider. 1-4096 characters, without leading or trailing whitespace.
 - `tags` (List of String) Routing tags to match: the policy applies to alerts from any rule whose `metadata.routing_tags` include at least one of them. 1-50 items of 1-128 characters.
 
 
