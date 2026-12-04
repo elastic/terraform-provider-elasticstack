@@ -46,7 +46,7 @@ EOT
 resource "elasticstack_kibana_alerting_v2_action_policy" "test" {
   action_policy_id = var.action_policy_id
   name             = var.name
-  description      = "Routes production database alerts to the on-call workflow"
+  description      = "Routes production database alerts\nto the on-call workflow"
 
   destinations = [
     {

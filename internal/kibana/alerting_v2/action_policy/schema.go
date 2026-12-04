@@ -54,14 +54,14 @@ func getSchema(_ context.Context) schema.Schema {
 			},
 			"space_id": kbschema.ResourceSpaceIDAttributeRequiresReplaceOnly(),
 			"name": schema.StringAttribute{
-				MarkdownDescription: "Name of the action policy. 1-256 characters.",
+				MarkdownDescription: "Name of the action policy. 1-256 characters, without leading or trailing whitespace.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 256)},
+				Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 256), utils.NoSurroundingWhitespaceValidator()},
 			},
 			"description": schema.StringAttribute{
-				MarkdownDescription: "Human-readable description of the action policy. 1-1024 characters.",
+				MarkdownDescription: "Human-readable description of the action policy. 1-1024 characters, without leading or trailing whitespace (wrap a heredoc in `chomp()`).",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 1024)},
+				Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 1024), utils.NoSurroundingWhitespaceValidator()},
 			},
 			"enabled": schema.BoolAttribute{
 				MarkdownDescription: "Whether the action policy is enabled. A disabled policy is saved but not applied to alerts. " +
@@ -109,9 +109,9 @@ func getSchema(_ context.Context) schema.Schema {
 					},
 					"expression": schema.StringAttribute{
 						MarkdownDescription: "KQL query evaluated against each alert, for example `data.host.name : web-*`. Supported fields are `alert_id`, `alert_status`, `group_hash`, " +
-							"`last_event_timestamp`, `severity`, and the rule's query output columns under `data.*`. Not parsed by the provider. 1-4096 characters.",
+							"`last_event_timestamp`, `severity`, and the rule's query output columns under `data.*`. Not parsed by the provider. 1-4096 characters, without leading or trailing whitespace.",
 						Optional:   true,
-						Validators: []validator.String{stringvalidator.UTF8LengthBetween(1, 4096)},
+						Validators: []validator.String{stringvalidator.UTF8LengthBetween(1, 4096), utils.NoSurroundingWhitespaceValidator()},
 					},
 				},
 			},
@@ -125,13 +125,13 @@ func getSchema(_ context.Context) schema.Schema {
 						Validators:          []validator.String{stringvalidator.OneOf(groupingModes...)},
 					},
 					"fields": schema.ListAttribute{
-						MarkdownDescription: "Fields alerts are grouped by. Required when `mode` is `per_field` and not allowed otherwise. 1-16 items of 1-256 characters.",
+						MarkdownDescription: "Fields alerts are grouped by. Required when `mode` is `per_field` and not allowed otherwise. 1-16 items of 1-256 characters, without leading or trailing whitespace.",
 						Optional:            true,
 						ElementType:         types.StringType,
 						Validators: []validator.List{
 							utils.NonEmptyListValidator(),
 							listvalidator.SizeAtMost(16),
-							listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 256)),
+							listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 256), utils.NoSurroundingWhitespaceValidator()),
 						},
 					},
 				},

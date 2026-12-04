@@ -318,6 +318,22 @@ The resource SHALL support `terraform import` with an id of the form `<space_id>
 - **WHEN** the throttle compatibility check runs
 - **THEN** the check SHALL be skipped
 
+### Requirement: Values Kibana trims are rejected with surrounding whitespace
+
+Kibana trims leading and trailing whitespace from `name`, `description`, `matcher.expression`, and each `grouping.fields` entry, so a configured value with surrounding whitespace would not round-trip. The provider SHALL reject such a value at plan time, before any API call, with a diagnostic naming the attribute and suggesting `chomp()` or `trimspace()`. Whitespace SHALL be judged as JavaScript's `String.prototype.trim()` judges it. Interior whitespace SHALL be accepted.
+
+#### Scenario: Heredoc description rejected at plan time
+
+- **GIVEN** `description = <<-EOT` with a single line, so the value ends in a newline
+- **WHEN** Terraform validates the configuration
+- **THEN** the provider SHALL return a validation diagnostic for `description` mentioning `chomp()`
+
+#### Scenario: Interior whitespace is kept
+
+- **GIVEN** `description = "line one\nline two"`
+- **WHEN** the policy is applied and read back
+- **THEN** state SHALL hold the same value
+
 ### Requirement: Collections and optional objects round-trip
 
 Optional objects (`matcher`, `grouping`, `throttle`) and `description` SHALL map null in configuration to absent in the request, and absent in the response to null in state. Removing one from configuration SHALL remove it from the policy on the next apply because the write is a full replacement. Lists SHALL be stored in the order returned by the API.

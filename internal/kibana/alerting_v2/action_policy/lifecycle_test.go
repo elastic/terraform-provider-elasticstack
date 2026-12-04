@@ -244,7 +244,28 @@ func TestCreateActionPolicy_generatedIDRollsBackWhenReadAfterWriteFails(t *testi
 
 	require.True(t, diags.HasError())
 	require.Len(t, script.requests, 4)
-	require.Equal(t, "DELETE", script.requests[3][:6], "the orphan must be rolled back")
+	putPath := script.requests[1][len("PUT "):]
+	require.Equal(t, "DELETE "+putPath, script.requests[3], "the generated id that was written must be the one rolled back")
+}
+
+// A failed PUT on a generated id must name the composite id, so the user can
+// still import a policy the server may have created.
+func TestCreateActionPolicy_putErrorNamesGeneratedID(t *testing.T) {
+	t.Parallel()
+
+	client, script := newScriptedClient(t, map[string][]scriptedResponse{
+		"GET *": {{status: http.StatusNotFound, body: notFoundJSON}},
+		"PUT *": {{status: http.StatusInternalServerError, body: `{"code":"INTERNAL","error":"Internal Server Error","message":"boom"}`}},
+	})
+
+	_, diags := createActionPolicy(context.Background(), client, entitycore.KibanaWriteRequest[Model]{
+		Plan: minimalPlan(""), SpaceID: "default",
+	})
+
+	require.True(t, diags.HasError())
+	generated := script.requests[1][len("PUT /api/alerting/v2/action_policies/"):]
+	require.Equal(t, `Action policy "default/`+generated+`": boom`, diags[0].Detail())
+	require.Len(t, script.requests, 2, "a definitive HTTP error must not trigger a rollback")
 }
 
 func TestUpdateActionPolicy_replaceSucceeds(t *testing.T) {
