@@ -128,6 +128,7 @@ func TestAccResourceInferenceEndpoint(t *testing.T) {
 					resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "task_type", "completion"),
 					resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "service", "openai"),
 					resource.TestCheckResourceAttrSet("elasticstack_elasticsearch_inference_endpoint.test", "service_settings"),
+					checkInferenceEndpointRateLimit(inferenceID, 100),
 				),
 			},
 			// Re-apply with no change should produce no diff.
@@ -377,7 +378,8 @@ func TestAccResourceInferenceEndpointChunkingSettings(t *testing.T) {
 				PlanOnly:                 true,
 				ExpectNonEmptyPlan:       false,
 			},
-			// Step 3: remove chunking_settings — must apply cleanly and leave no trace.
+			// Step 3: remove chunking_settings — must apply cleanly and leave no trace
+			// in state. The endpoint itself keeps its chunking settings.
 			{
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("without_chunking"),
@@ -387,6 +389,104 @@ func TestAccResourceInferenceEndpointChunkingSettings(t *testing.T) {
 			},
 		},
 	})
+}
+
+// TestAccResourceInferenceEndpointUpdateWithoutSettingsChange verifies that an
+// update which changes none of the endpoint's settings succeeds. From 9.5.0
+// Elasticsearch rejects an update request that carries service settings it
+// cannot update in place, so unchanged service settings must not be resent.
+// No request reaches the inference service, so every step runs with the fake
+// API key.
+func TestAccResourceInferenceEndpointUpdateWithoutSettingsChange(t *testing.T) {
+	skipFunc := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinVersionPartialServiceSettingsUpdate)
+	if skip, err := skipFunc(); err != nil {
+		t.Fatalf("failed to check version: %v", err)
+	} else if skip {
+		t.Skipf("Test requires Elasticsearch v%s or higher", inferenceendpoint.MinVersionPartialServiceSettingsUpdate)
+	}
+
+	inferenceID := fmt.Sprintf("test-inference-%s", sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum))
+	apiKey, _ := inferenceEndpointTestAPIKey()
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t); skipValidateAndStart(t) },
+		CheckDestroy: checkInferenceEndpointDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "inference_id", inferenceID),
+					resource.TestCheckNoResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "timeouts.update"),
+				),
+			},
+			// Only the update timeout changes: an in-place update with nothing to send to Elasticsearch.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("with_update_timeout"),
+				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(
+							"elasticstack_elasticsearch_inference_endpoint.test",
+							plancheck.ResourceActionUpdate,
+						),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "inference_id", inferenceID),
+					resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "timeouts.update", "10m"),
+				),
+			},
+			// Re-plan with the same config must produce no diff.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("with_update_timeout"),
+				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       false,
+			},
+		},
+	})
+}
+
+// checkInferenceEndpointRateLimit asserts the requests-per-minute rate limit
+// stored on the endpoint. Elasticsearch applies a rate limit change in place
+// from 9.5.0; earlier versions ignore it, so the check is skipped there.
+func checkInferenceEndpointRateLimit(inferenceID string, want int) resource.TestCheckFunc {
+	return func(_ *terraform.State) error {
+		unsupported, err := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinVersionPartialServiceSettingsUpdate)()
+		if err != nil || unsupported {
+			return err
+		}
+
+		client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+		if err != nil {
+			return err
+		}
+
+		res, err := client.GetESClient().Inference.Get().InferenceId(inferenceID).Do(context.Background())
+		if err != nil {
+			return err
+		}
+		if len(res.Endpoints) != 1 {
+			return fmt.Errorf("expected one inference endpoint (%s), got %d", inferenceID, len(res.Endpoints))
+		}
+
+		var settings struct {
+			RateLimit struct {
+				RequestsPerMinute int `json:"requests_per_minute"`
+			} `json:"rate_limit"`
+		}
+		if err := json.Unmarshal(res.Endpoints[0].ServiceSettings, &settings); err != nil {
+			return err
+		}
+		if settings.RateLimit.RequestsPerMinute != want {
+			return fmt.Errorf("expected rate_limit.requests_per_minute=%d, got %d", want, settings.RateLimit.RequestsPerMinute)
+		}
+		return nil
+	}
 }
 
 func checkInferenceEndpointDestroy(s *terraform.State) error {
