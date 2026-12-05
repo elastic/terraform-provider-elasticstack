@@ -64,5 +64,11 @@ const (
 	descKbHeaders         = "A map of headers to be sent with each request to Kibana. " +
 		"Custom header values may appear in provider debug logs: Authorization is masked, " +
 		"but arbitrary custom proxy-token headers are not generally redacted."
+	descFleetHeaders = "A map of headers to be sent with each request to Fleet. " +
+		"Fleet inherits `kibana.headers` unless an explicit Fleet endpoint (`fleet.endpoint` or `FLEET_ENDPOINT`) is set. " +
+		"When configured, `fleet.headers` replaces the inherited set rather than merging with it, and `{}` sends no custom headers. " +
+		"Credentials are still inherited when an explicit endpoint is set. Kibana API calls made by Fleet resources use `kibana.headers` only. " +
+		"Custom header values may appear in provider debug logs: Authorization is masked, " +
+		"but arbitrary custom proxy-token headers are not generally redacted."
 	descKbCACerts = "A list of paths to CA certificates to validate the certificate presented by the Kibana server."
 )

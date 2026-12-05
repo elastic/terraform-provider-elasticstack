@@ -21,18 +21,27 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 )
 
+// SloSettings holds the SLO settings that the provider manages. Fields are
+// pointers so that unset values are omitted from API requests.
+type SloSettings struct {
+	SyncDelay              *string `json:"syncDelay,omitempty"`
+	Frequency              *string `json:"frequency,omitempty"`
+	SyncField              *string `json:"syncField,omitempty"`
+	PreventInitialBackfill *bool   `json:"preventInitialBackfill,omitempty"`
+}
+
 type Slo struct {
 	SloID           string
 	Name            string
 	Description     string
-	Indicator       kbapi.SLOsSloWithSummaryResponse_Indicator
-	TimeWindow      kbapi.SLOsTimeWindow
-	BudgetingMethod kbapi.SLOsBudgetingMethod
-	Objective       kbapi.SLOsObjective
-	Settings        *kbapi.SLOsSettings
+	Indicator       kbapi.KibanaHTTPAPIsSLOIndicator
+	TimeWindow      kbapi.KibanaHTTPAPIsSLOTimeWindow
+	BudgetingMethod kbapi.KibanaHTTPAPIsSLOBudgetingMethod
+	Objective       kbapi.KibanaHTTPAPIsSLOObjective
+	Settings        *SloSettings
 	SpaceID         string
 	GroupBy         []string
 	Tags            []string
 	Enabled         bool
-	Artifacts       *kbapi.SLOsArtifacts
+	Artifacts       *kbapi.KibanaHTTPAPIsSLOArtifacts
 }
