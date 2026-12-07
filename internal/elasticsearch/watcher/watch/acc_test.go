@@ -795,6 +795,38 @@ func TestResourceWatch_triggerIntervalSchedule(t *testing.T) {
 	})
 }
 
+// TestResourceWatch_triggerScheduleShorthand covers schedule triggers written
+// in the shorthand form (a single value or object) that Elasticsearch stores
+// as arrays. Each step fails with "inconsistent result after apply" or a
+// non-empty follow-up plan if the stored form is not recognized as equal.
+func TestResourceWatch_triggerScheduleShorthand(t *testing.T) {
+	watchID := sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum)
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceWatchDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          config.Variables{"watch_id": config.StringVariable(watchID)},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(watchResourceName, "watch_id", watchID),
+					resource.TestCheckResourceAttr(watchResourceName, "trigger", `{"schedule":{"daily":{"at":"00:30"}}}`),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          config.Variables{"watch_id": config.StringVariable(watchID)},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(watchResourceName, "watch_id", watchID),
+					resource.TestCheckResourceAttr(watchResourceName, "trigger", `{"schedule":{"weekly":{"at":"17:00","on":"friday"}}}`),
+				),
+			},
+		},
+	})
+}
+
 func checkResourceWatchDestroy(s *terraform.State) error {
 	client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
 	if err != nil {

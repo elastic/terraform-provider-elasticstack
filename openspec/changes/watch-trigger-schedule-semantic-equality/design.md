@@ -1,0 +1,28 @@
+## Context
+
+Elasticsearch's schedule classes (`DailySchedule`, `HourlySchedule`, `WeeklySchedule`, `MonthlySchedule`,
+`YearlySchedule` and `support/*Times`) only write the single-value form when the `normalize` parameter is
+set. The Get Watch API does not set it, so the stored watch is returned with arrays everywhere. Parsing
+also resolves names (`DayOfWeek.resolve`, `Month.resolve`, `MonthTimes.parseDayValue`) and collects days,
+months and times into sets (`EnumSet`, sorted `int[]`, `HashSet<DayTimes>`).
+
+## Decisions
+
+- **Reuse `JSONWithDefaultsType`.** The type already runs a pure function on both values before the
+  normalized JSON comparison, and the Framework keeps the prior value when they are equal. A
+  trigger-specific function plugs into it without new type code.
+- **Canonicalize towards the stored form.** Both sides are turned into arrays, cron keys and numbers, then
+  de-duplicated and sorted. Sorting is safe because Elasticsearch treats these values as sets, and it makes
+  the comparison independent of the set iteration order Elasticsearch returns.
+- **Day-time strings stay as written.** `DayTimes` keeps the original string (`"noon"`, `"0:30"`), so the
+  function does not rewrite them; only object day times get `hour`/`minute` as number sets.
+- **Leave unknown values alone.** Unrecognized names or shapes are passed through, so a typo is still a
+  diff and Elasticsearch still rejects it.
+- **No defaults.** Filling Elasticsearch defaults for omitted schedule fields (`weekly.on` = Monday,
+  midnight times) would need the exact default rendering per version; it is left out to keep the change
+  small.
+
+## Risks
+
+- Practitioner JSON stays in state after apply. After `terraform import` state holds the stored form; a plan
+  against shorthand configuration is still empty because the comparison is semantic.
