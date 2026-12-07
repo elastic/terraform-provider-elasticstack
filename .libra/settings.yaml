@@ -27,4 +27,4 @@ skills:
     - pr-monitoring-loop
     - schema-coverage
 publication:
-  approve_on_clean: true
+  approve_on_clean: false
