@@ -606,7 +606,6 @@ var transformers = []TransformFunc{
 	transformRemoveAnyOfWhenOneOfPresent,
 	fixDashboardPanelItemRefs,
 	fixVisByValueConfig,
-	transformRemoveAllOfObjectDefaults,
 	transformCollapseStringEnumAnyOf,
 	transformUnwrapSingleBranchAnyOf,
 	transformUnwrapAllOfContainingUnion,
@@ -1415,33 +1414,6 @@ func transformUnwrapAllOfContainingUnion(schema *Schema) {
 		}
 		delete(node, "allOf")
 		node.Set(unionKey, union)
-	})
-}
-
-// transformRemoveAllOfObjectDefaults strips object-valued `default` keys from
-// allOf members. oapi-codegen refuses to merge allOf schemas when more than one
-// default is present ("merging two sets of defaults is undefined"), which Kibana
-// now emits on dashboard drilldown configs (object default plus per-property defaults).
-func transformRemoveAllOfObjectDefaults(schema *Schema) {
-	schema.Components.Iterate(func(_ string, node Map) {
-		allOf, ok := node.GetSlice("allOf")
-		if !ok {
-			return
-		}
-		for _, item := range allOf {
-			itemMap, ok := asSchemaMap(item)
-			if !ok {
-				continue
-			}
-			def, exists := itemMap["default"]
-			if !exists {
-				continue
-			}
-			switch def.(type) {
-			case Map, map[string]any:
-				delete(itemMap, "default")
-			}
-		}
 	})
 }
 

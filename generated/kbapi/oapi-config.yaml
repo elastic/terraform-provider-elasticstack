@@ -7,3 +7,5 @@ generate:
   models: true
 # output-options:
 #   nullable-type: true
+compatibility:
+  schema-merging-behavior: v3
