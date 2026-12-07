@@ -52,17 +52,22 @@ func TestCanonicalizeWatchTrigger(t *testing.T) {
 		{
 			name:     "daily at string becomes array",
 			config:   `{"schedule":{"daily":{"at":"00:30"}}}`,
-			expected: `{"schedule":{"daily":{"at":["00:30"]}}}`,
+			expected: `{"schedule":{"daily":{"at":[{"hour":[0],"minute":[30]}]}}}`,
 		},
 		{
-			name:     "daily at array is sorted and de-duplicated",
-			config:   `{"schedule":{"daily":{"at":["17:00","noon","17:00"]}}}`,
-			expected: `{"schedule":{"daily":{"at":["17:00","noon"]}}}`,
+			name:     "daily at array is parsed, sorted and de-duplicated",
+			config:   `{"schedule":{"daily":{"at":["17:00","noon","17:00","midnight"]}}}`,
+			expected: `{"schedule":{"daily":{"at":[{"hour":[0],"minute":[0]},{"hour":[12],"minute":[0]},{"hour":[17],"minute":[0]}]}}}`,
 		},
 		{
 			name:     "daily at object gets hour and minute arrays",
 			config:   `{"schedule":{"daily":{"at":{"hour":[18,0],"minute":"30"}}}}`,
 			expected: `{"schedule":{"daily":{"at":[{"hour":[0,18],"minute":[30]}]}}}`,
+		},
+		{
+			name:     "object day time without minute defaults to 0",
+			config:   `{"schedule":{"daily":{"at":{"hour":7}}}}`,
+			expected: `{"schedule":{"daily":{"at":[{"hour":[7],"minute":[0]}]}}}`,
 		},
 		{
 			name:     "hourly minute number becomes array",
@@ -72,37 +77,52 @@ func TestCanonicalizeWatchTrigger(t *testing.T) {
 		{
 			name:     "weekly object becomes array with cron day keys",
 			config:   `{"schedule":{"weekly":{"on":"friday","at":"17:00"}}}`,
-			expected: `{"schedule":{"weekly":[{"on":["FRI"],"at":["17:00"]}]}}`,
+			expected: `{"schedule":{"weekly":[{"on":["FRI"],"at":[{"hour":[17],"minute":[0]}]}]}}`,
 		},
 		{
 			name:     "weekly days are sorted in week order",
 			config:   `{"schedule":{"weekly":[{"on":["fri","Monday",1],"at":["noon"]}]}}`,
-			expected: `{"schedule":{"weekly":[{"on":["SUN","MON","FRI"],"at":["noon"]}]}}`,
+			expected: `{"schedule":{"weekly":[{"on":["SUN","MON","FRI"],"at":[{"hour":[12],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "weekly alias times collapse into one",
+			config:   `{"schedule":{"weekly":{"on":"friday","at":["noon","12:00"]}}}`,
+			expected: `{"schedule":{"weekly":[{"on":["FRI"],"at":[{"hour":[12],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "weekly string and object times collapse into one",
+			config:   `{"schedule":{"weekly":{"on":"friday","at":["12:00",{"hour":12}]}}}`,
+			expected: `{"schedule":{"weekly":[{"on":["FRI"],"at":[{"hour":[12],"minute":[0]}]}]}}`,
 		},
 		{
 			name:     "monthly object becomes array with numeric days",
 			config:   `{"schedule":{"monthly":{"on":"last_day","at":"noon"}}}`,
-			expected: `{"schedule":{"monthly":[{"on":[32],"at":["noon"]}]}}`,
+			expected: `{"schedule":{"monthly":[{"on":[32],"at":[{"hour":[12],"minute":[0]}]}]}}`,
 		},
 		{
-			name:     "monthly days are sorted",
-			config:   `{"schedule":{"monthly":[{"on":[15,"first_day","10"],"at":["09:00"]}]}}`,
-			expected: `{"schedule":{"monthly":[{"on":[1,10,15],"at":["09:00"]}]}}`,
+			name:     "monthly days are sorted and alias times collapse",
+			config:   `{"schedule":{"monthly":[{"on":[15,"first_day","10"],"at":["09:00","9:00"]}]}}`,
+			expected: `{"schedule":{"monthly":[{"on":[1,10,15],"at":[{"hour":[9],"minute":[0]}]}]}}`,
 		},
 		{
 			name:     "yearly object becomes array with cron month keys",
-			config:   `{"schedule":{"yearly":{"in":["march","january"],"on":10,"at":"noon"}}}`,
-			expected: `{"schedule":{"yearly":[{"in":["JAN","MAR"],"on":[10],"at":["noon"]}]}}`,
+			config:   `{"schedule":{"yearly":{"in":["march","january"],"on":10,"at":["noon",{"hour":[12],"minute":[0]}]}}}`,
+			expected: `{"schedule":{"yearly":[{"in":["JAN","MAR"],"on":[10],"at":[{"hour":[12],"minute":[0]}]}]}}`,
 		},
 		{
 			name:     "timezone is kept",
 			config:   `{"schedule":{"daily":{"at":"00:30"},"timezone":"Europe/Berlin"}}`,
-			expected: `{"schedule":{"daily":{"at":["00:30"]},"timezone":"Europe/Berlin"}}`,
+			expected: `{"schedule":{"daily":{"at":[{"hour":[0],"minute":[30]}]},"timezone":"Europe/Berlin"}}`,
 		},
 		{
 			name:     "unknown day names are kept",
 			config:   `{"schedule":{"weekly":{"on":"someday","at":"noon"}}}`,
-			expected: `{"schedule":{"weekly":[{"on":["someday"],"at":["noon"]}]}}`,
+			expected: `{"schedule":{"weekly":[{"on":["someday"],"at":[{"hour":[12],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "invalid times are kept as written",
+			config:   `{"schedule":{"daily":{"at":["25:00","Noon","1:5","12:00:00"]}}}`,
+			expected: `{"schedule":{"daily":{"at":["12:00:00","1:5","25:00","Noon"]}}}`,
 		},
 	}
 
@@ -156,6 +176,18 @@ func TestWatchTriggerSemanticEquals(t *testing.T) {
 			name:   "hourly minute matches stored array",
 			config: `{"schedule":{"hourly":{"minute":[45,15]}}}`,
 			stored: `{"schedule":{"hourly":{"minute":[15,45]}}}`,
+			equal:  true,
+		},
+		{
+			name:   "weekly alias time duplicates match stored single time",
+			config: `{"schedule":{"weekly":{"on":"friday","at":["noon","12:00"]}}}`,
+			stored: `{"schedule":{"weekly":[{"on":["FRI"],"at":["noon"]}]}}`,
+			equal:  true,
+		},
+		{
+			name:   "monthly string and object duplicates match stored single time",
+			config: `{"schedule":{"monthly":{"on":1,"at":["09:00",{"hour":9,"minute":0}]}}}`,
+			stored: `{"schedule":{"monthly":[{"on":[1],"at":["09:00"]}]}}`,
 			equal:  true,
 		},
 		{

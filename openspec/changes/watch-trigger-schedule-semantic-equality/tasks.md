@@ -10,8 +10,8 @@
 - [x] 2.1 Unit tests for the canonicalization and for `StringSemanticEquals` (equal shorthand, real
       changes still differ).
 - [x] 2.2 Acceptance test `TestResourceWatch_triggerScheduleShorthand`: create with `daily.at` string,
-      update to a single `weekly` object with a day name; fails without the fix with the inconsistent
-      result error.
+      update to a single `weekly` object with a day name, then `at = ["noon", "12:00"]` (Elasticsearch
+      stores one of them); each step fails without the matching fix with the inconsistent result error.
 
 ## 3. Validate
 

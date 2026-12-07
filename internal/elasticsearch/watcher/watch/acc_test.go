@@ -823,6 +823,15 @@ func TestResourceWatch_triggerScheduleShorthand(t *testing.T) {
 					resource.TestCheckResourceAttr(watchResourceName, "trigger", `{"schedule":{"weekly":{"at":"17:00","on":"friday"}}}`),
 				),
 			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("duplicate_times"),
+				ConfigVariables:          config.Variables{"watch_id": config.StringVariable(watchID)},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(watchResourceName, "watch_id", watchID),
+					resource.TestCheckResourceAttr(watchResourceName, "trigger", `{"schedule":{"weekly":{"at":["noon","12:00"],"on":"friday"}}}`),
+				),
+			},
 		},
 	})
 }

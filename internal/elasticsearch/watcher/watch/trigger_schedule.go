@@ -146,22 +146,68 @@ func canonicalTimesList(v any, fn func(map[string]any)) any {
 	return out
 }
 
-// canonicalDayTimes canonicalizes a list of day times. Strings ("noon",
-// "17:30") are kept as written, objects get hour and minute as sorted number
-// sets.
+// canonicalDayTimes canonicalizes a list of day times. Every time that parses
+// ("noon", "midnight", "17:30" or an object with hour and minute) becomes an
+// object with hour and minute as sorted number sets, the identity
+// Elasticsearch's DayTimes uses for equality, so spellings of the same time
+// collapse into one entry. Times that do not parse are kept as written.
 func canonicalDayTimes(v any) any {
 	items := asList(v)
 	out := make([]any, 0, len(items))
 	for _, item := range items {
-		if obj, ok := item.(map[string]any); ok {
-			newObj := maps.Clone(obj)
-			canonicalizeKey(newObj, "hour", func(v any) any { return canonicalNumberSet(v, nil) })
-			canonicalizeKey(newObj, "minute", func(v any) any { return canonicalNumberSet(v, nil) })
-			item = newObj
+		switch t := item.(type) {
+		case string:
+			if parsed, ok := parseDayTimeString(t); ok {
+				item = parsed
+			}
+		case map[string]any:
+			item = canonicalDayTimeObject(t)
 		}
 		out = append(out, item)
 	}
 	return sortedUnique(out, func(a, b any) int { return strings.Compare(jsonKey(a), jsonKey(b)) })
+}
+
+// parseDayTimeString follows DayTimes.parse: "noon", "midnight", or "h:mm" /
+// "hh:mm" with a valid hour and minute.
+func parseDayTimeString(s string) (map[string]any, bool) {
+	switch s {
+	case "noon":
+		return dayTime(12, 0), true
+	case "midnight":
+		return dayTime(0, 0), true
+	}
+	hourStr, minuteStr, found := strings.Cut(s, ":")
+	if !found || strings.Contains(minuteStr, ":") || len(hourStr) < 1 || len(hourStr) > 2 || len(minuteStr) != 2 {
+		return nil, false
+	}
+	hour, err := strconv.Atoi(hourStr)
+	if err != nil || hour < 0 || hour > 23 {
+		return nil, false
+	}
+	minute, err := strconv.Atoi(minuteStr)
+	if err != nil || minute < 0 || minute > 59 {
+		return nil, false
+	}
+	return dayTime(hour, minute), true
+}
+
+// canonicalDayTimeObject gives an object day time hour and minute as sorted
+// number sets; an absent hour or minute is 0, as in DayTimes.parse.
+func canonicalDayTimeObject(obj map[string]any) map[string]any {
+	out := maps.Clone(obj)
+	for _, key := range []string{"hour", "minute"} {
+		if _, ok := out[key]; !ok {
+			out[key] = []any{float64(0)}
+			continue
+		}
+		canonicalizeKey(out, key, func(v any) any { return canonicalNumberSet(v, nil) })
+	}
+	return out
+}
+
+func dayTime(hour, minute int) map[string]any {
+	return map[string]any{"hour": []any{float64(hour)}, "minute": []any{float64(minute)}}
 }
 
 func canonicalMonthDays(v any) any {

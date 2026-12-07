@@ -10,10 +10,10 @@ Within `schedule`, canonicalization SHALL:
 - turn a single `weekly`, `monthly` or `yearly` object into a one-element array, and the `on`, `in` and `at` fields of each entry into arrays;
 - map week days (names, three-letter abbreviations, `1`–`7`, case-insensitive) to `SUN`…`SAT` and months (names, abbreviations, `1`–`12`, `first`, `last`) to `JAN`…`DEC`;
 - map month days `first_day` to `1`, `last_day` to `32`, and numeric strings to numbers;
-- turn the `hour` and `minute` fields of object day times into number arrays;
+- resolve every day time that parses (`"noon"`, `"midnight"`, `"h:mm"`/`"hh:mm"`, or an object with `hour` and `minute`) to an object with `hour` and `minute` as number arrays, an absent `hour` or `minute` being `0`, which is the identity Elasticsearch's `DayTimes` uses for equality;
 - de-duplicate and sort the values Elasticsearch keeps as sets (minutes, days, months, day times); week days and months SHALL sort in calendar order.
 
-Day-time strings (`"noon"`, `"17:30"`) SHALL be kept as written. Values the function cannot interpret, triggers without `schedule`, and the `cron`, `interval` and `timezone` fields SHALL be left unchanged. The function SHALL NOT mutate the tree it was given. As for REQ-031, canonicalization SHALL only be used for semantic equality; `fromAPIModel` SHALL store the Get Watch trigger as returned, and the Framework SHALL keep the prior value in state when the values are equal.
+Spellings of the same time (`"noon"`, `"12:00"`, `{"hour":12}`) SHALL therefore collapse into one entry, as Elasticsearch stores only one of them for `weekly`, `monthly` and `yearly`. Day-time strings that do not parse SHALL be kept as written. Values the function cannot interpret, triggers without `schedule`, and the `cron`, `interval` and `timezone` fields SHALL be left unchanged. The function SHALL NOT mutate the tree it was given. As for REQ-031, canonicalization SHALL only be used for semantic equality; `fromAPIModel` SHALL store the Get Watch trigger as returned, and the Framework SHALL keep the prior value in state when the values are equal.
 
 #### Scenario: Daily time as a string does not cause apply inconsistency
 
@@ -27,6 +27,13 @@ Day-time strings (`"noon"`, `"17:30"`) SHALL be kept as written. Values the func
 
 - **GIVEN** a watch `trigger` of `{"schedule":{"weekly":{"on":"friday","at":"17:00"}}}`
 - **WHEN** the resource is updated and the Get Watch response returns `{"schedule":{"weekly":[{"on":["FRI"],"at":["17:00"]}]}}`
+- **THEN** the apply SHALL succeed without a "Provider produced inconsistent result after apply" error
+- **AND** a subsequent `terraform plan` SHALL show no changes
+
+#### Scenario: Spellings of the same time do not cause apply inconsistency
+
+- **GIVEN** a watch `trigger` of `{"schedule":{"weekly":{"on":"friday","at":["noon","12:00"]}}}`
+- **WHEN** the resource is applied and the Get Watch response returns `{"schedule":{"weekly":[{"on":["FRI"],"at":["noon"]}]}}`
 - **THEN** the apply SHALL succeed without a "Provider produced inconsistent result after apply" error
 - **AND** a subsequent `terraform plan` SHALL show no changes
 
