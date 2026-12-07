@@ -960,6 +960,45 @@ func TestTransformUnwrapSingleBranchAnyOf(t *testing.T) {
 	}
 }
 
+func TestTransformRemoveAllOfObjectDefaults(t *testing.T) {
+	schema := &Schema{
+		Components: Map{
+			"schemas": Map{
+				"Drilldown": Map{
+					"allOf": Slice{
+						Map{
+							"type": "object",
+							"default": Map{
+								"open_in_new_tab": false,
+							},
+							"properties": Map{
+								"open_in_new_tab": Map{"type": "boolean", "default": false},
+							},
+						},
+						Map{
+							"type": "object",
+							"properties": Map{
+								"dashboard_id": Map{"type": "string"},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	transformRemoveAllOfObjectDefaults(schema)
+
+	got := schema.Components.MustGetMap("schemas.Drilldown.allOf.0")
+	if _, ok := got["default"]; ok {
+		t.Fatalf("expected object default to be removed, got %#v", got)
+	}
+	propDefault := got.MustGet("properties.open_in_new_tab.default")
+	if propDefault != false {
+		t.Fatalf("property default = %#v, want false", propDefault)
+	}
+}
+
 func TestTransformCollapseStringEnumAnyOf(t *testing.T) {
 	schema := &Schema{
 		Components: Map{
