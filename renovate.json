@@ -4,7 +4,8 @@
     "local>elastic/renovate-config"
   ],
   "labels": [
-    "no-changelog"
+    "no-changelog",
+    "dependencies"
   ],
   "customManagers": [
     {
