@@ -6,8 +6,8 @@
 ## 2. Data source package `internal/fleet/serverhostds`
 
 - [x] 2.1 `schema.go`: `host_id`, `name` and `default` as `Optional+Computed` selectors with one `ExactlyOneOf`, `LengthAtLeast(1)` on the strings and `Equals(true)` on `default`; `space_id`; computed `id`, `hosts`, `proxy_id` and `ssl` without `key`
-- [x] 2.2 `models.go`: model, `GetResourceID` placeholder when `host_id` is not the selector, `populateFromAPI`
-- [x] 2.3 `read.go`: lookup by `host_id` (get), by `name` and by `default` (list and filter), not-found and ambiguous-match errors listing the matching `host_id`s
+- [x] 2.2 `models.go`: model, `GetResourceID` returning the configured selector value (`host_id`, `name`, or `default`), `populateFromAPI`
+- [x] 2.3 `read.go`: lookup by `host_id` (get), by `name` and by `default` (list and filter), not-found and ambiguous-match errors listing the matching `host_id`s, and an error when no selector is set
 - [x] 2.4 `data_source.go`: wire schema and read into `entitycore.NewKibanaDataSource`
 - [x] 2.5 Unit tests in `read_test.go` for each selector, the error cases, the `ssl` mapping and the schema
 

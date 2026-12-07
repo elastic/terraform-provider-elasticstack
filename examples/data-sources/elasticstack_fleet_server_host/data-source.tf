@@ -1,7 +1,3 @@
-# Excluded from TestAccExamples_planOnly (planOnlySkippedEmbedPaths): the lookups fail
-# unless a matching Fleet server host already exists in Kibana/Fleet, and host names and
-# IDs vary by stack. Substitute the name or host_id of your Fleet server host before apply.
-
 provider "elasticstack" {
   kibana {}
 }

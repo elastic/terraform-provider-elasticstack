@@ -302,10 +302,23 @@ func TestNewDataSource_TypeName(t *testing.T) {
 	require.Equal(t, "elasticstack_fleet_server_host", resp.TypeName)
 }
 
-func TestGetResourceID_UsesPlaceholderWhenHostIDUnset(t *testing.T) {
-	require.Equal(t, "_", serverHostModel{}.GetResourceID().ValueString())
-	require.Equal(t, "_", serverHostModel{Name: types.StringValue("Primary")}.GetResourceID().ValueString())
+func TestGetResourceID_NamesTheConfiguredSelector(t *testing.T) {
 	require.Equal(t, "host-1", serverHostModel{HostID: types.StringValue("host-1")}.GetResourceID().ValueString())
+	require.Equal(t, "Primary", serverHostModel{Name: types.StringValue("Primary")}.GetResourceID().ValueString())
+	require.Equal(t, "default", serverHostModel{Default: types.BoolValue(true)}.GetResourceID().ValueString())
+	require.Equal(t, "default", serverHostModel{}.GetResourceID().ValueString())
+}
+
+func TestRead_NoSelectorIsAnError(t *testing.T) {
+	srv := newHostServer(t, func(_ http.ResponseWriter, _ *http.Request) {
+		t.Error("no request expected without a selector")
+	})
+
+	_, found, diags := readDataSource(t.Context(), newReadTestClient(t, srv), "default", "", serverHostModel{})
+
+	require.False(t, found)
+	require.True(t, diags.HasError())
+	require.Contains(t, diagnosticText(diags), "No Fleet server host selector exactly one of host_id, name or default = true must be set")
 }
 
 var objectAsOptions = basetypes.ObjectAsOptions{}

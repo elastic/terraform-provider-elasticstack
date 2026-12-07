@@ -49,14 +49,18 @@ type serverHostSslModel struct {
 func (m serverHostModel) GetID() types.String      { return m.ID }
 func (m serverHostModel) GetSpaceID() types.String { return m.SpaceID }
 
-// GetResourceID returns a placeholder when host_id is not the selector: the
-// data source envelope rejects an empty identity, and the read callback picks
-// the lookup from the configuration, not from this value.
+// GetResourceID returns the configured selector value. The data source
+// envelope rejects an empty identity and uses this value in its "not found"
+// message, so it must name what the user looked up.
 func (m serverHostModel) GetResourceID() types.String {
-	if typeutils.IsKnown(m.HostID) {
+	switch {
+	case typeutils.IsKnown(m.HostID):
 		return m.HostID
+	case typeutils.IsKnown(m.Name):
+		return m.Name
+	default:
+		return types.StringValue("default")
 	}
-	return types.StringValue("_")
 }
 
 func (m *serverHostModel) populateFromAPI(ctx context.Context, data *kbapi.ServerHost) diag.Diagnostics {

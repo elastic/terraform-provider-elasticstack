@@ -53,7 +53,12 @@ func readDataSource(ctx context.Context, kbClient *clients.KibanaScopedClient, _
 			"multiple Fleet server hosts are marked as default",
 		)
 	default:
-		return config, false, nil
+		var diags diag.Diagnostics
+		diags.AddError(
+			"No Fleet server host selector",
+			"exactly one of host_id, name or default = true must be set",
+		)
+		return config, false, diags
 	}
 }
 
