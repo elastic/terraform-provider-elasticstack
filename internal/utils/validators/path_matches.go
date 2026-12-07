@@ -29,9 +29,10 @@ import (
 // concrete paths it matches in config.
 //
 // tfsdk.Config.PathMatches walks the entire configuration and, for every visited node,
-// rebuilds schema type information. On large nested schemas (e.g. kibana_dashboard panels)
-// that makes each call cost hundreds of milliseconds, and sibling-path validators call it
-// once per attribute per panel.
+// rebuilds schema type information. On large nested schemas that makes each call cost
+// hundreds of milliseconds, and sibling-path validators (ConflictsWith, AllowedIf, etc.)
+// call it once per validated attribute, so the cost grows with the number of list elements
+// times the size of the configuration.
 //
 // When expr resolves to a single concrete path whose parent is a strict ancestor of
 // currentPath, the result of PathMatches is known without walking: the framework only

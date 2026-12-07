@@ -32,9 +32,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// panelsTestSchema mirrors the shape of kibana_dashboard panels: a list of objects with a
-// type discriminator, a string config and two mutually exclusive typed config blocks.
-func panelsTestSchema() schema.Schema {
+// listNestedTestSchema is a list of nested objects, each with a type discriminator, a string
+// attribute and two mutually exclusive nested object attributes. It exercises sibling-path
+// expressions resolved from inside list elements.
+func listNestedTestSchema() schema.Schema {
 	block := schema.SingleNestedAttribute{
 		Optional: true,
 		Attributes: map[string]schema.Attribute{
@@ -44,7 +45,7 @@ func panelsTestSchema() schema.Schema {
 	return schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"title": schema.StringAttribute{Optional: true},
-			"panels": schema.ListNestedAttribute{
+			"items": schema.ListNestedAttribute{
 				Optional: true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
@@ -61,15 +62,15 @@ func panelsTestSchema() schema.Schema {
 
 var (
 	blockTFType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{"value": tftypes.String}}
-	panelTFType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{
+	itemTFType  = tftypes.Object{AttributeTypes: map[string]tftypes.Type{
 		"type":        tftypes.String,
 		"config_json": tftypes.String,
 		"a_config":    blockTFType,
 		"b_config":    blockTFType,
 	}}
 	rootTFType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{
-		"title":  tftypes.String,
-		"panels": tftypes.List{ElementType: panelTFType},
+		"title": tftypes.String,
+		"items": tftypes.List{ElementType: itemTFType},
 	}}
 )
 
@@ -83,8 +84,8 @@ func blockValue(v any) tftypes.Value {
 	return tftypes.NewValue(blockTFType, map[string]tftypes.Value{"value": tftypes.NewValue(tftypes.String, v)})
 }
 
-func panelValue(typ, configJSON any, a, b tftypes.Value) tftypes.Value {
-	return tftypes.NewValue(panelTFType, map[string]tftypes.Value{
+func itemValue(typ, configJSON any, a, b tftypes.Value) tftypes.Value {
+	return tftypes.NewValue(itemTFType, map[string]tftypes.Value{
 		"type":        tftypes.NewValue(tftypes.String, typ),
 		"config_json": tftypes.NewValue(tftypes.String, configJSON),
 		"a_config":    a,
@@ -92,12 +93,12 @@ func panelValue(typ, configJSON any, a, b tftypes.Value) tftypes.Value {
 	})
 }
 
-func panelsConfig(panels ...tftypes.Value) tfsdk.Config {
+func itemsConfig(items ...tftypes.Value) tfsdk.Config {
 	return tfsdk.Config{
-		Schema: panelsTestSchema(),
+		Schema: listNestedTestSchema(),
 		Raw: tftypes.NewValue(rootTFType, map[string]tftypes.Value{
-			"title":  tftypes.NewValue(tftypes.String, "t"),
-			"panels": tftypes.NewValue(tftypes.List{ElementType: panelTFType}, panels),
+			"title": tftypes.NewValue(tftypes.String, "t"),
+			"items": tftypes.NewValue(tftypes.List{ElementType: itemTFType}, items),
 		}),
 	}
 }
@@ -113,8 +114,8 @@ func TestConcretePathFromExpression(t *testing.T) {
 	}{
 		{
 			name: "sibling via parent step resolves to concrete path",
-			expr: path.MatchRoot("panels").AtListIndex(1).AtName("a_config").AtParent().AtName("type"),
-			want: path.Root("panels").AtListIndex(1).AtName("type"),
+			expr: path.MatchRoot("items").AtListIndex(1).AtName("a_config").AtParent().AtName("type"),
+			want: path.Root("items").AtListIndex(1).AtName("type"),
 			ok:   true,
 		},
 		{
@@ -125,7 +126,7 @@ func TestConcretePathFromExpression(t *testing.T) {
 		},
 		{
 			name: "any list index is not concrete",
-			expr: path.MatchRoot("panels").AtAnyListIndex().AtName("type"),
+			expr: path.MatchRoot("items").AtAnyListIndex().AtName("type"),
 			ok:   false,
 		},
 		{
@@ -157,10 +158,10 @@ func TestConcretePathFromExpression(t *testing.T) {
 func TestMatchPathsEquivalentToPathMatches(t *testing.T) {
 	t.Parallel()
 
-	config := panelsConfig(
-		panelValue("a", nil, blockValue("x"), blockValue(nil)),
-		panelValue(nil, "{}", blockValue(nil), blockValue(tftypes.UnknownValue)),
-		panelValue(tftypes.UnknownValue, nil, blockValue(nil), blockValue(nil)),
+	config := itemsConfig(
+		itemValue("a", nil, blockValue("x"), blockValue(nil)),
+		itemValue(nil, "{}", blockValue(nil), blockValue(tftypes.UnknownValue)),
+		itemValue(tftypes.UnknownValue, nil, blockValue(nil), blockValue(nil)),
 	)
 
 	tests := []struct {
@@ -168,15 +169,15 @@ func TestMatchPathsEquivalentToPathMatches(t *testing.T) {
 		current path.Path
 		rel     path.Expression
 	}{
-		{"sibling string of typed block", path.Root("panels").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtParent().AtName("type")},
-		{"sibling null block", path.Root("panels").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtParent().AtName("b_config")},
-		{"sibling unknown block", path.Root("panels").AtListIndex(1).AtName("config_json"), path.MatchRelative().AtParent().AtName("b_config")},
-		{"sibling unknown string", path.Root("panels").AtListIndex(2).AtName("a_config"), path.MatchRelative().AtParent().AtName("type")},
-		{"child of null sibling block falls back", path.Root("panels").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtParent().AtName("b_config").AtName("value")},
-		{"child of unknown sibling block falls back", path.Root("panels").AtListIndex(1).AtName("config_json"), path.MatchRelative().AtParent().AtName("b_config").AtName("value")},
-		{"child of current attribute falls back", path.Root("panels").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtName("value")},
-		{"root attribute from nested path", path.Root("panels").AtListIndex(0).AtName("type"), path.MatchRoot("title")},
-		{"wildcard falls back", path.Root("panels").AtListIndex(0).AtName("type"), path.MatchRoot("panels").AtAnyListIndex().AtName("type")},
+		{"sibling string of typed block", path.Root("items").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtParent().AtName("type")},
+		{"sibling null block", path.Root("items").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtParent().AtName("b_config")},
+		{"sibling unknown block", path.Root("items").AtListIndex(1).AtName("config_json"), path.MatchRelative().AtParent().AtName("b_config")},
+		{"sibling unknown string", path.Root("items").AtListIndex(2).AtName("a_config"), path.MatchRelative().AtParent().AtName("type")},
+		{"child of null sibling block falls back", path.Root("items").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtParent().AtName("b_config").AtName("value")},
+		{"child of unknown sibling block falls back", path.Root("items").AtListIndex(1).AtName("config_json"), path.MatchRelative().AtParent().AtName("b_config").AtName("value")},
+		{"child of current attribute falls back", path.Root("items").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtName("value")},
+		{"root attribute from nested path", path.Root("items").AtListIndex(0).AtName("type"), path.MatchRoot("title")},
+		{"wildcard falls back", path.Root("items").AtListIndex(0).AtName("type"), path.MatchRoot("items").AtAnyListIndex().AtName("type")},
 	}
 
 	ctx := context.Background()
@@ -215,13 +216,13 @@ func TestConflictsWithMatchesFrameworkValidator(t *testing.T) {
 	}
 
 	configs := map[string]tfsdk.Config{
-		"only a set":           panelsConfig(panelValue("a", nil, blockValue("x"), blockValue(nil))),
-		"a and b set":          panelsConfig(panelValue("a", nil, blockValue("x"), blockValue("y"))),
-		"a and config_json":    panelsConfig(panelValue("a", "{}", blockValue("x"), blockValue(nil))),
-		"a set, b unknown":     panelsConfig(panelValue("a", "{}", blockValue("x"), blockValue(tftypes.UnknownValue))),
-		"a unknown, b set":     panelsConfig(panelValue("a", nil, blockValue(tftypes.UnknownValue), blockValue("y"))),
-		"nothing set":          panelsConfig(panelValue("a", nil, blockValue(nil), blockValue(nil))),
-		"second element clash": panelsConfig(panelValue("a", nil, blockValue("x"), blockValue(nil)), panelValue("b", "{}", blockValue(nil), blockValue("y"))),
+		"only a set":           itemsConfig(itemValue("a", nil, blockValue("x"), blockValue(nil))),
+		"a and b set":          itemsConfig(itemValue("a", nil, blockValue("x"), blockValue("y"))),
+		"a and config_json":    itemsConfig(itemValue("a", "{}", blockValue("x"), blockValue(nil))),
+		"a set, b unknown":     itemsConfig(itemValue("a", "{}", blockValue("x"), blockValue(tftypes.UnknownValue))),
+		"a unknown, b set":     itemsConfig(itemValue("a", nil, blockValue(tftypes.UnknownValue), blockValue("y"))),
+		"nothing set":          itemsConfig(itemValue("a", nil, blockValue(nil), blockValue(nil))),
+		"second element clash": itemsConfig(itemValue("a", nil, blockValue("x"), blockValue(nil)), itemValue("b", "{}", blockValue(nil), blockValue("y"))),
 	}
 
 	ours := ConflictsWith(siblings...)
@@ -230,14 +231,14 @@ func TestConflictsWithMatchesFrameworkValidator(t *testing.T) {
 
 	errorCount := 0
 	for name, config := range configs {
-		var panels []attr.Value
+		var items []attr.Value
 		var list attr.Value
-		require.False(t, config.GetAttribute(ctx, path.Root("panels"), &list).HasError())
-		panels = list.(interface{ Elements() []attr.Value }).Elements()
+		require.False(t, config.GetAttribute(ctx, path.Root("items"), &list).HasError())
+		items = list.(interface{ Elements() []attr.Value }).Elements()
 
-		for i := range panels {
+		for i := range items {
 			for _, attrName := range []string{"a_config", "b_config"} {
-				p := path.Root("panels").AtListIndex(i).AtName(attrName)
+				p := path.Root("items").AtListIndex(i).AtName(attrName)
 				req := validator.ObjectRequest{Path: p, PathExpression: p.Expression(), Config: config}
 				require.False(t, config.GetAttribute(ctx, p, &req.ConfigValue).HasError())
 
@@ -249,7 +250,7 @@ func TestConflictsWithMatchesFrameworkValidator(t *testing.T) {
 				errorCount += want.Diagnostics.ErrorsCount()
 			}
 
-			p := path.Root("panels").AtListIndex(i).AtName("config_json")
+			p := path.Root("items").AtListIndex(i).AtName("config_json")
 			req := validator.StringRequest{Path: p, PathExpression: p.Expression(), Config: config}
 			require.False(t, config.GetAttribute(ctx, p, &req.ConfigValue).HasError())
 			want := &validator.StringResponse{}
