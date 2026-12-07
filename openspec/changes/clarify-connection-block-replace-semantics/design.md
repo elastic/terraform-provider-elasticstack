@@ -29,10 +29,14 @@ client and does not merge it with the provider-level block:
   `internal/clients/config/fleet.go`). HCL-configured provider-level settings are not inherited.
   The precise precedence is:
   - Elasticsearch: `ELASTICSEARCH_ENDPOINTS`, `ELASTICSEARCH_USERNAME`, `ELASTICSEARCH_PASSWORD`,
-    `ELASTICSEARCH_API_KEY`, `ELASTICSEARCH_BEARER_TOKEN`, `ELASTICSEARCH_INSECURE`,
-    `ELASTICSEARCH_ES_CLIENT_AUTHENTICATION` and `ELASTICSEARCH_CA_FINGERPRINT` replace the
-    corresponding field of a configured `elasticsearch_connection` when set (the last three only
-    when non-empty / parseable).
+    `ELASTICSEARCH_API_KEY` and `ELASTICSEARCH_INSECURE` replace the corresponding field of a
+    configured `elasticsearch_connection` when set (`ELASTICSEARCH_INSECURE` only when it parses as
+    a boolean; the others even when set to an empty string).
+    `ELASTICSEARCH_BEARER_TOKEN`, `ELASTICSEARCH_ES_CLIENT_AUTHENTICATION` and
+    `ELASTICSEARCH_CA_FINGERPRINT` replace the configured value only when **non-empty**: an
+    explicitly empty value leaves the configured bearer token, client-authentication secret or CA
+    fingerprint in place (`internal/clients/config/elasticsearch.go:156-168`; the Elasticsearch
+    client reads its bearer token from there, not from the base config).
   - Kibana: `KIBANA_USERNAME`, `KIBANA_PASSWORD`, `KIBANA_API_KEY`, `KIBANA_BEARER_TOKEN`,
     `KIBANA_CA_CERTS` and `KIBANA_INSECURE` replace the corresponding field of a configured
     `kibana_connection` when set. `KIBANA_ENDPOINT` replaces the configured URL **unless**

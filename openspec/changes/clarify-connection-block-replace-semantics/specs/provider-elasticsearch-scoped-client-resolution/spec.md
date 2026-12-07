@@ -27,8 +27,10 @@ provider-level `elasticsearch` block into a configured `elasticsearch_connection
 ### Requirement: Environment variables override a configured `elasticsearch_connection`
 
 Environment variables SHALL continue to take precedence over the corresponding fields of a
-configured `elasticsearch_connection` when set. This documents existing behavior and SHALL NOT be
-changed by this change.
+configured `elasticsearch_connection` when set, except that `ELASTICSEARCH_BEARER_TOKEN`,
+`ELASTICSEARCH_ES_CLIENT_AUTHENTICATION` and `ELASTICSEARCH_CA_FINGERPRINT` SHALL replace the
+configured value only when non-empty. This documents existing behavior and SHALL NOT be changed by
+this change.
 
 #### Scenario: `ELASTICSEARCH_ENDPOINTS` overrides configured endpoints
 
@@ -43,6 +45,13 @@ changed by this change.
 - **WHEN** an entity configures `elasticsearch_connection` with a different `username`
 - **THEN** the factory SHALL resolve the scoped Elasticsearch client using the username from the
   environment
+
+#### Scenario: Empty `ELASTICSEARCH_BEARER_TOKEN` does not clear a configured bearer token
+
+- **GIVEN** `ELASTICSEARCH_BEARER_TOKEN` is set to an empty string
+- **WHEN** an entity configures `elasticsearch_connection` with a `bearer_token`
+- **THEN** the factory SHALL resolve the scoped Elasticsearch client using the configured bearer
+  token
 
 #### Scenario: Environment endpoint satisfies an otherwise-missing endpoint
 
