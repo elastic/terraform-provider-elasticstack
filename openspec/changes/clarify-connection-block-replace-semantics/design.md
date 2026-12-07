@@ -19,11 +19,31 @@ client and does not merge it with the provider-level block:
   `internal/clients/config/framework.go:34` (`NewFromFrameworkKibanaResource`) builds its own
   empty `baseConfig{}` (not derived from the provider's base config at all) and a synthetic
   `ProviderConfiguration{Kibana: kibanaConns}`.
-- The only thing that currently still "inherits" across provider and resource blocks is
-  environment variables (`ELASTICSEARCH_ENDPOINTS`, `ELASTICSEARCH_USERNAME`, etc.), re-applied
-  independently by `withEnvironmentOverrides()` at `internal/clients/config/elasticsearch.go:140`
-  and `internal/clients/config/base.go:61` — HCL-configured provider-level settings are not
-  inherited.
+- Environment variables are the one input that crosses the provider/resource boundary, and they
+  **override** configured values rather than filling gaps: `withEnvironmentOverride`
+  (`internal/clients/config/base.go:90`) returns the environment value whenever the variable is set
+  (even to an empty string), regardless of what the connection block or the provider block
+  configured. They are re-applied independently to every resolved connection by
+  `withEnvironmentOverrides()` (`internal/clients/config/elasticsearch.go:140`,
+  `internal/clients/config/base.go:61`, `internal/clients/config/kibana_oapi.go`,
+  `internal/clients/config/fleet.go`). HCL-configured provider-level settings are not inherited.
+  The precise precedence is:
+  - Elasticsearch: `ELASTICSEARCH_ENDPOINTS`, `ELASTICSEARCH_USERNAME`, `ELASTICSEARCH_PASSWORD`,
+    `ELASTICSEARCH_API_KEY`, `ELASTICSEARCH_BEARER_TOKEN`, `ELASTICSEARCH_INSECURE`,
+    `ELASTICSEARCH_ES_CLIENT_AUTHENTICATION` and `ELASTICSEARCH_CA_FINGERPRINT` replace the
+    corresponding field of a configured `elasticsearch_connection` when set (the last three only
+    when non-empty / parseable).
+  - Kibana: `KIBANA_USERNAME`, `KIBANA_PASSWORD`, `KIBANA_API_KEY`, `KIBANA_BEARER_TOKEN`,
+    `KIBANA_CA_CERTS` and `KIBANA_INSECURE` replace the corresponding field of a configured
+    `kibana_connection` when set. `KIBANA_ENDPOINT` replaces the configured URL **unless**
+    `TF_ELASTICSTACK_PREFER_CONFIGURED_KIBANA_ENDPOINT` parses as true and a URL is configured
+    (`withEnvironmentOverrideUnlessConfigured`, `internal/clients/config/base.go:98`).
+  - Fleet (derived from `kibana_connection`): `FLEET_ENDPOINT`, `FLEET_CA_CERTS` and the `FLEET_*`
+    credentials replace the corresponding derived values when set.
+  - Consequence: a "complete" connection block is only self-contained when the corresponding
+    environment variables are unset. A practitioner who exports `ELASTICSEARCH_ENDPOINTS` or
+    `ELASTICSEARCH_USERNAME` and also configures per-resource clusters will have the environment
+    value win for every resource. This is existing behavior and is documented, not changed, here.
 - If the resource block omits `endpoints`, `validateElasticsearchScopedClientEndpoints`
   (`internal/clients/provider_client_factory.go:165`) raises the generic
   `elasticsearchClientNotConfiguredError` (`internal/clients/elasticsearch_scoped_client.go:33`) —
@@ -67,8 +87,8 @@ change.
 **Goals:**
 - Document, next to the existing "many different clusters" bullet in `templates/index.md.tmpl`,
   that a resource-level connection block replaces rather than merges with the provider-level
-  block, that the block must be complete, and that only environment variables still act as a
-  fallback.
+  block, that the block must be complete, and that environment variables **override** configured
+  values (including the connection block's) when set.
 - Show a `locals`-based pattern for sharing connection fields across resources without repeating
   literal values, including a variant that adds one extra header per resource.
 - Make the "client not configured" diagnostic actionable when it fires because a connection block
@@ -93,7 +113,9 @@ change.
 provider "configure many different clusters at the same time." Add a follow-up sentence
 immediately after it (and an equivalent note for `kibana_connection`) stating plainly that the
 block replaces the provider-level block for that resource, must be complete (its own endpoints and
-credentials), and that only environment variables still act as a fallback. This keeps the
+credentials), and that environment variables override configured connection values (including a
+resource-level block's) when set, with the `TF_ELASTICSTACK_PREFER_CONFIGURED_KIBANA_ENDPOINT`
+exception for `KIBANA_ENDPOINT`. This keeps the
 clarification where a practitioner is already reading about the block's purpose, rather than in a
 separate section they may not reach.
 
@@ -134,10 +156,15 @@ connection-block-present diagnostic text changes. The provider-default message
 (`elasticsearchClientNotConfiguredError`, `kibanaFleetClientNotConfiguredError`) stays exactly as
 it is today, since that path has nothing to do with a connection block replacing anything.
 
-The new connection-block-present message states, in addition to the existing guidance, that the
-connection block replaces provider settings and must therefore include its own endpoints (and, for
-Elasticsearch, that `ELASTICSEARCH_ENDPOINTS` still applies as a fallback even for a connection
-block, consistent with `withEnvironmentOverrides()` behavior).
+The new connection-block-present message states that the connection block replaces provider
+settings and must therefore include its own endpoints. It does **not** retain the existing guidance
+to set provider-level `elasticsearch.endpoints` (or `kibana.endpoints` / `fleet.endpoint`): those
+settings cannot repair a configured connection block, so recommending them on this path would point
+at a fix that cannot work. The remediation it lists is limited to what can actually satisfy the
+validator on this path: the resource-level `elasticsearch_connection.endpoints`
+(`kibana_connection.endpoints`), or the applicable environment variables (`ELASTICSEARCH_ENDPOINTS`;
+`KIBANA_ENDPOINT` or `FLEET_ENDPOINT`). Because environment variables override configured values,
+the message is only reached when no usable environment endpoint is set either.
 
 Why:
 - A practitioner who only sees "set elasticsearch.endpoints, elasticsearch_connection.endpoints, or

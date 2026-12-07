@@ -14,8 +14,10 @@ every credential and endpoint field from that synthetic configuration alone. The
 `defaultClient` contributes nothing but a version string. The same design exists for
 `kibana_connection` via `internal/clients/config/framework.go:34`
 (`NewFromFrameworkKibanaResource`), which builds its own empty `baseConfig` and a synthetic
-`ProviderConfiguration{Kibana: kibanaConns}` from scratch. The only cross-cutting fallback is
-environment variables (e.g. `ELASTICSEARCH_ENDPOINTS`), re-applied independently by
+`ProviderConfiguration{Kibana: kibanaConns}` from scratch. Environment variables are the one input
+that crosses the boundary, and they **override** configured values (including a resource-level
+connection block's) rather than filling gaps (e.g. `ELASTICSEARCH_ENDPOINTS`), re-applied
+independently by
 `withEnvironmentOverrides()` in `internal/clients/config/elasticsearch.go:140` and
 `internal/clients/config/base.go:61` regardless of which connection block supplied the rest of the
 configuration.
@@ -37,8 +39,10 @@ missing when a connection block is present.
   supporting many clusters, add that a resource-level `elasticsearch_connection` or
   `kibana_connection` block **replaces**, rather than merges with, the provider-level block for
   that resource. The block must be complete (its own endpoints plus credentials); nothing is
-  inherited from the provider block; only environment variables (e.g. `ELASTICSEARCH_ENDPOINTS`)
-  still apply as a fallback.
+  inherited from the provider block; environment variables (e.g. `ELASTICSEARCH_ENDPOINTS`,
+  `ELASTICSEARCH_USERNAME`) **override** the corresponding connection-block fields when set, with
+  `KIBANA_ENDPOINT` yielding to a configured URL only when
+  `TF_ELASTICSTACK_PREFER_CONFIGURED_KIBANA_ENDPOINT` is true.
 - Add a new Terraform example under `examples/provider/` (rendered into the template with
   `{{tffile ...}}`, matching the existing `provider.tf` / `provider-apikey.tf` pattern) that shares
   connection fields across resources with a `locals` block, including one resource that adds a

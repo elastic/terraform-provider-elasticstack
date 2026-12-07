@@ -3,8 +3,10 @@
 - [ ] 1.1 In `templates/index.md.tmpl`, next to the existing bullet about `elasticsearch_connection`
       supporting many clusters, add that a resource-level `elasticsearch_connection` or
       `kibana_connection` block replaces, rather than merges with, the provider-level block for
-      that resource; the block must be complete (its own endpoints plus credentials); only
-      environment variables (e.g. `ELASTICSEARCH_ENDPOINTS`) still apply as a fallback
+      that resource; the block must be complete (its own endpoints plus credentials); environment
+      variables override configured values when set, including the connection block's (e.g.
+      `ELASTICSEARCH_ENDPOINTS`, `ELASTICSEARCH_USERNAME`, `KIBANA_ENDPOINT`), with the
+      `TF_ELASTICSTACK_PREFER_CONFIGURED_KIBANA_ENDPOINT` exception for `KIBANA_ENDPOINT`
 - [ ] 1.2 Add a new Terraform example file under `examples/provider/` showing a `locals` block
       with shared endpoints/credentials consumed by two or more resources'
       `elasticsearch_connection` blocks, with one resource adding a per-resource
@@ -19,11 +21,15 @@
 
 - [ ] 2.1 In `internal/clients/elasticsearch_scoped_client.go`, add a connection-block-present
       variant of `elasticsearchClientNotConfiguredError` that states the block replaces
-      provider-level settings and must include its own endpoints; leave the existing
+      provider-level settings and must include its own endpoints; its remediation lists only
+      `elasticsearch_connection.endpoints` and `ELASTICSEARCH_ENDPOINTS` (not provider-level
+      `elasticsearch.endpoints`, which cannot repair a configured block); leave the existing
       provider-default message unchanged
 - [ ] 2.2 In `internal/clients/provider_client_factory.go`, add a connection-block-present variant
-      of `kibanaFleetClientNotConfiguredError` with the equivalent wording for `kibana_connection`;
-      leave the existing provider-default message unchanged
+      of `kibanaFleetClientNotConfiguredError` with the equivalent wording for `kibana_connection`,
+      listing only `kibana_connection.endpoints`, `KIBANA_ENDPOINT` and `FLEET_ENDPOINT` (not
+      provider-level `kibana.endpoints` or `fleet.endpoint`); leave the existing provider-default
+      message unchanged
 - [ ] 2.3 Thread a "connection block configured" signal into
       `validateElasticsearchScopedClientEndpoints` and `validateKibanaScopedClientEndpoints` (for
       example, a boolean parameter set at each of the two call sites in `GetElasticsearchClient`
@@ -33,6 +39,11 @@
       `TestGetKibanaClient_EntityLocalMissingEndpoint` in
       `internal/clients/provider_client_factory_test.go` to assert on the new
       connection-block-present message text
+- [ ] 2.6 Add or extend unit tests in `internal/clients/config/` that pin the existing environment
+      precedence over a configured connection block: `ELASTICSEARCH_ENDPOINTS` and
+      `ELASTICSEARCH_USERNAME` override a configured `elasticsearch_connection`; `KIBANA_ENDPOINT`
+      overrides a configured `kibana_connection` URL unless
+      `TF_ELASTICSTACK_PREFER_CONFIGURED_KIBANA_ENDPOINT=true`. Do not change the precedence itself
 - [ ] 2.5 Confirm `TestGetElasticsearchClient_ProviderDefaultMissingEndpoint` and
       `TestGetKibanaClient_ProviderDefaultMissingEndpoint` continue to assert on the unchanged
       provider-default message text
