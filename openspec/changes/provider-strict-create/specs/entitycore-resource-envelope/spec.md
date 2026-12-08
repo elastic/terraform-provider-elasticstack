@@ -22,7 +22,7 @@
 
 ### Requirement: Create-time existence check in the Elasticsearch envelope
 
-When strict create is enabled and the family is A or B, the envelope's `Create` SHALL, after resolving the scoped client and before invoking the create callback, invoke the read callback with the write identity and the planned model. When the read reports the object found, the envelope SHALL return the "already exists" error. When the read returns error diagnostics, it SHALL fail closed. In both cases it SHALL NOT invoke the create callback. `Update` SHALL NOT run this check.
+When strict create is enabled and the family is A or B, the envelope's `Create` SHALL, before invoking the create callback, invoke the read callback with the write identity and the planned model. A found object SHALL produce the "already exists" error; read error diagnostics SHALL fail closed. In both cases it SHALL NOT invoke the create callback. A not-found result without error diagnostics means the object is absent. `Update` SHALL NOT run this check.
 
 #### Scenario: Object found
 
@@ -138,6 +138,18 @@ A resource that embeds the Elasticsearch envelope and implements its own `Modify
 - **AND** an index `logs-a` exists and the resource sets `use_existing = true`
 - **WHEN** the `elasticsearch_index` resource plans and creates `logs-a`
 - **THEN** neither check fails and the index is adopted
+
+### Requirement: Exempt wrappers in the Elasticsearch envelope
+
+For a wrapper of the Elasticsearch envelope whose family is C or D, the envelope's `ModifyPlan` SHALL make no existence lookup and SHALL leave the plan unchanged. The five wrappers named above are all checked (family A or B).
+
+#### Scenario: Wrapper of an exempt family
+
+- **GIVEN** strict create is enabled
+- **AND** a resource of family D embeds the Elasticsearch envelope and implements its own `ModifyPlan`
+- **WHEN** its `ModifyPlan` runs for a creation
+- **THEN** the read callback is not invoked
+- **AND** the plan is the same as with strict create disabled
 
 ### Requirement: Write callbacks learn about strict create
 

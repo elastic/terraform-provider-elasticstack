@@ -33,8 +33,16 @@ be imported into the State").
     apply.
 - If the object exists, the operation fails with an error naming the resource type, the object, and the exact
   `terraform import` ID to use. The existing object's content is never compared with the configuration.
+- The object checked is the one the configuration names (e.g. a space's `space_id`, a data view's id, the
+  package named in a custom integration's archive manifest), even where the resource's own `id` is only known
+  after create.
 - If the existence check itself cannot conclude (cluster unreachable, 403, 5xx), the operation fails rather
-  than assume the object is absent (fail closed).
+  than assume the object is absent (fail closed). A lookup that succeeds without finding the object proves
+  absence.
+- A Fleet package is installed once for the whole stack, with per-space assets: strict mode never lets a create
+  upgrade, downgrade or reinstall a package installed out of state, whatever space installed it. Adding a
+  package's assets to another space at the installed version, which changes nothing of the installation, still
+  proceeds.
 - Replacing an object the resource already manages is not an adoption: a planned replacement that keeps the
   object's identity never fails the plan-time check, and a destroy-then-create replacement creates normally.
   A `create_before_destroy` replacement that keeps the same identity fails at create time, by design: today it
@@ -48,7 +56,7 @@ be imported into the State").
 - Every resource is assigned once to a family, by how its object's identity is chosen, and a test fails when a
   resource has no family, so new resources cannot skip the decision:
   - **A**: user-chosen key, create-or-update API (users, roles, role mappings, templates, ILM policies, ingest
-    pipelines, …): checked;
+    pipelines, Fleet packages including custom integrations, …): checked;
   - **B**: user-chosen key, the API already refuses duplicates (indices, data streams, ML jobs, transforms, most
     Kibana and Fleet objects created with a provided ID, …): checked as well, so the failure moves to plan time
     with the same message;
@@ -64,9 +72,10 @@ be imported into the State").
   - per-object exceptions such as the Kibana `default` space; under strict mode such objects are imported;
   - new resource-level adoption opt-ins beyond `use_existing` and `override`;
   - data sources, ephemeral resources and actions, which do not create objects.
-- Open questions are listed in `design.md`: the attribute's name, a few family assignments to verify, the cost
-  of plan-time reads, whether to add an environment variable if maintainers want one, which checked resources
-  lack import support today, and replacement edge cases beyond the rule above.
+- Open questions are listed in `design.md`: the attribute's name, a few family assignments and Fleet package
+  behaviours to verify, the cost of plan-time reads, whether to add an environment variable if maintainers want
+  one, the import id formats of the two Fleet package resources, and replacement edge cases beyond the rule
+  above.
 
 ## Capabilities
 
@@ -88,7 +97,11 @@ be imported into the State").
 - `elasticsearch-index-component-template`: under strict mode the component template is created with the API's
   create-only mode.
 - `fleet-integration`: the resource supports `terraform import`, so that strict mode's "import it" error can be
-  followed (it is the only checked resource without import today; see `design.md`, D9).
+  followed; under strict mode its existence check considers the package's installation in every space (see
+  `design.md`, D9).
+- `fleet-custom-integration`: the resource supports `terraform import`; under strict mode it is checked against
+  the package named in its archive, installed at any version in any space. With `fleet-integration`, these are
+  the only checked resources without import today.
 
 ## Impact
 
@@ -102,8 +115,10 @@ be imported into the State").
   connection blocks.
 - **Shared resource code**: the Elasticsearch and Kibana resource envelopes. Resources not built on the shared
   envelopes get the same behaviour individually.
-- **Resources**: every resource receives a family; checked resources need their identity at plan time where
-  possible, and import support where missing; index and component templates use `create=true` in strict mode.
+- **Resources**: every resource receives a family; checked resources need their identity from the
+  configuration, at plan time where possible, and import support where missing; a few Kibana resources whose
+  own `id` is computed get a configuration-based identity for the checks; index and component templates use
+  `create=true` in strict mode.
 - **Tests**: a classification test over every registered resource, envelope unit tests, and one acceptance
   test per checked family (object created through the API, then with `strict_create = true`: plan error,
   create error, explicit adoption still works).

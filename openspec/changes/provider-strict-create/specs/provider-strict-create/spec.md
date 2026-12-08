@@ -117,9 +117,38 @@ The plan-time check SHALL be skipped when the object's identity, or the connecti
 - **WHEN** the configuration is planned
 - **THEN** the plan fails with the "already exists" error naming `latency` and space `default`
 
+### Requirement: Identity taken from the configuration
+
+With `strict_create = true`, the identity a checked resource looks up SHALL be the one its configuration chooses (for example `space_id` for a Kibana space, the data view's `id`, `slo_id`, an exception list's `list_id`, or the package named in a custom integration's archive), even when the resource's own `id` attribute is only known after create. When that identity is known at plan time, the plan-time check SHALL run on it; when it is only known at apply, the create-time check SHALL run on it.
+
+#### Scenario: Configured space id checked at plan time
+
+- **GIVEN** `strict_create = true`
+- **AND** a Kibana space `ops` exists but not in state
+- **WHEN** a configuration declaring `elasticstack_kibana_space` with `space_id = "ops"` is planned
+- **THEN** the plan fails with the "already exists" error for `ops`
+
+#### Scenario: Configured data view id checked at create time
+
+- **GIVEN** `strict_create = true`
+- **AND** a plan to create an `elasticstack_kibana_data_view` with the configured id `logs` succeeded while no data view `logs` existed
+- **AND** a data view `logs` is then created in the same space outside Terraform
+- **WHEN** the plan is applied
+- **THEN** the apply fails with the "already exists" error for `logs`
+- **AND** the existing data view is neither changed nor read back into state
+
+#### Scenario: Configured id only known at apply
+
+- **GIVEN** `strict_create = true`
+- **AND** an `elasticstack_kibana_slo` whose `slo_id` comes from a value unknown until apply
+- **AND** an SLO with the resulting id exists in that space but not in state
+- **WHEN** the configuration is planned and applied
+- **THEN** the plan succeeds
+- **AND** the apply fails with the "already exists" error for that SLO
+
 ### Requirement: "Already exists" error content
 
-The "already exists" error SHALL be an error diagnostic. It SHALL name the Terraform resource type, the object's identity (and its Kibana space when applicable), and state that `strict_create` is enabled. It SHALL give the exact id to pass to `terraform import` or an `import` block. The exact wording is not part of this contract.
+The "already exists" error SHALL be an error diagnostic. It SHALL name the Terraform resource type, the object's identity (and its Kibana space when applicable), and state that `strict_create` is enabled. It SHALL give the exact id to pass to `terraform import` or an `import` block, except where a resource's own requirements say importing cannot resolve the conflict and name the remedy instead. The exact wording is not part of this contract.
 
 #### Scenario: Error names the import id
 
@@ -153,6 +182,18 @@ With `strict_create = true`, when the existence lookup cannot conclude (for exam
 - **WHEN** the plan is applied
 - **THEN** the create fails with an error saying the absence of the object could not be verified
 - **AND** no create request is sent
+
+### Requirement: A successful lookup can prove absence
+
+With `strict_create = true`, a lookup that completes and shows that the object is not there SHALL count as proof of absence, whether the server answers "not found" or answers successfully without the object. Only a lookup that cannot conclude SHALL fail closed.
+
+#### Scenario: Successful lookup without the object
+
+- **GIVEN** `strict_create = true`
+- **AND** an ML calendar `holidays` exists and does not list the job `job-a`
+- **WHEN** a configuration declaring `elasticstack_elasticsearch_ml_calendar_job` for `holidays` and `job-a` is planned and applied
+- **THEN** the plan and the apply succeed
+- **AND** the calendar lists `job-a`
 
 ### Requirement: Explicit adoption opt-ins take precedence
 
