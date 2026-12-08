@@ -21,9 +21,10 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
+	"strings"
 
-	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanautil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -149,10 +150,20 @@ type StreamUpsertRequest struct {
 	Queries    []StreamQuery    `json:"queries"`
 }
 
+// emptyJSONObjectBody returns a "{}" request body.
+//
+// The generated GetStreamsName, DeleteStreamsName and PostStreamsResync JSON
+// request bodies are empty unions; since oapi-codegen v2.9.0 their zero value
+// marshals as "null" instead of "{}", so the *WithBody variants are used to keep
+// sending an empty object.
+func emptyJSONObjectBody() io.Reader {
+	return strings.NewReader("{}")
+}
+
 // GetStream reads a specific stream from the API.
 func GetStream(ctx context.Context, client *Client, spaceID string, name string) (*StreamResponse, diag.Diagnostics) {
-	resp, err := client.API.GetStreamsNameWithResponse(
-		ctx, name, kbapi.GetStreamsNameJSONRequestBody{},
+	resp, err := client.API.GetStreamsNameWithBodyWithResponse(
+		ctx, name, "application/json", emptyJSONObjectBody(),
 		kibanautil.SpaceAwarePathRequestEditor(spaceID),
 	)
 	if err != nil {
@@ -200,8 +211,8 @@ func UpsertStream(ctx context.Context, client *Client, spaceID string, name stri
 // Retries on HTTP 409 (Kibana Streams write-lock contention) with exponential backoff.
 func DeleteStream(ctx context.Context, client *Client, spaceID string, name string) diag.Diagnostics {
 	_, diags := kibanautil.ConflictRetry(ctx, kibanautil.ConflictMaxAttempts, func() (struct{}, int, diag.Diagnostics) {
-		resp, err := client.API.DeleteStreamsNameWithResponse(
-			ctx, name, kbapi.DeleteStreamsNameJSONRequestBody{},
+		resp, err := client.API.DeleteStreamsNameWithBodyWithResponse(
+			ctx, name, "application/json", emptyJSONObjectBody(),
 			kibanautil.SpaceAwarePathRequestEditor(spaceID),
 		)
 		if err != nil {
