@@ -19,14 +19,13 @@ package rule
 
 import (
 	"context"
-	"encoding/json"
 	"reflect"
 	"sort"
 	"strings"
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/alerting_v2/fieldaccounting"
 	"github.com/stretchr/testify/require"
 )
 
@@ -48,20 +47,17 @@ var modelledUnionVariants = map[string][]string{
 func TestPutBodyFieldAccounting_schemaModelsEveryWriteField(t *testing.T) {
 	t.Parallel()
 
-	walked := &walkedPutBody{paths: map[string]bool{}, variants: map[string][]string{}}
-	walked.walkStruct(reflect.TypeFor[kbapi.KibanaHTTPAPIsAlertingPutRule](), "")
-
-	modelled := map[string]bool{}
-	collectSchemaJSONPaths(getSchema(context.Background()).Attributes, "", modelled)
+	walked := fieldaccounting.WalkWriteBody(reflect.TypeFor[kbapi.KibanaHTTPAPIsAlertingPutRule]())
+	modelled := fieldaccounting.SchemaPaths(getSchema(context.Background()).Attributes, serverOwnedAttributes)
 
 	var missingFromSchema, missingFromAPI []string
-	for p := range walked.paths {
+	for p := range walked.Paths {
 		if !modelled[p] && !isWaived(p) {
 			missingFromSchema = append(missingFromSchema, p)
 		}
 	}
 	for p := range modelled {
-		if !walked.paths[p] {
+		if !walked.Paths[p] {
 			missingFromAPI = append(missingFromAPI, p)
 		}
 	}
@@ -70,11 +66,11 @@ func TestPutBodyFieldAccounting_schemaModelsEveryWriteField(t *testing.T) {
 	require.Empty(t, missingFromSchema, "PUT body fields not modelled in the schema (model them or add them to waivedPutBodyPaths)")
 	require.Empty(t, missingFromAPI, "schema attributes with no PUT body field")
 
-	for union, variants := range walked.variants {
+	for union, variants := range walked.Variants {
 		sort.Strings(variants)
 		require.Equalf(t, modelledUnionVariants[union], variants, "union %s variants differ from the modelled set", union)
 	}
-	require.Len(t, walked.variants, len(modelledUnionVariants), "modelled unions no longer present in the PUT body")
+	require.Len(t, walked.Variants, len(modelledUnionVariants), "modelled unions no longer present in the PUT body")
 }
 
 func isWaived(path string) bool {
@@ -84,84 +80,4 @@ func isWaived(path string) bool {
 		}
 	}
 	return false
-}
-
-type walkedPutBody struct {
-	paths    map[string]bool
-	variants map[string][]string
-}
-
-func (w *walkedPutBody) walkStruct(structType reflect.Type, prefix string) {
-	for field := range structType.Fields() {
-		name, _, _ := strings.Cut(field.Tag.Get("json"), ",")
-		if name == "" || name == "-" {
-			continue
-		}
-		w.walkField(field.Type, joinPath(prefix, name))
-	}
-}
-
-func (w *walkedPutBody) walkField(fieldType reflect.Type, path string) {
-	for fieldType.Kind() == reflect.Pointer || fieldType.Kind() == reflect.Slice {
-		fieldType = fieldType.Elem()
-	}
-	if fieldType.Kind() != reflect.Struct {
-		w.paths[path] = true
-		return
-	}
-	if isGeneratedUnion(fieldType) {
-		w.walkUnion(fieldType, path)
-		return
-	}
-	if fieldType.NumField() == 0 {
-		w.paths[path] = true
-		return
-	}
-	w.walkStruct(fieldType, path)
-}
-
-func isGeneratedUnion(structType reflect.Type) bool {
-	if structType.NumField() != 1 {
-		return false
-	}
-	field := structType.Field(0)
-	return field.Name == "union" && field.Type == reflect.TypeFor[json.RawMessage]()
-}
-
-// walkUnion enumerates the As<Variant>() accessors the generator emits on a
-// union type and walks every variant struct, so a new upstream strategy shows
-// up both as a variant name and as any new field it carries.
-func (w *walkedPutBody) walkUnion(unionType reflect.Type, path string) {
-	accessorPrefix := "As" + unionType.Name()
-	for method := range unionType.Methods() {
-		if !strings.HasPrefix(method.Name, accessorPrefix) {
-			continue
-		}
-		w.variants[path] = append(w.variants[path], strings.TrimPrefix(method.Name, accessorPrefix))
-		w.walkStruct(method.Type.Out(0), path)
-	}
-}
-
-func collectSchemaJSONPaths(attributes map[string]schema.Attribute, prefix string, into map[string]bool) {
-	for name, attribute := range attributes {
-		if prefix == "" && serverOwnedAttributes[name] {
-			continue
-		}
-		path := joinPath(prefix, name)
-		switch nested := attribute.(type) {
-		case schema.SingleNestedAttribute:
-			collectSchemaJSONPaths(nested.Attributes, path, into)
-		case schema.ListNestedAttribute:
-			collectSchemaJSONPaths(nested.NestedObject.Attributes, path, into)
-		default:
-			into[path] = true
-		}
-	}
-}
-
-func joinPath(prefix, name string) string {
-	if prefix == "" {
-		return name
-	}
-	return prefix + "." + name
 }

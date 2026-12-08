@@ -496,6 +496,16 @@ The rules are:
 - **WHEN** the cross-field checks run
 - **THEN** the checks that depend on `kind` SHALL be skipped
 
+### Requirement: Rule description is rejected with surrounding whitespace
+
+Kibana trims leading and trailing whitespace from `metadata.description`, so a configured value with surrounding whitespace would not round-trip. The provider SHALL reject such a value at plan time, before any API call, with a diagnostic naming the attribute and suggesting `chomp()` or `trimspace()`. Whitespace SHALL be judged as JavaScript's `String.prototype.trim()` judges it. `metadata.name`, `metadata.tags`, and the ES|QL strings are stored verbatim and SHALL NOT be restricted.
+
+#### Scenario: Heredoc description rejected at plan time
+
+- **GIVEN** `metadata.description = <<-EOT` with a single line, so the value ends in a newline
+- **WHEN** Terraform validates the configuration
+- **THEN** the provider SHALL return a validation diagnostic for `metadata.description` mentioning `chomp()`
+
 ### Requirement: Collections and optional objects round-trip
 
 Optional collections and objects SHALL map null in configuration to absent in the request, and absent in the response to null in state. `tags`, `routing_tags`, and `grouping.fields` SHALL be ordered lists stored exactly as returned. Removing an optional object or collection from configuration SHALL remove it from the rule on the next apply because the write is a full replacement.

@@ -12303,42 +12303,42 @@ func (e KibanaHTTPAPIsVisDatatableESQLByValuePanelDrilldowns2Type) Valid() bool 
 	}
 }
 
-// Defines values for KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment.
+// Defines values for KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0Alignment.
 const (
-	KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignmentCenter KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment = "center"
-	KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignmentLeft   KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment = "left"
-	KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignmentRight  KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment = "right"
+	KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0AlignmentCenter KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0Alignment = "center"
+	KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0AlignmentLeft   KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0Alignment = "left"
+	KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0AlignmentRight  KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0Alignment = "right"
 )
 
-// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment enum.
-func (e KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment) Valid() bool {
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0Alignment enum.
+func (e KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0Alignment) Valid() bool {
 	switch e {
-	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignmentCenter:
+	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0AlignmentCenter:
 		return true
-	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignmentLeft:
+	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0AlignmentLeft:
 		return true
-	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignmentRight:
+	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0AlignmentRight:
 		return true
 	default:
 		return false
 	}
 }
 
-// Defines values for KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo.
+// Defines values for KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorTo.
 const (
-	KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorToBackground KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo = "background"
-	KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorToBadge      KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo = "badge"
-	KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorToValue      KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo = "value"
+	KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorToBackground KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorTo = "background"
+	KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorToBadge      KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorTo = "badge"
+	KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorToValue      KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorTo = "value"
 )
 
-// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo enum.
-func (e KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo) Valid() bool {
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorTo) Valid() bool {
 	switch e {
-	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorToBackground:
+	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorToBackground:
 		return true
-	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorToBadge:
+	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorToBadge:
 		return true
-	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorToValue:
+	case KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorToValue:
 		return true
 	default:
 		return false
@@ -12423,6 +12423,375 @@ func (e KibanaHTTPAPIsVisDatatableESQLMetricSummaryType) Valid() bool {
 	case KibanaHTTPAPIsVisDatatableESQLMetricSummaryTypeMin:
 		return true
 	case KibanaHTTPAPIsVisDatatableESQLMetricSummaryTypeSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignment.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignmentLeft  KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignment = "left"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignmentRight KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignment enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientApplyColorTo.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientApplyColorToProgressBar KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientApplyColorTo = "progress_bar"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientApplyColorTo) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientApplyColorToProgressBar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientFillMode.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientFillModeGradient KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientFillMode = "gradient"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientFillMode enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientFillMode) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientFillModeGradient:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeAvg   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType = "avg"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeCount KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType = "count"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeMax   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType = "max"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeMin   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType = "min"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeSum   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType = "sum"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeAvg:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeCount:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeMax:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeMin:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryTypeSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignment.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignmentLeft  KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignment = "left"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignmentRight KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignment enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleApplyColorTo.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleApplyColorToProgressBar KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleApplyColorTo = "progress_bar"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleApplyColorTo) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleApplyColorToProgressBar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleFillMode.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleFillModeSingle KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleFillMode = "single"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleFillMode enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleFillMode) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleFillModeSingle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeAvg   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType = "avg"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeCount KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType = "count"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeMax   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType = "max"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeMin   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType = "min"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeSum   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType = "sum"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeAvg:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeCount:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeMax:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeMin:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryTypeSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignment.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignmentLeft  KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignment = "left"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignmentRight KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignment enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidApplyColorTo.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidApplyColorToProgressBar KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidApplyColorTo = "progress_bar"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidApplyColorTo) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidApplyColorToProgressBar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidFillMode.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidFillModeSolid KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidFillMode = "solid"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidFillMode enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidFillMode) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidFillModeSolid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType.
+const (
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeAvg   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType = "avg"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeCount KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType = "count"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeMax   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType = "max"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeMin   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType = "min"
+	KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeSum   KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType = "sum"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType enum.
+func (e KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeAvg:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeCount:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeMax:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeMin:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryTypeSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignment.
+const (
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignmentLeft  KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignment = "left"
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignmentRight KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignment enum.
+func (e KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientApplyColorTo.
+const (
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientApplyColorToProgressBar KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientApplyColorTo = "progress_bar"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientApplyColorTo) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientApplyColorToProgressBar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientFillMode.
+const (
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientFillModeGradient KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientFillMode = "gradient"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientFillMode enum.
+func (e KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientFillMode) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientFillModeGradient:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignment.
+const (
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignmentLeft  KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignment = "left"
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignmentRight KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignment enum.
+func (e KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleApplyColorTo.
+const (
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleApplyColorToProgressBar KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleApplyColorTo = "progress_bar"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleApplyColorTo) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleApplyColorToProgressBar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleFillMode.
+const (
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleFillModeSingle KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleFillMode = "single"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleFillMode enum.
+func (e KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleFillMode) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleFillModeSingle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignment.
+const (
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignmentLeft  KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignment = "left"
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignmentRight KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignment enum.
+func (e KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidApplyColorTo.
+const (
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidApplyColorToProgressBar KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidApplyColorTo = "progress_bar"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidApplyColorTo) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidApplyColorToProgressBar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidFillMode.
+const (
+	KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidFillModeSolid KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidFillMode = "solid"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidFillMode enum.
+func (e KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidFillMode) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidFillModeSolid:
 		return true
 	default:
 		return false
@@ -12528,6 +12897,75 @@ func (e KibanaHTTPAPIsVisDatatableNoESQLByValuePanelDrilldowns2Type) Valid() boo
 	}
 }
 
+// Defines values for KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0Alignment.
+const (
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0AlignmentCenter KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0Alignment = "center"
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0AlignmentLeft   KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0Alignment = "left"
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0AlignmentRight  KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0Alignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0Alignment enum.
+func (e KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0Alignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0AlignmentCenter:
+		return true
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0AlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0AlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorTo.
+const (
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorToBackground KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorTo = "background"
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorToBadge      KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorTo = "badge"
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorToValue      KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorTo = "value"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorTo) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorToBackground:
+		return true
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorToBadge:
+		return true
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorToValue:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType.
+const (
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeAvg   KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType = "avg"
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeCount KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType = "count"
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeMax   KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType = "max"
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeMin   KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType = "min"
+	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeSum   KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType = "sum"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType enum.
+func (e KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeAvg:
+		return true
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeCount:
+		return true
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeMax:
+		return true
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeMin:
+		return true
+	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryTypeSum:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for KibanaHTTPAPIsVisDatatableNoESQLByValuePanelType.
 const (
 	KibanaHTTPAPIsVisDatatableNoESQLByValuePanelTypeDataTable KibanaHTTPAPIsVisDatatableNoESQLByValuePanelType = "data_table"
@@ -12537,6 +12975,261 @@ const (
 func (e KibanaHTTPAPIsVisDatatableNoESQLByValuePanelType) Valid() bool {
 	switch e {
 	case KibanaHTTPAPIsVisDatatableNoESQLByValuePanelTypeDataTable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarGradientAlignment.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarGradientAlignmentLeft  KibanaHTTPAPIsVisDatatableProgressBarGradientAlignment = "left"
+	KibanaHTTPAPIsVisDatatableProgressBarGradientAlignmentRight KibanaHTTPAPIsVisDatatableProgressBarGradientAlignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarGradientAlignment enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarGradientAlignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarGradientAlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarGradientAlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarGradientApplyColorTo.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarGradientApplyColorToProgressBar KibanaHTTPAPIsVisDatatableProgressBarGradientApplyColorTo = "progress_bar"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarGradientApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarGradientApplyColorTo) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarGradientApplyColorToProgressBar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarGradientFillMode.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarGradientFillModeGradient KibanaHTTPAPIsVisDatatableProgressBarGradientFillMode = "gradient"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarGradientFillMode enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarGradientFillMode) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarGradientFillModeGradient:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeAvg   KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType = "avg"
+	KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeCount KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType = "count"
+	KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeMax   KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType = "max"
+	KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeMin   KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType = "min"
+	KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeSum   KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType = "sum"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeAvg:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeCount:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeMax:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeMin:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryTypeSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarSingleAlignment.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarSingleAlignmentLeft  KibanaHTTPAPIsVisDatatableProgressBarSingleAlignment = "left"
+	KibanaHTTPAPIsVisDatatableProgressBarSingleAlignmentRight KibanaHTTPAPIsVisDatatableProgressBarSingleAlignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarSingleAlignment enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarSingleAlignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarSingleAlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSingleAlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarSingleApplyColorTo.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarSingleApplyColorToProgressBar KibanaHTTPAPIsVisDatatableProgressBarSingleApplyColorTo = "progress_bar"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarSingleApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarSingleApplyColorTo) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarSingleApplyColorToProgressBar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarSingleFillMode.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarSingleFillModeSingle KibanaHTTPAPIsVisDatatableProgressBarSingleFillMode = "single"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarSingleFillMode enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarSingleFillMode) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarSingleFillModeSingle:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeAvg   KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType = "avg"
+	KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeCount KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType = "count"
+	KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeMax   KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType = "max"
+	KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeMin   KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType = "min"
+	KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeSum   KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType = "sum"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeAvg:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeCount:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeMax:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeMin:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryTypeSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarSolidAlignment.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarSolidAlignmentLeft  KibanaHTTPAPIsVisDatatableProgressBarSolidAlignment = "left"
+	KibanaHTTPAPIsVisDatatableProgressBarSolidAlignmentRight KibanaHTTPAPIsVisDatatableProgressBarSolidAlignment = "right"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarSolidAlignment enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarSolidAlignment) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarSolidAlignmentLeft:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSolidAlignmentRight:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarSolidApplyColorTo.
+const (
+	ProgressBar KibanaHTTPAPIsVisDatatableProgressBarSolidApplyColorTo = "progress_bar"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarSolidApplyColorTo enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarSolidApplyColorTo) Valid() bool {
+	switch e {
+	case ProgressBar:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarSolidFillMode.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarSolidFillModeSolid KibanaHTTPAPIsVisDatatableProgressBarSolidFillMode = "solid"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarSolidFillMode enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarSolidFillMode) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarSolidFillModeSolid:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeAvg   KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType = "avg"
+	KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeCount KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType = "count"
+	KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeMax   KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType = "max"
+	KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeMin   KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType = "min"
+	KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeSum   KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType = "sum"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeAvg:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeCount:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeMax:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeMin:
+		return true
+	case KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryTypeSum:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarValueRange0Type.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarValueRange0TypeAuto KibanaHTTPAPIsVisDatatableProgressBarValueRange0Type = "auto"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarValueRange0Type enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarValueRange0Type) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarValueRange0TypeAuto:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for KibanaHTTPAPIsVisDatatableProgressBarValueRange1Type.
+const (
+	KibanaHTTPAPIsVisDatatableProgressBarValueRange1TypeCustom KibanaHTTPAPIsVisDatatableProgressBarValueRange1Type = "custom"
+)
+
+// Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisDatatableProgressBarValueRange1Type enum.
+func (e KibanaHTTPAPIsVisDatatableProgressBarValueRange1Type) Valid() bool {
+	switch e {
+	case KibanaHTTPAPIsVisDatatableProgressBarValueRange1TypeCustom:
 		return true
 	default:
 		return false
@@ -13901,16 +14594,16 @@ func (e KibanaHTTPAPIsVisMetricESQLByValuePanelDrilldowns2Type) Valid() bool {
 
 // Defines values for KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorTo.
 const (
-	Background KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorTo = "background"
-	Value      KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorTo = "value"
+	KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorToBackground KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorTo = "background"
+	KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorToValue      KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorTo = "value"
 )
 
 // Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorTo enum.
 func (e KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorTo) Valid() bool {
 	switch e {
-	case Background:
+	case KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorToBackground:
 		return true
-	case Value:
+	case KibanaHTTPAPIsVisMetricESQLByValuePanelMetrics0ApplyColorToValue:
 		return true
 	default:
 		return false
@@ -15716,13 +16409,13 @@ func (e KibanaHTTPAPIsVisTermsRankByPercentileRankOperationOperation) Valid() bo
 
 // Defines values for KibanaHTTPAPIsVisTermsRankByPercentileRankOperationType.
 const (
-	Custom KibanaHTTPAPIsVisTermsRankByPercentileRankOperationType = "custom"
+	KibanaHTTPAPIsVisTermsRankByPercentileRankOperationTypeCustom KibanaHTTPAPIsVisTermsRankByPercentileRankOperationType = "custom"
 )
 
 // Valid indicates whether the value is a known member of the KibanaHTTPAPIsVisTermsRankByPercentileRankOperationType enum.
 func (e KibanaHTTPAPIsVisTermsRankByPercentileRankOperationType) Valid() bool {
 	switch e {
-	case Custom:
+	case KibanaHTTPAPIsVisTermsRankByPercentileRankOperationTypeCustom:
 		return true
 	default:
 		return false
@@ -23210,16 +23903,16 @@ func (e SecurityExceptionsAPIExceptionListType) Valid() bool {
 
 // Defines values for SecurityExceptionsAPIExceptionNamespaceType.
 const (
-	SecurityExceptionsAPIExceptionNamespaceTypeAgnostic SecurityExceptionsAPIExceptionNamespaceType = "agnostic"
-	SecurityExceptionsAPIExceptionNamespaceTypeSingle   SecurityExceptionsAPIExceptionNamespaceType = "single"
+	Agnostic SecurityExceptionsAPIExceptionNamespaceType = "agnostic"
+	Single   SecurityExceptionsAPIExceptionNamespaceType = "single"
 )
 
 // Valid indicates whether the value is a known member of the SecurityExceptionsAPIExceptionNamespaceType enum.
 func (e SecurityExceptionsAPIExceptionNamespaceType) Valid() bool {
 	switch e {
-	case SecurityExceptionsAPIExceptionNamespaceTypeAgnostic:
+	case Agnostic:
 		return true
-	case SecurityExceptionsAPIExceptionNamespaceTypeSingle:
+	case Single:
 		return true
 	default:
 		return false
@@ -31566,6 +32259,30 @@ func (e PutFleetFleetServerHostsItemidJSONBodySslClientAuth) Valid() bool {
 	}
 }
 
+// Defines values for ReceiveProvisioningCallback200JSONResponseBodyStatus.
+const (
+	ReceiveProvisioningCallback200JSONResponseBodyStatusCancelled ReceiveProvisioningCallback200JSONResponseBodyStatus = "cancelled"
+	ReceiveProvisioningCallback200JSONResponseBodyStatusPending   ReceiveProvisioningCallback200JSONResponseBodyStatus = "pending"
+	ReceiveProvisioningCallback200JSONResponseBodyStatusReceived  ReceiveProvisioningCallback200JSONResponseBodyStatus = "received"
+	ReceiveProvisioningCallback200JSONResponseBodyStatusReceiving ReceiveProvisioningCallback200JSONResponseBodyStatus = "receiving"
+)
+
+// Valid indicates whether the value is a known member of the ReceiveProvisioningCallback200JSONResponseBodyStatus enum.
+func (e ReceiveProvisioningCallback200JSONResponseBodyStatus) Valid() bool {
+	switch e {
+	case ReceiveProvisioningCallback200JSONResponseBodyStatusCancelled:
+		return true
+	case ReceiveProvisioningCallback200JSONResponseBodyStatusPending:
+		return true
+	case ReceiveProvisioningCallback200JSONResponseBodyStatusReceived:
+		return true
+	case ReceiveProvisioningCallback200JSONResponseBodyStatusReceiving:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetFleetManagedIntegrationsParamsSortOrder.
 const (
 	GetFleetManagedIntegrationsParamsSortOrderAsc  GetFleetManagedIntegrationsParamsSortOrder = "asc"
@@ -34649,43 +35366,43 @@ func (e GetWorkflowsWorkflowExecutionsParamsSortOrder) Valid() bool {
 
 // Defines values for GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses.
 const (
-	Cancelled       GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "cancelled"
-	Completed       GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "completed"
-	Failed          GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "failed"
-	Pending         GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "pending"
-	Queued          GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "queued"
-	Running         GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "running"
-	Skipped         GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "skipped"
-	TimedOut        GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "timed_out"
-	Waiting         GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "waiting"
-	WaitingForChild GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "waiting_for_child"
-	WaitingForInput GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "waiting_for_input"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesCancelled       GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "cancelled"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesCompleted       GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "completed"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesFailed          GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "failed"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesPending         GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "pending"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesQueued          GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "queued"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesRunning         GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "running"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesSkipped         GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "skipped"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesTimedOut        GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "timed_out"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesWaiting         GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "waiting"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesWaitingForChild GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "waiting_for_child"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesWaitingForInput GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses = "waiting_for_input"
 )
 
 // Valid indicates whether the value is a known member of the GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses enum.
 func (e GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses) Valid() bool {
 	switch e {
-	case Cancelled:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesCancelled:
 		return true
-	case Completed:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesCompleted:
 		return true
-	case Failed:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesFailed:
 		return true
-	case Pending:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesPending:
 		return true
-	case Queued:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesQueued:
 		return true
-	case Running:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesRunning:
 		return true
-	case Skipped:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesSkipped:
 		return true
-	case TimedOut:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesTimedOut:
 		return true
-	case Waiting:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesWaiting:
 		return true
-	case WaitingForChild:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesWaitingForChild:
 		return true
-	case WaitingForInput:
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsStatusesWaitingForInput:
 		return true
 	default:
 		return false
@@ -38235,7 +38952,7 @@ type KibanaHTTPAPIsRecursiveRecord_AdditionalProperties struct {
 type KibanaHTTPAPIsSLOArtifacts struct {
 	// Dashboards Array of dashboard references
 	Dashboards *[]struct {
-		// Id Dashboard saved-object id
+		// Id Dashboard saved-object ID
 		Id string `json:"id"`
 	} `json:"dashboards,omitempty"`
 }
@@ -38300,9 +39017,9 @@ type KibanaHTTPAPIsSLOBulkPurgePolicyFixedTime struct {
 // KibanaHTTPAPIsSLOBulkPurgePolicyFixedTimePurgeType Specifies whether documents will be purged based on a specific age or on a timestamp
 type KibanaHTTPAPIsSLOBulkPurgePolicyFixedTimePurgeType string
 
-// KibanaHTTPAPIsSLOBulkPurgeRollupResponse The bulk purge rollup data response returns a task id from the elasticsearch deleteByQuery response.
+// KibanaHTTPAPIsSLOBulkPurgeRollupResponse The bulk purge rollup data response returns a task ID from the elasticsearch deleteByQuery response.
 type KibanaHTTPAPIsSLOBulkPurgeRollupResponse struct {
-	// TaskId The task id of the purge operation
+	// TaskId The task ID of the purge operation
 	TaskId               *string                `json:"taskId,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
@@ -38688,7 +39405,7 @@ type KibanaHTTPAPIsSLOIndicator struct {
 type KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability struct {
 	// Params An object containing the indicator parameters.
 	Params struct {
-		// DataViewId The kibana data view id to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
+		// DataViewId The kibana data view ID to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
 		DataViewId *string `json:"dataViewId,omitempty"`
 
 		// Environment The APM service environment or "*"
@@ -38773,7 +39490,7 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailabilityType string
 type KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency struct {
 	// Params An object containing the indicator parameters.
 	Params struct {
-		// DataViewId The kibana data view id to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
+		// DataViewId The kibana data view ID to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
 		DataViewId *string `json:"dataViewId,omitempty"`
 
 		// Environment The APM service environment or "*"
@@ -38861,7 +39578,7 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesApmLatencyType string
 type KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql struct {
 	// Params An object containing the indicator parameters.
 	Params struct {
-		// DataViewId The kibana data view id to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
+		// DataViewId The kibana data view ID to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
 		DataViewId *string `json:"dataViewId,omitempty"`
 
 		// Filter the KQL query to filter the documents with.
@@ -38915,7 +39632,7 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesCustomKqlType string
 type KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric struct {
 	// Params An object containing the indicator parameters.
 	Params struct {
-		// DataViewId The kibana data view id to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
+		// DataViewId The kibana data view ID to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
 		DataViewId *string `json:"dataViewId,omitempty"`
 
 		// Filter the KQL query to filter the documents with.
@@ -39073,7 +39790,7 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetricType string
 type KibanaHTTPAPIsSLOIndicatorPropertiesHistogram struct {
 	// Params An object containing the indicator parameters.
 	Params struct {
-		// DataViewId The kibana data view id to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
+		// DataViewId The kibana data view ID to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
 		DataViewId *string `json:"dataViewId,omitempty"`
 
 		// Filter the KQL query to filter the documents with.
@@ -39225,7 +39942,7 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesHistogramType string
 type KibanaHTTPAPIsSLOIndicatorPropertiesSyntheticsAvailability struct {
 	// Params An object containing the indicator parameters.
 	Params struct {
-		// DataViewId The kibana data view id to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
+		// DataViewId The kibana data view ID to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
 		DataViewId *string `json:"dataViewId,omitempty"`
 
 		// Filter the KQL query to filter the documents with.
@@ -39338,7 +40055,7 @@ type KibanaHTTPAPIsSLOIndicatorPropertiesSyntheticsAvailabilityType string
 type KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric struct {
 	// Params An object containing the indicator parameters.
 	Params struct {
-		// DataViewId The kibana data view id to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
+		// DataViewId The kibana data view ID to use, primarily used to include data view runtime mappings. Make sure to save SLO again if you add/update run time fields to the data view and if those fields are being used in slo queries.
 		DataViewId *string `json:"dataViewId,omitempty"`
 
 		// Filter the KQL query to filter the documents with.
@@ -39448,10 +40165,10 @@ type KibanaHTTPAPIsSLOSnapshotResult struct {
 
 // KibanaHTTPAPIsSLOSnapshotResult0 defines model for .
 type KibanaHTTPAPIsSLOSnapshotResult0 struct {
-	// Id The SLO definition id
+	// Id The SLO definition ID
 	Id string `json:"id"`
 
-	// InstanceId The SLO instance id. '*' represents the default (ungrouped) instance.
+	// InstanceId The SLO instance ID. '*' represents the default (ungrouped) instance.
 	InstanceId string `json:"instanceId"`
 
 	// Summary The SLO instance summary at the requested point in time. Present when the computation succeeded.
@@ -39493,10 +40210,10 @@ type KibanaHTTPAPIsSLOSnapshotResult1 struct {
 	// Error Error information when the computation failed for this SLO instance. Present when the computation failed.
 	Error KibanaHTTPAPIsSLOSnapshotResult_1_Error `json:"error"`
 
-	// Id The SLO definition id
+	// Id The SLO definition ID
 	Id string `json:"id"`
 
-	// InstanceId The SLO instance id. '*' represents the default (ungrouped) instance.
+	// InstanceId The SLO instance ID. '*' represents the default (ungrouped) instance.
 	InstanceId           string                 `json:"instanceId"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
@@ -41258,13 +41975,13 @@ type KibanaHTTPAPIsAlertingBulkCreateRuleItem struct {
 	// Artifacts Optional objects attached to the rule, such as a runbook or a dashboard. Each item has `id`, `type`, and `data`. The shape of `data` depends on `type`. For example, a `runbook` uses `content` and a `dashboard` uses `dashboard_id`. Known types are validated against that shape. Unknown types are stored when `id`, `type`, and `data` are present. An empty array is rejected: omit `artifacts` on create, or send `null` on PATCH to clear.
 	Artifacts *[]KibanaHTTPAPIsAlertingRuleArtifact `json:"artifacts,omitempty"`
 
-	// Enabled If `true` (default), the rule runs on its schedule after creation. If `false`, the rule is saved but does not run until you enable it.
+	// Enabled Whether the rule is enabled. Defaults to `true` when omitted. A disabled rule is saved but does not run until you enable it.
 	Enabled *bool `json:"enabled,omitempty"`
 
 	// Grouping Grouping configuration.
 	Grouping *KibanaHTTPAPIsAlertingRuleGrouping `json:"grouping,omitempty"`
 
-	// Id Optional rule ID. If omitted, Kibana generates one. IDs in the request must be unique.
+	// Id Optional rule ID. If omitted, Kibana generates one. IDs must be unique within the request. If a rule with this ID already exists, that item is reported in `errors` with the code `RULE_ALREADY_EXISTS` and the existing rule is not changed. Chosen at creation and permanent — it cannot be changed afterwards. Re-using the id of a deleted resource is allowed but discouraged: execution history, change history, and alerts recorded under that id are retained and are attributed to the new resource. Ids appear in URLs and logs, so keep them free of sensitive data.
 	Id *string `json:"id,omitempty"`
 
 	// Kind Whether the rule creates alerts (`alert`) or only stores matching events (`signal`).
@@ -41441,7 +42158,10 @@ type KibanaHTTPAPIsAlertingNewActionPolicy struct {
 
 	// Destinations The list of destinations. At least one is required. Each one can appear at most once.
 	Destinations []KibanaHTTPAPIsAlertingActionPolicyDestination `json:"destinations"`
-	Grouping     *KibanaHTTPAPIsAlertingActionPolicyGrouping     `json:"grouping,omitempty"`
+
+	// Enabled Whether the action policy is enabled. Defaults to `true` when omitted. A disabled policy is saved but is not applied to alerts until you enable it.
+	Enabled  *bool                                       `json:"enabled,omitempty"`
+	Grouping *KibanaHTTPAPIsAlertingActionPolicyGrouping `json:"grouping,omitempty"`
 
 	// Matcher Selects the alerts this policy applies to. Set `tags` to match alerts from rules with those routing tags. Set `expression` to a KQL query, which will be evaluated against each alert. <br/><br/> If you set both `tags` and `expression`, an alert must match the tags and the expression for the policy to apply. At least one of `tags` and `expression` must be set, so an empty `matcher` is rejected. Omit `matcher` entirely for a catch-all policy that applies to all alerts.
 	Matcher *struct {
@@ -41480,8 +42200,14 @@ type KibanaHTTPAPIsAlertingNewRule struct {
 	// Artifacts Optional objects attached to the rule, such as a runbook or a dashboard. Each item has `id`, `type`, and `data`. The shape of `data` depends on `type`. For example, a `runbook` uses `content` and a `dashboard` uses `dashboard_id`. Known types are validated against that shape. Unknown types are stored when `id`, `type`, and `data` are present. An empty array is rejected: omit `artifacts` on create, or send `null` on PATCH to clear.
 	Artifacts *[]KibanaHTTPAPIsAlertingRuleArtifact `json:"artifacts,omitempty"`
 
+	// Enabled Whether the rule is enabled. Defaults to `true` when omitted. A disabled rule is saved but does not run until you enable it.
+	Enabled *bool `json:"enabled,omitempty"`
+
 	// Grouping Grouping configuration.
 	Grouping *KibanaHTTPAPIsAlertingRuleGrouping `json:"grouping,omitempty"`
+
+	// Id Optional rule ID. If omitted, Kibana generates one. If a rule with this ID already exists, the request fails with HTTP 409 and the existing rule is not changed. Chosen at creation and permanent — it cannot be changed afterwards. Re-using the id of a deleted resource is allowed but discouraged: execution history, change history, and alerts recorded under that id are retained and are attributed to the new resource. Ids appear in URLs and logs, so keep them free of sensitive data.
+	Id *string `json:"id,omitempty"`
 
 	// Kind Whether the rule creates alerts (`alert`) or only stores matching events (`signal`).
 	Kind KibanaHTTPAPIsAlertingNewRuleKind `json:"kind"`
@@ -41527,7 +42253,10 @@ type KibanaHTTPAPIsAlertingPutActionPolicy struct {
 
 	// Destinations The list of destinations. At least one is required. Each one can appear at most once.
 	Destinations []KibanaHTTPAPIsAlertingActionPolicyDestination `json:"destinations"`
-	Grouping     *KibanaHTTPAPIsAlertingActionPolicyGrouping     `json:"grouping,omitempty"`
+
+	// Enabled Whether the action policy is enabled. Unlike the other fields in this body, omitting it does not clear it. When the request creates the policy it defaults to `true`. When the request replaces an existing policy, omitting it keeps the current state and supplying it enables or disables the policy, the same as `_enable` or `_disable`. A disabled policy is saved but is not applied to alerts until you enable it.
+	Enabled  *bool                                       `json:"enabled,omitempty"`
+	Grouping *KibanaHTTPAPIsAlertingActionPolicyGrouping `json:"grouping,omitempty"`
 
 	// Matcher Selects the alerts this policy applies to. Set `tags` to match alerts from rules with those routing tags. Set `expression` to a KQL query, which will be evaluated against each alert. <br/><br/> If you set both `tags` and `expression`, an alert must match the tags and the expression for the policy to apply. At least one of `tags` and `expression` must be set, so an empty `matcher` is rejected. Omit `matcher` entirely for a catch-all policy that applies to all alerts.
 	Matcher *struct {
@@ -41548,7 +42277,7 @@ type KibanaHTTPAPIsAlertingPutRule struct {
 	// Artifacts Optional objects attached to the rule, such as a runbook or a dashboard. Each item has `id`, `type`, and `data`. The shape of `data` depends on `type`. For example, a `runbook` uses `content` and a `dashboard` uses `dashboard_id`. Known types are validated against that shape. Unknown types are stored when `id`, `type`, and `data` are present. An empty array is rejected: omit `artifacts` on create, or send `null` on PATCH to clear.
 	Artifacts *[]KibanaHTTPAPIsAlertingRuleArtifact `json:"artifacts,omitempty"`
 
-	// Enabled Whether the rule is enabled. On create, defaults to `true` when omitted. On replace, omitting this field preserves the existing enabled state.
+	// Enabled Whether the rule is enabled. Unlike the other fields in this body, omitting it does not clear it. When the request creates the rule it defaults to `true`. When the request replaces an existing rule, omitting it keeps the current state and supplying it enables or disables the rule, the same as `_enable` or `_disable`. A disabled rule is saved but does not run until you enable it.
 	Enabled *bool `json:"enabled,omitempty"`
 
 	// Grouping Grouping configuration.
@@ -41698,7 +42427,7 @@ type KibanaHTTPAPIsAlertingRuleMetadata struct {
 	// Description Human-readable description of the rule. Omit to leave it unset; send `null` on PATCH to clear it. An empty string is rejected.
 	Description *string `json:"description,omitempty"`
 
-	// Name Rule name (must be unique within the space).
+	// Name Rule name.
 	Name string `json:"name"`
 
 	// RoutingTags Routing tags that link alerts from this rule to action policies. An action policy applies when its `matcher.tags` contains at least one of these tags. Only allowed when kind is "alert".
@@ -41719,7 +42448,7 @@ type KibanaHTTPAPIsAlertingRuleMetadataPatch struct {
 	// Description Human-readable description of the rule. Omit to leave it unset; send `null` on PATCH to clear it. An empty string is rejected.
 	Description *string `json:"description,omitempty"`
 
-	// Name Rule name (must be unique within the space).
+	// Name Rule name.
 	Name *string `json:"name,omitempty"`
 
 	// RoutingTags Routing tags that link alerts from this rule to action policies. An action policy applies when its `matcher.tags` contains at least one of these tags. Only allowed when kind is "alert".
@@ -44690,12 +45419,15 @@ type KibanaHTTPAPIsFullAgentPolicy struct {
 				Password *string `json:"password,omitempty"`
 				Username *string `json:"username,omitempty"`
 			} `json:"auth,omitempty"`
-			ProxyHeaders *map[string]KibanaHTTPAPIsFullAgentPolicy_Agent_Download_ProxyHeaders_AdditionalProperties `json:"proxy_headers,omitempty"`
-			ProxyUrl     *string                                                                                    `json:"proxy_url,omitempty"`
-			Secrets      *KibanaHTTPAPIsFullAgentPolicy_Agent_Download_Secrets                                      `json:"secrets,omitempty"`
-			SourceURI    string                                                                                     `json:"sourceURI"`
-			Sources      *[]string                                                                                  `json:"sources,omitempty"`
-			Ssl          *struct {
+			ProxyHeaders     *map[string]KibanaHTTPAPIsFullAgentPolicy_Agent_Download_ProxyHeaders_AdditionalProperties `json:"proxy_headers,omitempty"`
+			ProxyUrl         *string                                                                                    `json:"proxy_url,omitempty"`
+			ReserveDiskspace *struct {
+				Enabled bool `json:"enabled"`
+			} `json:"reserve_diskspace,omitempty"`
+			Secrets   *KibanaHTTPAPIsFullAgentPolicy_Agent_Download_Secrets `json:"secrets,omitempty"`
+			SourceURI string                                                `json:"sourceURI"`
+			Sources   *[]string                                             `json:"sources,omitempty"`
+			Ssl       *struct {
 				Certificate            *string   `json:"certificate,omitempty"`
 				CertificateAuthorities *[]string `json:"certificate_authorities,omitempty"`
 				Key                    *string   `json:"key,omitempty"`
@@ -46593,11 +47325,11 @@ type KibanaHTTPAPIsKbnControlsSchemasRangeSliderControlSchemaFieldValuesSource s
 
 // KibanaHTTPAPIsKbnDashboardAccessControl Access control settings for the dashboard.
 type KibanaHTTPAPIsKbnDashboardAccessControl struct {
-	// AccessMode Controls edit access to the dashboard. Set to `write_restricted` to prevent edits by users without explicit write permission. Defaults to `default` (all viewers can edit).
+	// AccessMode Controls edit access to the dashboard. Set to `write_restricted` to prevent edits by users without explicit write permission. Defaults to `default` (all viewers can edit). Requests authenticated with an API key can't set `write_restricted`, because an API key doesn't map to a user. To set it, authenticate as a user.
 	AccessMode *KibanaHTTPAPIsKbnDashboardAccessControlAccessMode `json:"access_mode,omitempty"`
 }
 
-// KibanaHTTPAPIsKbnDashboardAccessControlAccessMode Controls edit access to the dashboard. Set to `write_restricted` to prevent edits by users without explicit write permission. Defaults to `default` (all viewers can edit).
+// KibanaHTTPAPIsKbnDashboardAccessControlAccessMode Controls edit access to the dashboard. Set to `write_restricted` to prevent edits by users without explicit write permission. Defaults to `default` (all viewers can edit). Requests authenticated with an API key can't set `write_restricted`, because an API key doesn't map to a user. To set it, authenticate as a user.
 type KibanaHTTPAPIsKbnDashboardAccessControlAccessMode string
 
 // KibanaHTTPAPIsKbnDashboardData defines model for Kibana_HTTP_APIs_kbn-dashboard-data.
@@ -49232,8 +49964,8 @@ type KibanaHTTPAPIsKbnSavedCompositeRuntimeFieldSchema struct {
 // KibanaHTTPAPIsKbnSavedCompositeRuntimeFieldSchemaType defines model for KibanaHTTPAPIsKbnSavedCompositeRuntimeFieldSchema.Type.
 type KibanaHTTPAPIsKbnSavedCompositeRuntimeFieldSchemaType string
 
-// KibanaHTTPAPIsKbnSavedDataViewSpecSchema Defines an stored data source with a mandatory index pattern and optional settings like id, name, show hidden indices and field settings.
-type KibanaHTTPAPIsKbnSavedDataViewSpecSchema struct {
+// KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema A stored data view, including its deprecated scripted fields when it has any.
+type KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema struct {
 	// AllowHiddenIndices When `true`, allows the data view to match hidden indices.
 	AllowHiddenIndices *bool `json:"allow_hidden_indices,omitempty"`
 
@@ -49251,6 +49983,10 @@ type KibanaHTTPAPIsKbnSavedDataViewSpecSchema struct {
 
 	// Name The name of the data view. Example: "Sample data view".
 	Name *string `json:"name,omitempty"`
+
+	// ScriptedFields Deprecated scripted fields, keyed by field name. This property is read-only: it is only returned in responses, and sending it in a create or update request fails with a 400.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
+	ScriptedFields *map[string]KibanaHTTPAPIsKbnSavedScriptedFieldSchema `json:"scripted_fields,omitempty"`
 
 	// TimeField The name of the time field in the index. Used for time-based filtering. Example: "@timestamp".
 	TimeField *KibanaHTTPAPIsKbnTimeFieldSchema `json:"time_field,omitempty"`
@@ -49298,6 +50034,30 @@ type KibanaHTTPAPIsKbnSavedRuntimeFieldSchema struct {
 
 	// Type The type of the runtime field (e.g., "keyword", "long", "date").
 	Type KibanaHTTPAPIsKbnRuntimeFieldType `json:"type"`
+}
+
+// KibanaHTTPAPIsKbnSavedScriptedFieldSchema A deprecated scripted field. Scripted fields are evaluated at query time by Elasticsearch and are read-only in this API.
+type KibanaHTTPAPIsKbnSavedScriptedFieldSchema struct {
+	// CustomDescription Add a description to the field. It's displayed next to the field on the Discover, Lens, and Data View Management pages.
+	CustomDescription *KibanaHTTPAPIsKbnFieldCustomDescription `json:"custom_description,omitempty"`
+
+	// CustomLabel Create a label to display in place of the field name in Discover, Maps, Lens, Visualize, and TSVB. Useful for shortening a long field name. Queries and filters use the original field name.
+	CustomLabel *KibanaHTTPAPIsKbnFieldCustomLabel `json:"custom_label,omitempty"`
+
+	// Format Set your preferred format for displaying the value. Changing the format can affect the value and prevent highlighting in Discover.
+	Format *KibanaHTTPAPIsKbnFieldFormat `json:"format,omitempty"`
+
+	// Lang The language of the script. Example: "painless".
+	Lang *string `json:"lang,omitempty"`
+
+	// Popularity Adjust the popularity to make the field appear higher or lower in the fields list. By default, Discover orders fields from most selected to least selected.
+	Popularity *KibanaHTTPAPIsKbnRuntimeFieldPopularity `json:"popularity,omitempty"`
+
+	// Script The script that computes the value of the scripted field. Scripted fields are deprecated; use runtime fields instead.
+	Script string `json:"script"`
+
+	// Type The Kibana field type of the scripted field (e.g., "string", "number", "date", "boolean", "ip", "geo_point").
+	Type string `json:"type"`
 }
 
 // KibanaHTTPAPIsKbnTagsAttributes defines model for Kibana_HTTP_APIs_kbn-tags-attributes.
@@ -56218,41 +56978,11 @@ type KibanaHTTPAPIsVisDatatableESQLByValuePanel struct {
 	IgnoreGlobalFilters *bool `json:"ignore_global_filters,omitempty"`
 
 	// Metrics Array of metrics to display as columns in the datatable
-	Metrics    *[]KibanaHTTPAPIsVisDatatableESQLMetric                   `json:"metrics,omitempty"`
-	References *[]KibanaHTTPAPIsKbnContentManagementUtilsReferenceSchema `json:"references,omitempty"`
+	Metrics    *[]KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item `json:"metrics,omitempty"`
+	References *[]KibanaHTTPAPIsKbnContentManagementUtilsReferenceSchema  `json:"references,omitempty"`
 
 	// Rows Array of operations to split the datatable rows by
-	Rows *[]struct {
-		// Alignment Alignment of the rows.
-		Alignment *KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment `json:"alignment,omitempty"`
-
-		// ApplyColorTo Column color target: `value` for cell text, `background` for cell background, or `badge` for a badge overlay.
-		ApplyColorTo *KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo `json:"apply_color_to,omitempty"`
-
-		// ClickFilter When `true`, enables one-click filtering on cell values.
-		ClickFilter *bool `json:"click_filter,omitempty"`
-
-		// CollapseBy Aggregation function used to collapse a breakdown dimension into a single value.
-		CollapseBy *KibanaHTTPAPIsVisCollapseBy `json:"collapse_by,omitempty"`
-
-		// Color Color configuration for ESQL datatable rows. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data.
-		Color *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color `json:"color,omitempty"`
-
-		// Column Column to use
-		Column string `json:"column"`
-
-		// Format Number display format for the dimension value.
-		Format *KibanaHTTPAPIsVisFormatType `json:"format,omitempty"`
-
-		// Label Label for the operation
-		Label *string `json:"label,omitempty"`
-
-		// Visible When `false`, hides the column from the datatable.
-		Visible *bool `json:"visible,omitempty"`
-
-		// Width Column width in pixels.
-		Width *float32 `json:"width,omitempty"`
-	} `json:"rows,omitempty"`
+	Rows *[]KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item `json:"rows,omitempty"`
 
 	// Sampling Sampling factor between 0 (no sampling) and 1 (full sampling).
 	Sampling *float32 `json:"sampling,omitempty"`
@@ -56341,14 +57071,57 @@ type KibanaHTTPAPIsVisDatatableESQLByValuePanel_Drilldowns_Item struct {
 	union json.RawMessage
 }
 
-// KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment Alignment of the rows.
-type KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment string
+// KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item defines model for Kibana_HTTP_APIs_visDatatableESQLByValuePanel.metrics.Item.
+type KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item struct {
+	union json.RawMessage
+}
 
-// KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo Column color target: `value` for cell text, `background` for cell background, or `badge` for a badge overlay.
-type KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo string
+// KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0 defines model for .
+type KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0 struct {
+	// Alignment Alignment of the rows.
+	Alignment *KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0Alignment `json:"alignment,omitempty"`
 
-// KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color Color configuration for ESQL datatable rows. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data.
-type KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color struct {
+	// ApplyColorTo Column color target: `value` for cell text, `background` for cell background, or `badge` for a badge overlay.
+	ApplyColorTo *KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorTo `json:"apply_color_to,omitempty"`
+
+	// ClickFilter When `true`, enables one-click filtering on cell values.
+	ClickFilter *bool `json:"click_filter,omitempty"`
+
+	// CollapseBy Aggregation function used to collapse a breakdown dimension into a single value.
+	CollapseBy *KibanaHTTPAPIsVisCollapseBy `json:"collapse_by,omitempty"`
+
+	// Color Color configuration for ES|QL datatable rows. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data. Defaults to `auto`. Ignored without `apply_color_to`.
+	Color *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color `json:"color,omitempty"`
+
+	// Column Column to use
+	Column string `json:"column"`
+
+	// Format Number display format for the dimension value.
+	Format *KibanaHTTPAPIsVisFormatType `json:"format,omitempty"`
+
+	// Label Label for the operation
+	Label *string `json:"label,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0Alignment Alignment of the rows.
+type KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0Alignment string
+
+// KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorTo Column color target: `value` for cell text, `background` for cell background, or `badge` for a badge overlay.
+type KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0ApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color Color configuration for ES|QL datatable rows. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data. Defaults to `auto`. Ignored without `apply_color_to`.
+type KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item defines model for Kibana_HTTP_APIs_visDatatableESQLByValuePanel.rows.Item.
+type KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item struct {
 	union json.RawMessage
 }
 
@@ -56363,7 +57136,7 @@ type KibanaHTTPAPIsVisDatatableESQLMetric struct {
 	// ApplyColorTo Column color target: `value` for cell text, `background` for cell background, or `badge` for a badge overlay.
 	ApplyColorTo *KibanaHTTPAPIsVisDatatableESQLMetricApplyColorTo `json:"apply_color_to,omitempty"`
 
-	// Color Color configuration for datatable metrics. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data.
+	// Color Color configuration for datatable metrics. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data. Defaults to `auto`. Ignored without `apply_color_to`.
 	Color *KibanaHTTPAPIsVisDatatableESQLMetric_Color `json:"color,omitempty"`
 
 	// Column Column to use
@@ -56397,7 +57170,7 @@ type KibanaHTTPAPIsVisDatatableESQLMetricAlignment string
 // KibanaHTTPAPIsVisDatatableESQLMetricApplyColorTo Column color target: `value` for cell text, `background` for cell background, or `badge` for a badge overlay.
 type KibanaHTTPAPIsVisDatatableESQLMetricApplyColorTo string
 
-// KibanaHTTPAPIsVisDatatableESQLMetric_Color Color configuration for datatable metrics. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data.
+// KibanaHTTPAPIsVisDatatableESQLMetric_Color Color configuration for datatable metrics. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data. Defaults to `auto`. Ignored without `apply_color_to`.
 type KibanaHTTPAPIsVisDatatableESQLMetric_Color struct {
 	union json.RawMessage
 }
@@ -56405,41 +57178,351 @@ type KibanaHTTPAPIsVisDatatableESQLMetric_Color struct {
 // KibanaHTTPAPIsVisDatatableESQLMetricSummaryType Type of summary function to apply to the column.
 type KibanaHTTPAPIsVisDatatableESQLMetricSummaryType string
 
-// KibanaHTTPAPIsVisDatatableMetricCountMetric defines model for Kibana_HTTP_APIs_visDatatableMetricCountMetric.
-type KibanaHTTPAPIsVisDatatableMetricCountMetric = KibanaHTTPAPIsVisCountMetricOperation
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBar defines model for Kibana_HTTP_APIs_visDatatableESQLMetricProgressBar.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBar struct {
+	union json.RawMessage
+}
 
-// KibanaHTTPAPIsVisDatatableMetricCounterRate defines model for Kibana_HTTP_APIs_visDatatableMetricCounterRate.
-type KibanaHTTPAPIsVisDatatableMetricCounterRate = KibanaHTTPAPIsVisCounterRateOperation
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient defines model for Kibana_HTTP_APIs_visDatatableESQLMetricProgressBarGradient.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient struct {
+	// Alignment Label alignment relative to the progress bar.
+	Alignment *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignment `json:"alignment,omitempty"`
 
-// KibanaHTTPAPIsVisDatatableMetricCumulativeSum defines model for Kibana_HTTP_APIs_visDatatableMetricCumulativeSum.
-type KibanaHTTPAPIsVisDatatableMetricCumulativeSum = KibanaHTTPAPIsVisCumulativeSumOperation
+	// ApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+	ApplyColorTo KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientApplyColorTo `json:"apply_color_to"`
 
-// KibanaHTTPAPIsVisDatatableMetricDifferences defines model for Kibana_HTTP_APIs_visDatatableMetricDifferences.
-type KibanaHTTPAPIsVisDatatableMetricDifferences = KibanaHTTPAPIsVisDifferencesOperation
+	// Color Palette the bar takes its colors from.
+	Color *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color `json:"color,omitempty"`
 
-// KibanaHTTPAPIsVisDatatableMetricFormula defines model for Kibana_HTTP_APIs_visDatatableMetricFormula.
-type KibanaHTTPAPIsVisDatatableMetricFormula = KibanaHTTPAPIsVisFormulaOperation
+	// Column Column to use
+	Column string `json:"column"`
 
-// KibanaHTTPAPIsVisDatatableMetricLastValue defines model for Kibana_HTTP_APIs_visDatatableMetricLastValue.
-type KibanaHTTPAPIsVisDatatableMetricLastValue = KibanaHTTPAPIsVisLastValueOperation
+	// FillMode Displays the palette across the bar's full range. Shorter bars reveal only the portion of the palette up to their length, rather than stretching the gradient to fit the bar.
+	FillMode *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientFillMode `json:"fill_mode,omitempty"`
 
-// KibanaHTTPAPIsVisDatatableMetricMovingAverage defines model for Kibana_HTTP_APIs_visDatatableMetricMovingAverage.
-type KibanaHTTPAPIsVisDatatableMetricMovingAverage = KibanaHTTPAPIsVisMovingAverageOperation
+	// Format Number display format for the dimension value.
+	Format *KibanaHTTPAPIsVisFormatType `json:"format,omitempty"`
 
-// KibanaHTTPAPIsVisDatatableMetricPercentile defines model for Kibana_HTTP_APIs_visDatatableMetricPercentile.
-type KibanaHTTPAPIsVisDatatableMetricPercentile = KibanaHTTPAPIsVisPercentileOperation
+	// Label Label for the operation
+	Label *string `json:"label,omitempty"`
 
-// KibanaHTTPAPIsVisDatatableMetricPercentileRanks defines model for Kibana_HTTP_APIs_visDatatableMetricPercentileRanks.
-type KibanaHTTPAPIsVisDatatableMetricPercentileRanks = KibanaHTTPAPIsVisPercentileRanksOperation
+	// Summary Summary row configuration
+	Summary *struct {
+		// Label Summary row label.
+		Label *string `json:"label,omitempty"`
 
-// KibanaHTTPAPIsVisDatatableMetricStatsMetric defines model for Kibana_HTTP_APIs_visDatatableMetricStatsMetric.
-type KibanaHTTPAPIsVisDatatableMetricStatsMetric = KibanaHTTPAPIsVisMinMaxAvgMedianStdDevMetricOperation
+		// Type Type of summary function to apply to the column.
+		Type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType `json:"type"`
+	} `json:"summary,omitempty"`
 
-// KibanaHTTPAPIsVisDatatableMetricSumMetric defines model for Kibana_HTTP_APIs_visDatatableMetricSumMetric.
-type KibanaHTTPAPIsVisDatatableMetricSumMetric = KibanaHTTPAPIsVisSumMetricOperation
+	// ValueRange The numeric span the progress bar represents
+	ValueRange *KibanaHTTPAPIsVisDatatableProgressBarValueRange `json:"value_range,omitempty"`
 
-// KibanaHTTPAPIsVisDatatableMetricUniqueCountMetric defines model for Kibana_HTTP_APIs_visDatatableMetricUniqueCountMetric.
-type KibanaHTTPAPIsVisDatatableMetricUniqueCountMetric = KibanaHTTPAPIsVisUniqueCountMetricOperation
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignment Label alignment relative to the progress bar.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientAlignment string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color Palette the bar takes its colors from.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientFillMode Displays the palette across the bar's full range. Shorter bars reveal only the portion of the palette up to their length, rather than stretching the gradient to fit the bar.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientFillMode string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType Type of summary function to apply to the column.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradientSummaryType string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle defines model for Kibana_HTTP_APIs_visDatatableESQLMetricProgressBarSingle.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle struct {
+	// Alignment Label alignment relative to the progress bar.
+	Alignment *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignment `json:"alignment,omitempty"`
+
+	// ApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+	ApplyColorTo KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleApplyColorTo `json:"apply_color_to"`
+
+	// Color Bar color.
+	Color *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color `json:"color,omitempty"`
+
+	// Column Column to use
+	Column string `json:"column"`
+
+	// FillMode Fills the bar with one fixed color.
+	FillMode KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleFillMode `json:"fill_mode"`
+
+	// Format Number display format for the dimension value.
+	Format *KibanaHTTPAPIsVisFormatType `json:"format,omitempty"`
+
+	// Label Label for the operation
+	Label *string `json:"label,omitempty"`
+
+	// Summary Summary row configuration
+	Summary *struct {
+		// Label Summary row label.
+		Label *string `json:"label,omitempty"`
+
+		// Type Type of summary function to apply to the column.
+		Type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType `json:"type"`
+	} `json:"summary,omitempty"`
+
+	// ValueRange The numeric span the progress bar represents
+	ValueRange *KibanaHTTPAPIsVisDatatableProgressBarValueRange `json:"value_range,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignment Label alignment relative to the progress bar.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleAlignment string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color Bar color.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleFillMode Fills the bar with one fixed color.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleFillMode string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType Type of summary function to apply to the column.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingleSummaryType string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid defines model for Kibana_HTTP_APIs_visDatatableESQLMetricProgressBarSolid.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid struct {
+	// Alignment Label alignment relative to the progress bar.
+	Alignment *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignment `json:"alignment,omitempty"`
+
+	// ApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+	ApplyColorTo KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidApplyColorTo `json:"apply_color_to"`
+
+	// Color Palette the bar takes its colors from.
+	Color *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color `json:"color,omitempty"`
+
+	// Column Column to use
+	Column string `json:"column"`
+
+	// FillMode Fills the bar using the palette color corresponding to the value's position within the palette scale.
+	FillMode KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidFillMode `json:"fill_mode"`
+
+	// Format Number display format for the dimension value.
+	Format *KibanaHTTPAPIsVisFormatType `json:"format,omitempty"`
+
+	// Label Label for the operation
+	Label *string `json:"label,omitempty"`
+
+	// Summary Summary row configuration
+	Summary *struct {
+		// Label Summary row label.
+		Label *string `json:"label,omitempty"`
+
+		// Type Type of summary function to apply to the column.
+		Type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType `json:"type"`
+	} `json:"summary,omitempty"`
+
+	// ValueRange The numeric span the progress bar represents
+	ValueRange *KibanaHTTPAPIsVisDatatableProgressBarValueRange `json:"value_range,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignment Label alignment relative to the progress bar.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidAlignment string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color Palette the bar takes its colors from.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidFillMode Fills the bar using the palette color corresponding to the value's position within the palette scale.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidFillMode string
+
+// KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType Type of summary function to apply to the column.
+type KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolidSummaryType string
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBar defines model for Kibana_HTTP_APIs_visDatatableESQLRowProgressBar.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBar struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient defines model for Kibana_HTTP_APIs_visDatatableESQLRowProgressBarGradient.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient struct {
+	// Alignment Label alignment relative to the progress bar.
+	Alignment *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignment `json:"alignment,omitempty"`
+
+	// ApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+	ApplyColorTo KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientApplyColorTo `json:"apply_color_to"`
+
+	// ClickFilter When `true`, enables one-click filtering on cell values.
+	ClickFilter *bool `json:"click_filter,omitempty"`
+
+	// CollapseBy Aggregation function used to collapse a breakdown dimension into a single value.
+	CollapseBy *KibanaHTTPAPIsVisCollapseBy `json:"collapse_by,omitempty"`
+
+	// Color Palette the bar takes its colors from.
+	Color *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color `json:"color,omitempty"`
+
+	// Column Column to use
+	Column string `json:"column"`
+
+	// FillMode Displays the palette across the bar's full range. Shorter bars reveal only the portion of the palette up to their length, rather than stretching the gradient to fit the bar.
+	FillMode *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientFillMode `json:"fill_mode,omitempty"`
+
+	// Format Number display format for the dimension value.
+	Format *KibanaHTTPAPIsVisFormatType `json:"format,omitempty"`
+
+	// Label Label for the operation
+	Label *string `json:"label,omitempty"`
+
+	// ValueRange The numeric span the progress bar represents
+	ValueRange *KibanaHTTPAPIsVisDatatableProgressBarValueRange `json:"value_range,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignment Label alignment relative to the progress bar.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientAlignment string
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color Palette the bar takes its colors from.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientFillMode Displays the palette across the bar's full range. Shorter bars reveal only the portion of the palette up to their length, rather than stretching the gradient to fit the bar.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradientFillMode string
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle defines model for Kibana_HTTP_APIs_visDatatableESQLRowProgressBarSingle.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle struct {
+	// Alignment Label alignment relative to the progress bar.
+	Alignment *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignment `json:"alignment,omitempty"`
+
+	// ApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+	ApplyColorTo KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleApplyColorTo `json:"apply_color_to"`
+
+	// ClickFilter When `true`, enables one-click filtering on cell values.
+	ClickFilter *bool `json:"click_filter,omitempty"`
+
+	// CollapseBy Aggregation function used to collapse a breakdown dimension into a single value.
+	CollapseBy *KibanaHTTPAPIsVisCollapseBy `json:"collapse_by,omitempty"`
+
+	// Color Bar color.
+	Color *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color `json:"color,omitempty"`
+
+	// Column Column to use
+	Column string `json:"column"`
+
+	// FillMode Fills the bar with one fixed color.
+	FillMode KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleFillMode `json:"fill_mode"`
+
+	// Format Number display format for the dimension value.
+	Format *KibanaHTTPAPIsVisFormatType `json:"format,omitempty"`
+
+	// Label Label for the operation
+	Label *string `json:"label,omitempty"`
+
+	// ValueRange The numeric span the progress bar represents
+	ValueRange *KibanaHTTPAPIsVisDatatableProgressBarValueRange `json:"value_range,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignment Label alignment relative to the progress bar.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleAlignment string
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color Bar color.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleFillMode Fills the bar with one fixed color.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingleFillMode string
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid defines model for Kibana_HTTP_APIs_visDatatableESQLRowProgressBarSolid.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid struct {
+	// Alignment Label alignment relative to the progress bar.
+	Alignment *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignment `json:"alignment,omitempty"`
+
+	// ApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+	ApplyColorTo KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidApplyColorTo `json:"apply_color_to"`
+
+	// ClickFilter When `true`, enables one-click filtering on cell values.
+	ClickFilter *bool `json:"click_filter,omitempty"`
+
+	// CollapseBy Aggregation function used to collapse a breakdown dimension into a single value.
+	CollapseBy *KibanaHTTPAPIsVisCollapseBy `json:"collapse_by,omitempty"`
+
+	// Color Palette the bar takes its colors from.
+	Color *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color `json:"color,omitempty"`
+
+	// Column Column to use
+	Column string `json:"column"`
+
+	// FillMode Fills the bar using the palette color corresponding to the value's position within the palette scale.
+	FillMode KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidFillMode `json:"fill_mode"`
+
+	// Format Number display format for the dimension value.
+	Format *KibanaHTTPAPIsVisFormatType `json:"format,omitempty"`
+
+	// Label Label for the operation
+	Label *string `json:"label,omitempty"`
+
+	// ValueRange The numeric span the progress bar represents
+	ValueRange *KibanaHTTPAPIsVisDatatableProgressBarValueRange `json:"value_range,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignment Label alignment relative to the progress bar.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidAlignment string
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color Palette the bar takes its colors from.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidFillMode Fills the bar using the palette color corresponding to the value's position within the palette scale.
+type KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolidFillMode string
 
 // KibanaHTTPAPIsVisDatatableNoESQLByValuePanel Datatable state configuration for standard queries
 type KibanaHTTPAPIsVisDatatableNoESQLByValuePanel struct {
@@ -56556,13 +57639,44 @@ type KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Drilldowns_Item struct {
 
 // KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 defines model for .
 type KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 struct {
+	// Alignment Alignment of the columns.
+	Alignment *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0Alignment `json:"alignment,omitempty"`
+
+	// ApplyColorTo Column color target: `value` for cell text, `background` for cell background, or `badge` for a badge overlay.
+	ApplyColorTo *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorTo `json:"apply_color_to,omitempty"`
+
+	// Color Color configuration for datatable metrics. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data. Defaults to `auto`. Ignored without `apply_color_to`.
+	Color *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color `json:"color,omitempty"`
+
+	// Summary Summary row configuration
+	Summary *struct {
+		// Label Summary row label.
+		Label *string `json:"label,omitempty"`
+
+		// Type Type of summary function to apply to the column.
+		Type KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType `json:"type"`
+	} `json:"summary,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0Alignment Alignment of the columns.
+type KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0Alignment string
+
+// KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorTo Column color target: `value` for cell text, `background` for cell background, or `badge` for a badge overlay.
+type KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0ApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color Color configuration for datatable metrics. Use dynamic coloring for numeric data and categorical/gradient mode for categorical data. Defaults to `auto`. Ignored without `apply_color_to`.
+type KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color struct {
 	union json.RawMessage
 }
 
-// KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 defines model for .
-type KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 struct {
-	union json.RawMessage
-}
+// KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType Type of summary function to apply to the column.
+type KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0SummaryType string
 
 // KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item defines model for Kibana_HTTP_APIs_visDatatableNoESQLByValuePanel.metrics.Item.
 type KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item struct {
@@ -56581,6 +57695,187 @@ type KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_SplitMetricsBy_Item struct {
 
 // KibanaHTTPAPIsVisDatatableNoESQLByValuePanelType defines model for KibanaHTTPAPIsVisDatatableNoESQLByValuePanel.Type.
 type KibanaHTTPAPIsVisDatatableNoESQLByValuePanelType string
+
+// KibanaHTTPAPIsVisDatatableProgressBar defines model for Kibana_HTTP_APIs_visDatatableProgressBar.
+type KibanaHTTPAPIsVisDatatableProgressBar struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarGradient defines model for Kibana_HTTP_APIs_visDatatableProgressBarGradient.
+type KibanaHTTPAPIsVisDatatableProgressBarGradient struct {
+	// Alignment Label alignment relative to the progress bar.
+	Alignment *KibanaHTTPAPIsVisDatatableProgressBarGradientAlignment `json:"alignment,omitempty"`
+
+	// ApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+	ApplyColorTo KibanaHTTPAPIsVisDatatableProgressBarGradientApplyColorTo `json:"apply_color_to"`
+
+	// Color Palette the bar takes its colors from.
+	Color *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color `json:"color,omitempty"`
+
+	// FillMode Displays the palette across the bar's full range. Shorter bars reveal only the portion of the palette up to their length, rather than stretching the gradient to fit the bar.
+	FillMode *KibanaHTTPAPIsVisDatatableProgressBarGradientFillMode `json:"fill_mode,omitempty"`
+
+	// Summary Summary row configuration
+	Summary *struct {
+		// Label Summary row label.
+		Label *string `json:"label,omitempty"`
+
+		// Type Type of summary function to apply to the column.
+		Type KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType `json:"type"`
+	} `json:"summary,omitempty"`
+
+	// ValueRange The numeric span the progress bar represents
+	ValueRange *KibanaHTTPAPIsVisDatatableProgressBarValueRange `json:"value_range,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarGradientAlignment Label alignment relative to the progress bar.
+type KibanaHTTPAPIsVisDatatableProgressBarGradientAlignment string
+
+// KibanaHTTPAPIsVisDatatableProgressBarGradientApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+type KibanaHTTPAPIsVisDatatableProgressBarGradientApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableProgressBarGradient_Color Palette the bar takes its colors from.
+type KibanaHTTPAPIsVisDatatableProgressBarGradient_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarGradientFillMode Displays the palette across the bar's full range. Shorter bars reveal only the portion of the palette up to their length, rather than stretching the gradient to fit the bar.
+type KibanaHTTPAPIsVisDatatableProgressBarGradientFillMode string
+
+// KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType Type of summary function to apply to the column.
+type KibanaHTTPAPIsVisDatatableProgressBarGradientSummaryType string
+
+// KibanaHTTPAPIsVisDatatableProgressBarSingle defines model for Kibana_HTTP_APIs_visDatatableProgressBarSingle.
+type KibanaHTTPAPIsVisDatatableProgressBarSingle struct {
+	// Alignment Label alignment relative to the progress bar.
+	Alignment *KibanaHTTPAPIsVisDatatableProgressBarSingleAlignment `json:"alignment,omitempty"`
+
+	// ApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+	ApplyColorTo KibanaHTTPAPIsVisDatatableProgressBarSingleApplyColorTo `json:"apply_color_to"`
+
+	// Color Bar color.
+	Color *KibanaHTTPAPIsVisDatatableProgressBarSingle_Color `json:"color,omitempty"`
+
+	// FillMode Fills the bar with one fixed color.
+	FillMode KibanaHTTPAPIsVisDatatableProgressBarSingleFillMode `json:"fill_mode"`
+
+	// Summary Summary row configuration
+	Summary *struct {
+		// Label Summary row label.
+		Label *string `json:"label,omitempty"`
+
+		// Type Type of summary function to apply to the column.
+		Type KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType `json:"type"`
+	} `json:"summary,omitempty"`
+
+	// ValueRange The numeric span the progress bar represents
+	ValueRange *KibanaHTTPAPIsVisDatatableProgressBarValueRange `json:"value_range,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarSingleAlignment Label alignment relative to the progress bar.
+type KibanaHTTPAPIsVisDatatableProgressBarSingleAlignment string
+
+// KibanaHTTPAPIsVisDatatableProgressBarSingleApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+type KibanaHTTPAPIsVisDatatableProgressBarSingleApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableProgressBarSingle_Color Bar color.
+type KibanaHTTPAPIsVisDatatableProgressBarSingle_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarSingleFillMode Fills the bar with one fixed color.
+type KibanaHTTPAPIsVisDatatableProgressBarSingleFillMode string
+
+// KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType Type of summary function to apply to the column.
+type KibanaHTTPAPIsVisDatatableProgressBarSingleSummaryType string
+
+// KibanaHTTPAPIsVisDatatableProgressBarSolid defines model for Kibana_HTTP_APIs_visDatatableProgressBarSolid.
+type KibanaHTTPAPIsVisDatatableProgressBarSolid struct {
+	// Alignment Label alignment relative to the progress bar.
+	Alignment *KibanaHTTPAPIsVisDatatableProgressBarSolidAlignment `json:"alignment,omitempty"`
+
+	// ApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+	ApplyColorTo KibanaHTTPAPIsVisDatatableProgressBarSolidApplyColorTo `json:"apply_color_to"`
+
+	// Color Palette the bar takes its colors from.
+	Color *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color `json:"color,omitempty"`
+
+	// FillMode Fills the bar using the palette color corresponding to the value's position within the palette scale.
+	FillMode KibanaHTTPAPIsVisDatatableProgressBarSolidFillMode `json:"fill_mode"`
+
+	// Summary Summary row configuration
+	Summary *struct {
+		// Label Summary row label.
+		Label *string `json:"label,omitempty"`
+
+		// Type Type of summary function to apply to the column.
+		Type KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType `json:"type"`
+	} `json:"summary,omitempty"`
+
+	// ValueRange The numeric span the progress bar represents
+	ValueRange *KibanaHTTPAPIsVisDatatableProgressBarValueRange `json:"value_range,omitempty"`
+
+	// Visible When `false`, hides the column from the datatable.
+	Visible *bool `json:"visible,omitempty"`
+
+	// Width Column width in pixels.
+	Width *float32 `json:"width,omitempty"`
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarSolidAlignment Label alignment relative to the progress bar.
+type KibanaHTTPAPIsVisDatatableProgressBarSolidAlignment string
+
+// KibanaHTTPAPIsVisDatatableProgressBarSolidApplyColorTo Renders a horizontal bar adjacent to the value label. The bar length is scaled proportionally to the value's position within `value_range`.
+type KibanaHTTPAPIsVisDatatableProgressBarSolidApplyColorTo string
+
+// KibanaHTTPAPIsVisDatatableProgressBarSolid_Color Palette the bar takes its colors from.
+type KibanaHTTPAPIsVisDatatableProgressBarSolid_Color struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarSolidFillMode Fills the bar using the palette color corresponding to the value's position within the palette scale.
+type KibanaHTTPAPIsVisDatatableProgressBarSolidFillMode string
+
+// KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType Type of summary function to apply to the column.
+type KibanaHTTPAPIsVisDatatableProgressBarSolidSummaryType string
+
+// KibanaHTTPAPIsVisDatatableProgressBarValueRange The numeric span the progress bar represents
+type KibanaHTTPAPIsVisDatatableProgressBarValueRange struct {
+	union json.RawMessage
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarValueRange0 The bar spans the minimum to the maximum of the loaded values.
+type KibanaHTTPAPIsVisDatatableProgressBarValueRange0 struct {
+	Type KibanaHTTPAPIsVisDatatableProgressBarValueRange0Type `json:"type"`
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarValueRange0Type defines model for KibanaHTTPAPIsVisDatatableProgressBarValueRange.0.Type.
+type KibanaHTTPAPIsVisDatatableProgressBarValueRange0Type string
+
+// KibanaHTTPAPIsVisDatatableProgressBarValueRange1 Custom explicit bounds.
+type KibanaHTTPAPIsVisDatatableProgressBarValueRange1 struct {
+	// Max Value at which the bar is full.
+	Max float32 `json:"max"`
+
+	// Min Value at which the bar is empty.
+	Min  float32                                              `json:"min"`
+	Type KibanaHTTPAPIsVisDatatableProgressBarValueRange1Type `json:"type"`
+}
+
+// KibanaHTTPAPIsVisDatatableProgressBarValueRange1Type defines model for KibanaHTTPAPIsVisDatatableProgressBarValueRange.1.Type.
+type KibanaHTTPAPIsVisDatatableProgressBarValueRange1Type string
 
 // KibanaHTTPAPIsVisDatatableRowDateHistogram defines model for Kibana_HTTP_APIs_visDatatableRowDateHistogram.
 type KibanaHTTPAPIsVisDatatableRowDateHistogram = KibanaHTTPAPIsVisDateHistogramOperation
@@ -56881,7 +58176,7 @@ type KibanaHTTPAPIsVisGaugeESQLByValuePanel struct {
 
 		// Ticks Ticks configuration
 		Ticks *struct {
-			// Mode Tick placement mode.
+			// Mode Tick placement mode. Defaults to `bands`. Ignored when the ticks are not visible.
 			Mode *KibanaHTTPAPIsVisGaugeESQLByValuePanelMetricTicksMode `json:"mode,omitempty"`
 
 			// Visible When `true`, displays tick marks on the gauge.
@@ -56979,7 +58274,7 @@ type KibanaHTTPAPIsVisGaugeESQLByValuePanel_Metric_Color struct {
 	union json.RawMessage
 }
 
-// KibanaHTTPAPIsVisGaugeESQLByValuePanelMetricTicksMode Tick placement mode.
+// KibanaHTTPAPIsVisGaugeESQLByValuePanelMetricTicksMode Tick placement mode. Defaults to `bands`. Ignored when the ticks are not visible.
 type KibanaHTTPAPIsVisGaugeESQLByValuePanelMetricTicksMode string
 
 // KibanaHTTPAPIsVisGaugeESQLByValuePanelType defines model for KibanaHTTPAPIsVisGaugeESQLByValuePanel.Type.
@@ -58402,7 +59697,7 @@ type KibanaHTTPAPIsVisMetricStyling struct {
 	} `json:"primary,omitempty"`
 	Secondary *struct {
 		Label *struct {
-			// Placement How the secondary metric name is shown: before the value, after the value, or in a tooltip. Ignored when the label is not visible.
+			// Placement How the secondary metric name is shown: before the value, after the value, or in a tooltip. Defaults to `before`. Ignored when the label is not visible.
 			Placement *KibanaHTTPAPIsVisMetricStylingSecondaryLabelPlacement `json:"placement,omitempty"`
 
 			// Visible When `true`, displays the secondary metric name as its label.
@@ -58432,7 +59727,7 @@ type KibanaHTTPAPIsVisMetricStylingPrimaryValueAlignment string
 // KibanaHTTPAPIsVisMetricStylingPrimaryValueSizing Controls how the primary value text is sized within the panel. 'auto' selects a font size from predefined breakpoints based on panel height, then shrinks if the text overflows horizontally. 'fill' scales the text to be as large as possible, filling all available space.
 type KibanaHTTPAPIsVisMetricStylingPrimaryValueSizing string
 
-// KibanaHTTPAPIsVisMetricStylingSecondaryLabelPlacement How the secondary metric name is shown: before the value, after the value, or in a tooltip. Ignored when the label is not visible.
+// KibanaHTTPAPIsVisMetricStylingSecondaryLabelPlacement How the secondary metric name is shown: before the value, after the value, or in a tooltip. Defaults to `before`. Ignored when the label is not visible.
 type KibanaHTTPAPIsVisMetricStylingSecondaryLabelPlacement string
 
 // KibanaHTTPAPIsVisMetricStylingSecondaryValueAlignment Alignment for secondary values. Accepted values: `left`, `center`, `right`. Defaults to `right`.
@@ -59048,6 +60343,7 @@ type KibanaHTTPAPIsVisPieESQLByValuePanel struct {
 
 	// Metrics Array of metric configurations (minimum 1)
 	Metrics []struct {
+		// Color Static color of the metric. Defaults to `auto`. Ignored with a non-collapsed `group_by` dimension.
 		Color *KibanaHTTPAPIsVisPieESQLByValuePanel_Metrics_Color `json:"color,omitempty"`
 
 		// Column Column to use
@@ -59136,7 +60432,7 @@ type KibanaHTTPAPIsVisPieESQLByValuePanel_Drilldowns_Item struct {
 	union json.RawMessage
 }
 
-// KibanaHTTPAPIsVisPieESQLByValuePanel_Metrics_Color defines model for KibanaHTTPAPIsVisPieESQLByValuePanel.Metrics.Color.
+// KibanaHTTPAPIsVisPieESQLByValuePanel_Metrics_Color Static color of the metric. Defaults to `auto`. Ignored with a non-collapsed `group_by` dimension.
 type KibanaHTTPAPIsVisPieESQLByValuePanel_Metrics_Color struct {
 	union json.RawMessage
 }
@@ -60351,6 +61647,7 @@ type KibanaHTTPAPIsVisTreemapESQLByValuePanel struct {
 
 	// Metrics Array of metric configurations (minimum 1)
 	Metrics []struct {
+		// Color Static color of the metric. Defaults to `auto`. Ignored with a non-collapsed `group_by` dimension.
 		Color *KibanaHTTPAPIsVisTreemapESQLByValuePanel_Metrics_Color `json:"color,omitempty"`
 
 		// Column Column to use
@@ -60439,7 +61736,7 @@ type KibanaHTTPAPIsVisTreemapESQLByValuePanel_Drilldowns_Item struct {
 	union json.RawMessage
 }
 
-// KibanaHTTPAPIsVisTreemapESQLByValuePanel_Metrics_Color defines model for KibanaHTTPAPIsVisTreemapESQLByValuePanel.Metrics.Color.
+// KibanaHTTPAPIsVisTreemapESQLByValuePanel_Metrics_Color Static color of the metric. Defaults to `auto`. Ignored with a non-collapsed `group_by` dimension.
 type KibanaHTTPAPIsVisTreemapESQLByValuePanel_Metrics_Color struct {
 	union json.RawMessage
 }
@@ -60762,6 +62059,7 @@ type KibanaHTTPAPIsVisWaffleESQLByValuePanel struct {
 
 	// Metrics Array of metric configurations (minimum 1)
 	Metrics []struct {
+		// Color Static color of the metric. Defaults to `auto`. Ignored with a non-collapsed `group_by` dimension.
 		Color *KibanaHTTPAPIsVisWaffleESQLByValuePanel_Metrics_Color `json:"color,omitempty"`
 
 		// Column Column to use
@@ -60850,7 +62148,7 @@ type KibanaHTTPAPIsVisWaffleESQLByValuePanel_Drilldowns_Item struct {
 	union json.RawMessage
 }
 
-// KibanaHTTPAPIsVisWaffleESQLByValuePanel_Metrics_Color defines model for KibanaHTTPAPIsVisWaffleESQLByValuePanel.Metrics.Color.
+// KibanaHTTPAPIsVisWaffleESQLByValuePanel_Metrics_Color Static color of the metric. Defaults to `auto`. Ignored with a non-collapsed `group_by` dimension.
 type KibanaHTTPAPIsVisWaffleESQLByValuePanel_Metrics_Color struct {
 	union json.RawMessage
 }
@@ -61573,7 +62871,9 @@ type KibanaHTTPAPIsVisXyLayerESQL struct {
 	// Y Array of ES|QL columns for Y-axis metrics
 	Y []struct {
 		// Axis The Y axis this metric is plotted on. Values match the root axis configuration keys (axis.y, axis.y2). If omitted, defaults to the Y axis start (leading) side.
-		Axis  *KibanaHTTPAPIsVisXyLayerESQLYAxis    `json:"axis,omitempty"`
+		Axis *KibanaHTTPAPIsVisXyLayerESQLYAxis `json:"axis,omitempty"`
+
+		// Color Static color of the Y metric. Defaults to `auto`. Ignored with a non-collapsed `breakdown_by`.
 		Color *KibanaHTTPAPIsVisXyLayerESQL_Y_Color `json:"color,omitempty"`
 
 		// Column Column to use
@@ -61593,7 +62893,7 @@ type KibanaHTTPAPIsVisXyLayerESQLType string
 // KibanaHTTPAPIsVisXyLayerESQLYAxis The Y axis this metric is plotted on. Values match the root axis configuration keys (axis.y, axis.y2). If omitted, defaults to the Y axis start (leading) side.
 type KibanaHTTPAPIsVisXyLayerESQLYAxis string
 
-// KibanaHTTPAPIsVisXyLayerESQL_Y_Color defines model for KibanaHTTPAPIsVisXyLayerESQL.Y.Color.
+// KibanaHTTPAPIsVisXyLayerESQL_Y_Color Static color of the Y metric. Defaults to `auto`. Ignored with a non-collapsed `breakdown_by`.
 type KibanaHTTPAPIsVisXyLayerESQL_Y_Color struct {
 	union json.RawMessage
 }
@@ -74124,8 +75424,11 @@ type SecurityEndpointManagementAPIGetFileRouteRequestBody struct {
 		// Force Read a file locked by the OS from a volume snapshot. Endpoint on Windows only.
 		Force *bool `json:"force,omitempty"`
 
-		// Path The full file path to retrieve from the endpoint.
-		Path string `json:"path"`
+		// Path The full file path to retrieve from the endpoint. Either `path` or `paths` must be defined, but not both.
+		Path *string `json:"path,omitempty"`
+
+		// Paths The list of file paths to retrieve from the endpoint. Either `path` or `paths` must be defined, but not both. Valid for the Elastic Defend Endpoint agent type only, and requires an Endpoint that supports the `get_file_multi_path` capability.
+		Paths *[]string `json:"paths,omitempty"`
 	} `json:"parameters"`
 }
 
@@ -75841,17 +77144,6 @@ type SecurityEntityAnalyticsAPIPrivmonUserCsvUploadStats struct {
 	SuccessfulOperations int `json:"successfulOperations"`
 	TotalOperations      int `json:"totalOperations"`
 	Uploaded             int `json:"uploaded"`
-}
-
-// SecurityEntityAnalyticsAPIRiskEngineScheduleNowErrorResponse defines model for Security_Entity_Analytics_API_RiskEngineScheduleNowErrorResponse.
-type SecurityEntityAnalyticsAPIRiskEngineScheduleNowErrorResponse struct {
-	FullError string `json:"full_error"`
-	Message   string `json:"message"`
-}
-
-// SecurityEntityAnalyticsAPIRiskEngineScheduleNowResponse defines model for Security_Entity_Analytics_API_RiskEngineScheduleNowResponse.
-type SecurityEntityAnalyticsAPIRiskEngineScheduleNowResponse struct {
-	Success *bool `json:"success,omitempty"`
 }
 
 // SecurityEntityAnalyticsAPIRiskScoreHistoryEntry defines model for Security_Entity_Analytics_API_RiskScoreHistoryEntry.
@@ -86173,7 +87465,8 @@ type PostContextEngineAiIndexJSONBody struct {
 	// Id The unique identifier of the AI Index.
 	Id string `json:"id"`
 
-	// MemoryEnabled Whether this AI index accepts memory writes. Defaults to true when omitted.
+	// MemoryEnabled Whether this AI index accepts memory writes. Defaults to true when omitted. Deprecated and ignored in Serverless and in Elastic 9.7 and later.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	MemoryEnabled *bool `json:"memory_enabled,omitempty"`
 
 	// Sources Additional sources that provide context for the AI Index. Defaults to an empty array when omitted.
@@ -86416,7 +87709,8 @@ type PutContextEngineAiIndexAiindexidJSONBody struct {
 		SignalTimeRange *PutContextEngineAiIndexAiindexidJSONBody_FeedbackAnalysis_SignalTimeRange `json:"signal_time_range,omitempty"`
 	} `json:"feedback_analysis,omitempty"`
 
-	// MemoryEnabled Whether this AI index accepts memory writes. Defaults to true when omitted.
+	// MemoryEnabled Whether this AI index accepts memory writes. Defaults to true when omitted. Deprecated and ignored in Serverless and in Elastic 9.7 and later.
+	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	MemoryEnabled *bool `json:"memory_enabled,omitempty"`
 
 	// Sources Additional sources that provide context for the AI Index. Defaults to an empty array when omitted.
@@ -88828,7 +90122,10 @@ type PostFleetAgentDownloadSourcesJSONBody struct {
 
 	// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 	ProxyId *string `json:"proxy_id,omitempty"`
-	Secrets *struct {
+
+	// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+	ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+	Secrets          *struct {
 		Auth *struct {
 			ApiKey   *PostFleetAgentDownloadSourcesJSONBody_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 			Password *PostFleetAgentDownloadSourcesJSONBody_Secrets_Auth_Password `json:"password,omitempty"`
@@ -88979,7 +90276,10 @@ type PutFleetAgentDownloadSourcesSourceidJSONBody struct {
 
 	// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 	ProxyId *string `json:"proxy_id,omitempty"`
-	Secrets *struct {
+
+	// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+	ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+	Secrets          *struct {
 		Auth *struct {
 			ApiKey   *PutFleetAgentDownloadSourcesSourceidJSONBody_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 			Password *PutFleetAgentDownloadSourcesSourceidJSONBody_Secrets_Auth_Password `json:"password,omitempty"`
@@ -90202,6 +91502,17 @@ type GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsEcfStacksFamily s
 // GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsMechanisms defines parameters for GetFleetCloudOnboardingDeployments.
 type GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsMechanisms string
 
+// GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0 defines parameters for GetFleetCloudOnboardingDeployments.
+type GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0 = string
+
+// GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1 defines parameters for GetFleetCloudOnboardingDeployments.
+type GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1 = []string
+
+// GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties defines parameters for GetFleetCloudOnboardingDeployments.
+type GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties struct {
+	union json.RawMessage
+}
+
 // GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsProvider defines parameters for GetFleetCloudOnboardingDeployments.
 type GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsProvider string
 
@@ -90262,7 +91573,7 @@ type PostFleetCloudOnboardingDeploymentsJSONBody struct {
 	PackageNames *[]string `json:"packageNames,omitempty"`
 
 	// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-	PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+	PolicySettings *map[string]*PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 	// Provider Cloud provider.
 	Provider PostFleetCloudOnboardingDeploymentsJSONBodyProvider `json:"provider"`
@@ -90286,6 +91597,17 @@ type PostFleetCloudOnboardingDeploymentsJSONBodyDataFormat string
 // PostFleetCloudOnboardingDeploymentsJSONBodyMechanisms defines parameters for PostFleetCloudOnboardingDeployments.
 type PostFleetCloudOnboardingDeploymentsJSONBodyMechanisms string
 
+// PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0 defines parameters for PostFleetCloudOnboardingDeployments.
+type PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0 = string
+
+// PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1 defines parameters for PostFleetCloudOnboardingDeployments.
+type PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1 = []string
+
+// PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties defines parameters for PostFleetCloudOnboardingDeployments.
+type PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties struct {
+	union json.RawMessage
+}
+
 // PostFleetCloudOnboardingDeploymentsJSONBodyProvider defines parameters for PostFleetCloudOnboardingDeployments.
 type PostFleetCloudOnboardingDeploymentsJSONBodyProvider string
 
@@ -90300,6 +91622,17 @@ type PostFleetCloudOnboardingDeployments200JSONResponseBodyItemEcfStacksFamily s
 
 // PostFleetCloudOnboardingDeployments200JSONResponseBodyItemMechanisms defines parameters for PostFleetCloudOnboardingDeployments.
 type PostFleetCloudOnboardingDeployments200JSONResponseBodyItemMechanisms string
+
+// PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0 defines parameters for PostFleetCloudOnboardingDeployments.
+type PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0 = string
+
+// PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1 defines parameters for PostFleetCloudOnboardingDeployments.
+type PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1 = []string
+
+// PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties defines parameters for PostFleetCloudOnboardingDeployments.
+type PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties struct {
+	union json.RawMessage
+}
 
 // PostFleetCloudOnboardingDeployments200JSONResponseBodyItemProvider defines parameters for PostFleetCloudOnboardingDeployments.
 type PostFleetCloudOnboardingDeployments200JSONResponseBodyItemProvider string
@@ -90319,6 +91652,17 @@ type GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyIt
 // GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsMechanisms defines parameters for GetFleetCloudOnboardingDeploymentsConnectorConnectorid.
 type GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsMechanisms string
 
+// GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0 defines parameters for GetFleetCloudOnboardingDeploymentsConnectorConnectorid.
+type GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0 = string
+
+// GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1 defines parameters for GetFleetCloudOnboardingDeploymentsConnectorConnectorid.
+type GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1 = []string
+
+// GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties defines parameters for GetFleetCloudOnboardingDeploymentsConnectorConnectorid.
+type GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties struct {
+	union json.RawMessage
+}
+
 // GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsProvider defines parameters for GetFleetCloudOnboardingDeploymentsConnectorConnectorid.
 type GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsProvider string
 
@@ -90336,6 +91680,17 @@ type GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemEcfStacksFamily 
 
 // GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemMechanisms defines parameters for GetFleetCloudOnboardingDeploymentsId.
 type GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemMechanisms string
+
+// GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 defines parameters for GetFleetCloudOnboardingDeploymentsId.
+type GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 = string
+
+// GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 defines parameters for GetFleetCloudOnboardingDeploymentsId.
+type GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 = []string
+
+// GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties defines parameters for GetFleetCloudOnboardingDeploymentsId.
+type GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties struct {
+	union json.RawMessage
+}
 
 // GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemProvider defines parameters for GetFleetCloudOnboardingDeploymentsId.
 type GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemProvider string
@@ -90426,7 +91781,7 @@ type PutFleetCloudOnboardingDeploymentsIdJSONBody struct {
 	PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 	// PolicySettings Integration policy settings that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`). Replaces the stored settings; omit it to keep them.
-	PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+	PolicySettings *map[string]*PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 	// ServiceNames Display name of each service as shown in the onboarding flow, by service ID.
 	ServiceNames *map[string]string `json:"serviceNames,omitempty"`
@@ -90453,6 +91808,17 @@ type PutFleetCloudOnboardingDeploymentsIdJSONBodyEcfStacksFamily string
 // PutFleetCloudOnboardingDeploymentsIdJSONBodyMechanisms defines parameters for PutFleetCloudOnboardingDeploymentsId.
 type PutFleetCloudOnboardingDeploymentsIdJSONBodyMechanisms string
 
+// PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0 defines parameters for PutFleetCloudOnboardingDeploymentsId.
+type PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0 = string
+
+// PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1 defines parameters for PutFleetCloudOnboardingDeploymentsId.
+type PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1 = []string
+
+// PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties defines parameters for PutFleetCloudOnboardingDeploymentsId.
+type PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties struct {
+	union json.RawMessage
+}
+
 // PutFleetCloudOnboardingDeploymentsIdJSONBodyStatus defines parameters for PutFleetCloudOnboardingDeploymentsId.
 type PutFleetCloudOnboardingDeploymentsIdJSONBodyStatus string
 
@@ -90467,6 +91833,17 @@ type PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemEcfStacksFamily 
 
 // PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemMechanisms defines parameters for PutFleetCloudOnboardingDeploymentsId.
 type PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemMechanisms string
+
+// PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 defines parameters for PutFleetCloudOnboardingDeploymentsId.
+type PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 = string
+
+// PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 defines parameters for PutFleetCloudOnboardingDeploymentsId.
+type PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 = []string
+
+// PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties defines parameters for PutFleetCloudOnboardingDeploymentsId.
+type PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties struct {
+	union json.RawMessage
+}
 
 // PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemProvider defines parameters for PutFleetCloudOnboardingDeploymentsId.
 type PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemProvider string
@@ -90886,6 +92263,18 @@ type PutFleetFleetServerHostsItemidJSONBodySslClientAuth string
 type PostFleetHealthCheckJSONBody struct {
 	Id string `json:"id"`
 }
+
+// ReceiveProvisioningCallbackJSONBody defines parameters for ReceiveProvisioningCallback.
+type ReceiveProvisioningCallbackJSONBody struct {
+	// RoleArn ARN of the IAM role the stack created.
+	RoleArn string `json:"role_arn"`
+
+	// StackArn ARN (StackId) of the CloudFormation stack.
+	StackArn string `json:"stack_arn"`
+}
+
+// ReceiveProvisioningCallback200JSONResponseBodyStatus defines parameters for ReceiveProvisioningCallback.
+type ReceiveProvisioningCallback200JSONResponseBodyStatus string
 
 // GetFleetKubernetesParams defines parameters for GetFleetKubernetes.
 type GetFleetKubernetesParams struct {
@@ -91738,7 +93127,7 @@ type CreateSloOpJSONBody struct {
 
 // BulkDeleteOpJSONBody defines parameters for BulkDeleteOp.
 type BulkDeleteOpJSONBody struct {
-	// List An array of SLO Definition id
+	// List An array of SLO definition IDs
 	List []string `json:"list"`
 }
 
@@ -91757,7 +93146,7 @@ type BulkDeleteStatusOpJSONBody1 = interface{}
 type DeleteRollupDataOpJSONBody struct {
 	Force *bool `json:"force,omitempty"`
 
-	// List An array of slo ids
+	// List An array of SLO IDs
 	List []string `json:"list"`
 
 	// PurgePolicy Policy that dictates which SLI documents to purge based on age
@@ -91845,7 +93234,7 @@ type GetDefinitionsOpJSONBody1 = interface{}
 
 // DeleteSloInstancesOpJSONBody defines parameters for DeleteSloInstancesOp.
 type DeleteSloInstancesOpJSONBody struct {
-	// List An array of slo id and instance id
+	// List An array of SLO ID and instance ID pairs
 	List []struct {
 		ExcludeRollup *bool `json:"excludeRollup,omitempty"`
 
@@ -91969,7 +93358,7 @@ type GetSnapshotOpParams struct {
 	// At The point in time at which to compute the SLO instance summary (ISO 8601 date-time), for example 2023-01-12T10:03:19.000Z
 	At string `form:"at" json:"at"`
 
-	// InstanceId The SLO instance ID. Omit this parameter or set it to `'*'` to return all instances for the SLO (up to 1000). Set a specific value (for example `host.name:web-01`) to return that instance only.
+	// InstanceId The SLO instance ID. Omit this parameter or set it to `'*'` to return all instances for the SLO (up to 1000). Set a specific value (for example `web-01`) to return that instance only.
 	InstanceId *struct {
 		union json.RawMessage
 	} `form:"instanceId,omitempty" json:"instanceId,omitempty"`
@@ -92210,9 +93599,6 @@ type ConfigureRiskEngineSavedObjectJSONBody struct {
 
 // ConfigureRiskEngineSavedObjectJSONBodyFiltersEntityTypes defines parameters for ConfigureRiskEngineSavedObject.
 type ConfigureRiskEngineSavedObjectJSONBodyFiltersEntityTypes string
-
-// ScheduleRiskEngineNowJSONBody defines parameters for ScheduleRiskEngineNow.
-type ScheduleRiskEngineNowJSONBody = map[string]interface{}
 
 // GetRiskScoreHistoryParams defines parameters for GetRiskScoreHistory.
 type GetRiskScoreHistoryParams struct {
@@ -97630,7 +99016,7 @@ type PostSyntheticMonitorsParams struct {
 	// Id A custom ID for the new monitor. Generated if omitted.
 	Id *string `form:"id,omitempty" json:"id,omitempty"`
 
-	// PreserveNamespace If `true`, store the `namespace` as sent. Otherwise, a `default` namespace is replaced with one derived from the space ID.
+	// PreserveNamespace If `true`, store the `namespace` exactly as sent, skipping the space-derived fallback. If `false` or omitted, an explicit `namespace` is still stored as sent; only an omitted `namespace` is derived from the space ID.
 	PreserveNamespace *struct {
 		union json.RawMessage
 	} `form:"preserve_namespace,omitempty" json:"preserve_namespace,omitempty"`
@@ -99520,6 +100906,9 @@ type PutFleetFleetServerHostsItemidJSONRequestBody PutFleetFleetServerHostsItemi
 // PostFleetHealthCheckJSONRequestBody defines body for PostFleetHealthCheck for application/json ContentType.
 type PostFleetHealthCheckJSONRequestBody PostFleetHealthCheckJSONBody
 
+// ReceiveProvisioningCallbackJSONRequestBody defines body for ReceiveProvisioningCallback for application/json ContentType.
+type ReceiveProvisioningCallbackJSONRequestBody ReceiveProvisioningCallbackJSONBody
+
 // PostFleetManagedIntegrationsJSONRequestBody defines body for PostFleetManagedIntegrations for application/json ContentType.
 type PostFleetManagedIntegrationsJSONRequestBody = KibanaHTTPAPIsCreateManagedIntegrationRequest
 
@@ -99675,9 +101064,6 @@ type PersistPinnedEventRouteJSONRequestBody PersistPinnedEventRouteJSONBody
 
 // ConfigureRiskEngineSavedObjectJSONRequestBody defines body for ConfigureRiskEngineSavedObject for application/json ContentType.
 type ConfigureRiskEngineSavedObjectJSONRequestBody ConfigureRiskEngineSavedObjectJSONBody
-
-// ScheduleRiskEngineNowJSONRequestBody defines body for ScheduleRiskEngineNow for application/json ContentType.
-type ScheduleRiskEngineNowJSONRequestBody = ScheduleRiskEngineNowJSONBody
 
 // PostSavedObjectsBulkCreateJSONRequestBody defines body for PostSavedObjectsBulkCreate for application/json ContentType.
 type PostSavedObjectsBulkCreateJSONRequestBody = PostSavedObjectsBulkCreateJSONBody
@@ -152121,22 +153507,84 @@ func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Drilldowns_Item) UnmarshalJS
 	return err
 }
 
-// AsKibanaHTTPAPIsVisColorByValue returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color as a KibanaHTTPAPIsVisColorByValue
-func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) AsKibanaHTTPAPIsVisColorByValue() (KibanaHTTPAPIsVisColorByValue, error) {
+// AsKibanaHTTPAPIsVisDatatableESQLMetric returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item as a KibanaHTTPAPIsVisDatatableESQLMetric
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item) AsKibanaHTTPAPIsVisDatatableESQLMetric() (KibanaHTTPAPIsVisDatatableESQLMetric, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLMetric
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLMetric overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item as the provided KibanaHTTPAPIsVisDatatableESQLMetric
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item) FromKibanaHTTPAPIsVisDatatableESQLMetric(v KibanaHTTPAPIsVisDatatableESQLMetric) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLMetric performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item, using the provided KibanaHTTPAPIsVisDatatableESQLMetric
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item) MergeKibanaHTTPAPIsVisDatatableESQLMetric(v KibanaHTTPAPIsVisDatatableESQLMetric) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableESQLMetricProgressBar returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item as a KibanaHTTPAPIsVisDatatableESQLMetricProgressBar
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item) AsKibanaHTTPAPIsVisDatatableESQLMetricProgressBar() (KibanaHTTPAPIsVisDatatableESQLMetricProgressBar, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLMetricProgressBar
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLMetricProgressBar overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item as the provided KibanaHTTPAPIsVisDatatableESQLMetricProgressBar
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item) FromKibanaHTTPAPIsVisDatatableESQLMetricProgressBar(v KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLMetricProgressBar performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item, using the provided KibanaHTTPAPIsVisDatatableESQLMetricProgressBar
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item) MergeKibanaHTTPAPIsVisDatatableESQLMetricProgressBar(v KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValue returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color as a KibanaHTTPAPIsVisColorByValue
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) AsKibanaHTTPAPIsVisColorByValue() (KibanaHTTPAPIsVisColorByValue, error) {
 	var body KibanaHTTPAPIsVisColorByValue
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisColorByValue overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color as the provided KibanaHTTPAPIsVisColorByValue
-func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) FromKibanaHTTPAPIsVisColorByValue(v KibanaHTTPAPIsVisColorByValue) error {
+// FromKibanaHTTPAPIsVisColorByValue overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color as the provided KibanaHTTPAPIsVisColorByValue
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) FromKibanaHTTPAPIsVisColorByValue(v KibanaHTTPAPIsVisColorByValue) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisColorByValue performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color, using the provided KibanaHTTPAPIsVisColorByValue
-func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) MergeKibanaHTTPAPIsVisColorByValue(v KibanaHTTPAPIsVisColorByValue) error {
+// MergeKibanaHTTPAPIsVisColorByValue performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color, using the provided KibanaHTTPAPIsVisColorByValue
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) MergeKibanaHTTPAPIsVisColorByValue(v KibanaHTTPAPIsVisColorByValue) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -152147,22 +153595,22 @@ func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) MergeKibanaHTTPA
 	return err
 }
 
-// AsKibanaHTTPAPIsVisColorMapping returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color as a KibanaHTTPAPIsVisColorMapping
-func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) AsKibanaHTTPAPIsVisColorMapping() (KibanaHTTPAPIsVisColorMapping, error) {
+// AsKibanaHTTPAPIsVisColorMapping returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color as a KibanaHTTPAPIsVisColorMapping
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) AsKibanaHTTPAPIsVisColorMapping() (KibanaHTTPAPIsVisColorMapping, error) {
 	var body KibanaHTTPAPIsVisColorMapping
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisColorMapping overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color as the provided KibanaHTTPAPIsVisColorMapping
-func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) FromKibanaHTTPAPIsVisColorMapping(v KibanaHTTPAPIsVisColorMapping) error {
+// FromKibanaHTTPAPIsVisColorMapping overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color as the provided KibanaHTTPAPIsVisColorMapping
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) FromKibanaHTTPAPIsVisColorMapping(v KibanaHTTPAPIsVisColorMapping) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisColorMapping performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color, using the provided KibanaHTTPAPIsVisColorMapping
-func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) MergeKibanaHTTPAPIsVisColorMapping(v KibanaHTTPAPIsVisColorMapping) error {
+// MergeKibanaHTTPAPIsVisColorMapping performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color, using the provided KibanaHTTPAPIsVisColorMapping
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) MergeKibanaHTTPAPIsVisColorMapping(v KibanaHTTPAPIsVisColorMapping) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -152173,22 +153621,22 @@ func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) MergeKibanaHTTPA
 	return err
 }
 
-// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color as a KibanaHTTPAPIsVisAutoColor
-func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
 	var body KibanaHTTPAPIsVisAutoColor
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color as the provided KibanaHTTPAPIsVisAutoColor
-func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color, using the provided KibanaHTTPAPIsVisAutoColor
-func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -152199,12 +153647,74 @@ func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) MergeKibanaHTTPA
 	return err
 }
 
-func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) MarshalJSON() ([]byte, error) {
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color) UnmarshalJSON(b []byte) error {
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_0_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableESQLByValuePanelRows0 returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item as a KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item) AsKibanaHTTPAPIsVisDatatableESQLByValuePanelRows0() (KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLByValuePanelRows0 overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item as the provided KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item) FromKibanaHTTPAPIsVisDatatableESQLByValuePanelRows0(v KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLByValuePanelRows0 performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item, using the provided KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item) MergeKibanaHTTPAPIsVisDatatableESQLByValuePanelRows0(v KibanaHTTPAPIsVisDatatableESQLByValuePanelRows0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableESQLRowProgressBar returns the union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item as a KibanaHTTPAPIsVisDatatableESQLRowProgressBar
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item) AsKibanaHTTPAPIsVisDatatableESQLRowProgressBar() (KibanaHTTPAPIsVisDatatableESQLRowProgressBar, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLRowProgressBar
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLRowProgressBar overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item as the provided KibanaHTTPAPIsVisDatatableESQLRowProgressBar
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item) FromKibanaHTTPAPIsVisDatatableESQLRowProgressBar(v KibanaHTTPAPIsVisDatatableESQLRowProgressBar) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLRowProgressBar performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item, using the provided KibanaHTTPAPIsVisDatatableESQLRowProgressBar
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item) MergeKibanaHTTPAPIsVisDatatableESQLRowProgressBar(v KibanaHTTPAPIsVisDatatableESQLRowProgressBar) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -152297,6 +153807,762 @@ func (t *KibanaHTTPAPIsVisDatatableESQLMetric_Color) UnmarshalJSON(b []byte) err
 	return err
 }
 
+// AsKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBar as a KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) AsKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle() (KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBar as the provided KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) FromKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle(v KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBar, using the provided KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) MergeKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle(v KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBar as a KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) AsKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid() (KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBar as the provided KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) FromKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid(v KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBar, using the provided KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) MergeKibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid(v KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBar as a KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) AsKibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient() (KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBar as the provided KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) FromKibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient(v KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBar, using the provided KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) MergeKibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient(v KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBar) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePalette returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color as a KibanaHTTPAPIsVisColorByValuePalette
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) AsKibanaHTTPAPIsVisColorByValuePalette() (KibanaHTTPAPIsVisColorByValuePalette, error) {
+	var body KibanaHTTPAPIsVisColorByValuePalette
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePalette overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color as the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) FromKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePalette performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) MergeKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValueAbsolute returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color as a KibanaHTTPAPIsVisColorByValueAbsolute
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) AsKibanaHTTPAPIsVisColorByValueAbsolute() (KibanaHTTPAPIsVisColorByValueAbsolute, error) {
+	var body KibanaHTTPAPIsVisColorByValueAbsolute
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValueAbsolute overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color as the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) FromKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValueAbsolute performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) MergeKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePercentage returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color as a KibanaHTTPAPIsVisColorByValuePercentage
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) AsKibanaHTTPAPIsVisColorByValuePercentage() (KibanaHTTPAPIsVisColorByValuePercentage, error) {
+	var body KibanaHTTPAPIsVisColorByValuePercentage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePercentage overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color as the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) FromKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePercentage performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) MergeKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarGradient_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisStaticColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color as a KibanaHTTPAPIsVisStaticColor
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color) AsKibanaHTTPAPIsVisStaticColor() (KibanaHTTPAPIsVisStaticColor, error) {
+	var body KibanaHTTPAPIsVisStaticColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisStaticColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color as the provided KibanaHTTPAPIsVisStaticColor
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color) FromKibanaHTTPAPIsVisStaticColor(v KibanaHTTPAPIsVisStaticColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisStaticColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color, using the provided KibanaHTTPAPIsVisStaticColor
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color) MergeKibanaHTTPAPIsVisStaticColor(v KibanaHTTPAPIsVisStaticColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSingle_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePalette returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color as a KibanaHTTPAPIsVisColorByValuePalette
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) AsKibanaHTTPAPIsVisColorByValuePalette() (KibanaHTTPAPIsVisColorByValuePalette, error) {
+	var body KibanaHTTPAPIsVisColorByValuePalette
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePalette overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color as the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) FromKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePalette performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) MergeKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValueAbsolute returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color as a KibanaHTTPAPIsVisColorByValueAbsolute
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) AsKibanaHTTPAPIsVisColorByValueAbsolute() (KibanaHTTPAPIsVisColorByValueAbsolute, error) {
+	var body KibanaHTTPAPIsVisColorByValueAbsolute
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValueAbsolute overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color as the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) FromKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValueAbsolute performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) MergeKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePercentage returns the union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color as a KibanaHTTPAPIsVisColorByValuePercentage
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) AsKibanaHTTPAPIsVisColorByValuePercentage() (KibanaHTTPAPIsVisColorByValuePercentage, error) {
+	var body KibanaHTTPAPIsVisColorByValuePercentage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePercentage overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color as the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) FromKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePercentage performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) MergeKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLMetricProgressBarSolid_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBar as a KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBar) AsKibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle() (KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBar as the provided KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBar) FromKibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle(v KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBar, using the provided KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBar) MergeKibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle(v KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBar as a KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBar) AsKibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid() (KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBar as the provided KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBar) FromKibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid(v KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBar, using the provided KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBar) MergeKibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid(v KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBar as a KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBar) AsKibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient() (KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient, error) {
+	var body KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBar as the provided KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBar) FromKibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient(v KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBar, using the provided KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBar) MergeKibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient(v KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBar) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBar) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePalette returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color as a KibanaHTTPAPIsVisColorByValuePalette
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) AsKibanaHTTPAPIsVisColorByValuePalette() (KibanaHTTPAPIsVisColorByValuePalette, error) {
+	var body KibanaHTTPAPIsVisColorByValuePalette
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePalette overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color as the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) FromKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePalette performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) MergeKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValueAbsolute returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color as a KibanaHTTPAPIsVisColorByValueAbsolute
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) AsKibanaHTTPAPIsVisColorByValueAbsolute() (KibanaHTTPAPIsVisColorByValueAbsolute, error) {
+	var body KibanaHTTPAPIsVisColorByValueAbsolute
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValueAbsolute overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color as the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) FromKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValueAbsolute performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) MergeKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePercentage returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color as a KibanaHTTPAPIsVisColorByValuePercentage
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) AsKibanaHTTPAPIsVisColorByValuePercentage() (KibanaHTTPAPIsVisColorByValuePercentage, error) {
+	var body KibanaHTTPAPIsVisColorByValuePercentage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePercentage overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color as the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) FromKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePercentage performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) MergeKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarGradient_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisStaticColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color as a KibanaHTTPAPIsVisStaticColor
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color) AsKibanaHTTPAPIsVisStaticColor() (KibanaHTTPAPIsVisStaticColor, error) {
+	var body KibanaHTTPAPIsVisStaticColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisStaticColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color as the provided KibanaHTTPAPIsVisStaticColor
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color) FromKibanaHTTPAPIsVisStaticColor(v KibanaHTTPAPIsVisStaticColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisStaticColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color, using the provided KibanaHTTPAPIsVisStaticColor
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color) MergeKibanaHTTPAPIsVisStaticColor(v KibanaHTTPAPIsVisStaticColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSingle_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePalette returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color as a KibanaHTTPAPIsVisColorByValuePalette
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) AsKibanaHTTPAPIsVisColorByValuePalette() (KibanaHTTPAPIsVisColorByValuePalette, error) {
+	var body KibanaHTTPAPIsVisColorByValuePalette
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePalette overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color as the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) FromKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePalette performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) MergeKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValueAbsolute returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color as a KibanaHTTPAPIsVisColorByValueAbsolute
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) AsKibanaHTTPAPIsVisColorByValueAbsolute() (KibanaHTTPAPIsVisColorByValueAbsolute, error) {
+	var body KibanaHTTPAPIsVisColorByValueAbsolute
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValueAbsolute overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color as the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) FromKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValueAbsolute performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) MergeKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePercentage returns the union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color as a KibanaHTTPAPIsVisColorByValuePercentage
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) AsKibanaHTTPAPIsVisColorByValuePercentage() (KibanaHTTPAPIsVisColorByValuePercentage, error) {
+	var body KibanaHTTPAPIsVisColorByValuePercentage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePercentage overwrites any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color as the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) FromKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePercentage performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) MergeKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableESQLRowProgressBarSolid_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsKibanaHTTPAPIsKbnDataViewReferenceSchema returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource as a KibanaHTTPAPIsKbnDataViewReferenceSchema
 func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) AsKibanaHTTPAPIsKbnDataViewReferenceSchema() (KibanaHTTPAPIsKbnDataViewReferenceSchema, error) {
 	var body KibanaHTTPAPIsKbnDataViewReferenceSchema
@@ -152306,7 +154572,6 @@ func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) AsKibanaHTTPAPI
 
 // FromKibanaHTTPAPIsKbnDataViewReferenceSchema overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource as the provided KibanaHTTPAPIsKbnDataViewReferenceSchema
 func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) FromKibanaHTTPAPIsKbnDataViewReferenceSchema(v KibanaHTTPAPIsKbnDataViewReferenceSchema) error {
-	v.Type = "data_view_reference"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -152314,7 +154579,6 @@ func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) FromKibanaHTTP
 
 // MergeKibanaHTTPAPIsKbnDataViewReferenceSchema performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource, using the provided KibanaHTTPAPIsKbnDataViewReferenceSchema
 func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) MergeKibanaHTTPAPIsKbnDataViewReferenceSchema(v KibanaHTTPAPIsKbnDataViewReferenceSchema) error {
-	v.Type = "data_view_reference"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -152334,7 +154598,6 @@ func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) AsKibanaHTTPAPI
 
 // FromKibanaHTTPAPIsKbnDataViewSpecSchema overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource as the provided KibanaHTTPAPIsKbnDataViewSpecSchema
 func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) FromKibanaHTTPAPIsKbnDataViewSpecSchema(v KibanaHTTPAPIsKbnDataViewSpecSchema) error {
-	v.Type = "data_view_spec"
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
@@ -152342,7 +154605,6 @@ func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) FromKibanaHTTP
 
 // MergeKibanaHTTPAPIsKbnDataViewSpecSchema performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource, using the provided KibanaHTTPAPIsKbnDataViewSpecSchema
 func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) MergeKibanaHTTPAPIsKbnDataViewSpecSchema(v KibanaHTTPAPIsKbnDataViewSpecSchema) error {
-	v.Type = "data_view_spec"
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -152351,29 +154613,6 @@ func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) MergeKibanaHTT
 	merged, err := runtime.JSONMerge(t.union, b)
 	t.union = merged
 	return err
-}
-
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) Discriminator() (string, error) {
-	var discriminator struct {
-		Discriminator string `json:"type"`
-	}
-	err := json.Unmarshal(t.union, &discriminator)
-	return discriminator.Discriminator, err
-}
-
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) ValueByDiscriminator() (interface{}, error) {
-	discriminator, err := t.Discriminator()
-	if err != nil {
-		return nil, err
-	}
-	switch discriminator {
-	case "data_view_reference":
-		return t.AsKibanaHTTPAPIsKbnDataViewReferenceSchema()
-	case "data_view_spec":
-		return t.AsKibanaHTTPAPIsKbnDataViewSpecSchema()
-	default:
-		return nil, errors.New("unknown discriminator value: " + discriminator)
-	}
 }
 
 func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_DataSource) MarshalJSON() ([]byte, error) {
@@ -152474,22 +154713,22 @@ func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Drilldowns_Item) Unmarshal
 	return err
 }
 
-// AsKibanaHTTPAPIsVisDatatableMetricCountMetric returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as a KibanaHTTPAPIsVisDatatableMetricCountMetric
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) AsKibanaHTTPAPIsVisDatatableMetricCountMetric() (KibanaHTTPAPIsVisDatatableMetricCountMetric, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricCountMetric
+// AsKibanaHTTPAPIsVisColorByValue returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color as a KibanaHTTPAPIsVisColorByValue
+func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) AsKibanaHTTPAPIsVisColorByValue() (KibanaHTTPAPIsVisColorByValue, error) {
+	var body KibanaHTTPAPIsVisColorByValue
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisDatatableMetricCountMetric overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as the provided KibanaHTTPAPIsVisDatatableMetricCountMetric
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) FromKibanaHTTPAPIsVisDatatableMetricCountMetric(v KibanaHTTPAPIsVisDatatableMetricCountMetric) error {
+// FromKibanaHTTPAPIsVisColorByValue overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color as the provided KibanaHTTPAPIsVisColorByValue
+func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) FromKibanaHTTPAPIsVisColorByValue(v KibanaHTTPAPIsVisColorByValue) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisDatatableMetricCountMetric performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0, using the provided KibanaHTTPAPIsVisDatatableMetricCountMetric
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAPIsVisDatatableMetricCountMetric(v KibanaHTTPAPIsVisDatatableMetricCountMetric) error {
+// MergeKibanaHTTPAPIsVisColorByValue performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color, using the provided KibanaHTTPAPIsVisColorByValue
+func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) MergeKibanaHTTPAPIsVisColorByValue(v KibanaHTTPAPIsVisColorByValue) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -152500,22 +154739,22 @@ func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAP
 	return err
 }
 
-// AsKibanaHTTPAPIsVisDatatableMetricUniqueCountMetric returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as a KibanaHTTPAPIsVisDatatableMetricUniqueCountMetric
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) AsKibanaHTTPAPIsVisDatatableMetricUniqueCountMetric() (KibanaHTTPAPIsVisDatatableMetricUniqueCountMetric, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricUniqueCountMetric
+// AsKibanaHTTPAPIsVisColorMapping returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color as a KibanaHTTPAPIsVisColorMapping
+func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) AsKibanaHTTPAPIsVisColorMapping() (KibanaHTTPAPIsVisColorMapping, error) {
+	var body KibanaHTTPAPIsVisColorMapping
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisDatatableMetricUniqueCountMetric overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as the provided KibanaHTTPAPIsVisDatatableMetricUniqueCountMetric
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) FromKibanaHTTPAPIsVisDatatableMetricUniqueCountMetric(v KibanaHTTPAPIsVisDatatableMetricUniqueCountMetric) error {
+// FromKibanaHTTPAPIsVisColorMapping overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color as the provided KibanaHTTPAPIsVisColorMapping
+func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) FromKibanaHTTPAPIsVisColorMapping(v KibanaHTTPAPIsVisColorMapping) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisDatatableMetricUniqueCountMetric performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0, using the provided KibanaHTTPAPIsVisDatatableMetricUniqueCountMetric
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAPIsVisDatatableMetricUniqueCountMetric(v KibanaHTTPAPIsVisDatatableMetricUniqueCountMetric) error {
+// MergeKibanaHTTPAPIsVisColorMapping performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color, using the provided KibanaHTTPAPIsVisColorMapping
+func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) MergeKibanaHTTPAPIsVisColorMapping(v KibanaHTTPAPIsVisColorMapping) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -152526,22 +154765,22 @@ func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAP
 	return err
 }
 
-// AsKibanaHTTPAPIsVisDatatableMetricStatsMetric returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as a KibanaHTTPAPIsVisDatatableMetricStatsMetric
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) AsKibanaHTTPAPIsVisDatatableMetricStatsMetric() (KibanaHTTPAPIsVisDatatableMetricStatsMetric, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricStatsMetric
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisDatatableMetricStatsMetric overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as the provided KibanaHTTPAPIsVisDatatableMetricStatsMetric
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) FromKibanaHTTPAPIsVisDatatableMetricStatsMetric(v KibanaHTTPAPIsVisDatatableMetricStatsMetric) error {
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisDatatableMetricStatsMetric performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0, using the provided KibanaHTTPAPIsVisDatatableMetricStatsMetric
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAPIsVisDatatableMetricStatsMetric(v KibanaHTTPAPIsVisDatatableMetricStatsMetric) error {
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -152552,230 +154791,12 @@ func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAP
 	return err
 }
 
-// AsKibanaHTTPAPIsVisDatatableMetricSumMetric returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as a KibanaHTTPAPIsVisDatatableMetricSumMetric
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) AsKibanaHTTPAPIsVisDatatableMetricSumMetric() (KibanaHTTPAPIsVisDatatableMetricSumMetric, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricSumMetric
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKibanaHTTPAPIsVisDatatableMetricSumMetric overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as the provided KibanaHTTPAPIsVisDatatableMetricSumMetric
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) FromKibanaHTTPAPIsVisDatatableMetricSumMetric(v KibanaHTTPAPIsVisDatatableMetricSumMetric) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKibanaHTTPAPIsVisDatatableMetricSumMetric performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0, using the provided KibanaHTTPAPIsVisDatatableMetricSumMetric
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAPIsVisDatatableMetricSumMetric(v KibanaHTTPAPIsVisDatatableMetricSumMetric) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKibanaHTTPAPIsVisDatatableMetricLastValue returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as a KibanaHTTPAPIsVisDatatableMetricLastValue
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) AsKibanaHTTPAPIsVisDatatableMetricLastValue() (KibanaHTTPAPIsVisDatatableMetricLastValue, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricLastValue
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKibanaHTTPAPIsVisDatatableMetricLastValue overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as the provided KibanaHTTPAPIsVisDatatableMetricLastValue
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) FromKibanaHTTPAPIsVisDatatableMetricLastValue(v KibanaHTTPAPIsVisDatatableMetricLastValue) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKibanaHTTPAPIsVisDatatableMetricLastValue performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0, using the provided KibanaHTTPAPIsVisDatatableMetricLastValue
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAPIsVisDatatableMetricLastValue(v KibanaHTTPAPIsVisDatatableMetricLastValue) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKibanaHTTPAPIsVisDatatableMetricPercentile returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as a KibanaHTTPAPIsVisDatatableMetricPercentile
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) AsKibanaHTTPAPIsVisDatatableMetricPercentile() (KibanaHTTPAPIsVisDatatableMetricPercentile, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricPercentile
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKibanaHTTPAPIsVisDatatableMetricPercentile overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as the provided KibanaHTTPAPIsVisDatatableMetricPercentile
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) FromKibanaHTTPAPIsVisDatatableMetricPercentile(v KibanaHTTPAPIsVisDatatableMetricPercentile) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKibanaHTTPAPIsVisDatatableMetricPercentile performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0, using the provided KibanaHTTPAPIsVisDatatableMetricPercentile
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAPIsVisDatatableMetricPercentile(v KibanaHTTPAPIsVisDatatableMetricPercentile) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKibanaHTTPAPIsVisDatatableMetricPercentileRanks returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as a KibanaHTTPAPIsVisDatatableMetricPercentileRanks
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) AsKibanaHTTPAPIsVisDatatableMetricPercentileRanks() (KibanaHTTPAPIsVisDatatableMetricPercentileRanks, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricPercentileRanks
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKibanaHTTPAPIsVisDatatableMetricPercentileRanks overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0 as the provided KibanaHTTPAPIsVisDatatableMetricPercentileRanks
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) FromKibanaHTTPAPIsVisDatatableMetricPercentileRanks(v KibanaHTTPAPIsVisDatatableMetricPercentileRanks) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKibanaHTTPAPIsVisDatatableMetricPercentileRanks performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0, using the provided KibanaHTTPAPIsVisDatatableMetricPercentileRanks
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MergeKibanaHTTPAPIsVisDatatableMetricPercentileRanks(v KibanaHTTPAPIsVisDatatableMetricPercentileRanks) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) MarshalJSON() ([]byte, error) {
+func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics0) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsKibanaHTTPAPIsVisDatatableMetricDifferences returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 as a KibanaHTTPAPIsVisDatatableMetricDifferences
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) AsKibanaHTTPAPIsVisDatatableMetricDifferences() (KibanaHTTPAPIsVisDatatableMetricDifferences, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricDifferences
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKibanaHTTPAPIsVisDatatableMetricDifferences overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 as the provided KibanaHTTPAPIsVisDatatableMetricDifferences
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) FromKibanaHTTPAPIsVisDatatableMetricDifferences(v KibanaHTTPAPIsVisDatatableMetricDifferences) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKibanaHTTPAPIsVisDatatableMetricDifferences performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1, using the provided KibanaHTTPAPIsVisDatatableMetricDifferences
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) MergeKibanaHTTPAPIsVisDatatableMetricDifferences(v KibanaHTTPAPIsVisDatatableMetricDifferences) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKibanaHTTPAPIsVisDatatableMetricMovingAverage returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 as a KibanaHTTPAPIsVisDatatableMetricMovingAverage
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) AsKibanaHTTPAPIsVisDatatableMetricMovingAverage() (KibanaHTTPAPIsVisDatatableMetricMovingAverage, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricMovingAverage
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKibanaHTTPAPIsVisDatatableMetricMovingAverage overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 as the provided KibanaHTTPAPIsVisDatatableMetricMovingAverage
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) FromKibanaHTTPAPIsVisDatatableMetricMovingAverage(v KibanaHTTPAPIsVisDatatableMetricMovingAverage) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKibanaHTTPAPIsVisDatatableMetricMovingAverage performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1, using the provided KibanaHTTPAPIsVisDatatableMetricMovingAverage
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) MergeKibanaHTTPAPIsVisDatatableMetricMovingAverage(v KibanaHTTPAPIsVisDatatableMetricMovingAverage) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKibanaHTTPAPIsVisDatatableMetricCumulativeSum returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 as a KibanaHTTPAPIsVisDatatableMetricCumulativeSum
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) AsKibanaHTTPAPIsVisDatatableMetricCumulativeSum() (KibanaHTTPAPIsVisDatatableMetricCumulativeSum, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricCumulativeSum
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKibanaHTTPAPIsVisDatatableMetricCumulativeSum overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 as the provided KibanaHTTPAPIsVisDatatableMetricCumulativeSum
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) FromKibanaHTTPAPIsVisDatatableMetricCumulativeSum(v KibanaHTTPAPIsVisDatatableMetricCumulativeSum) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKibanaHTTPAPIsVisDatatableMetricCumulativeSum performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1, using the provided KibanaHTTPAPIsVisDatatableMetricCumulativeSum
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) MergeKibanaHTTPAPIsVisDatatableMetricCumulativeSum(v KibanaHTTPAPIsVisDatatableMetricCumulativeSum) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKibanaHTTPAPIsVisDatatableMetricCounterRate returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 as a KibanaHTTPAPIsVisDatatableMetricCounterRate
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) AsKibanaHTTPAPIsVisDatatableMetricCounterRate() (KibanaHTTPAPIsVisDatatableMetricCounterRate, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricCounterRate
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKibanaHTTPAPIsVisDatatableMetricCounterRate overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 as the provided KibanaHTTPAPIsVisDatatableMetricCounterRate
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) FromKibanaHTTPAPIsVisDatatableMetricCounterRate(v KibanaHTTPAPIsVisDatatableMetricCounterRate) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKibanaHTTPAPIsVisDatatableMetricCounterRate performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1, using the provided KibanaHTTPAPIsVisDatatableMetricCounterRate
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) MergeKibanaHTTPAPIsVisDatatableMetricCounterRate(v KibanaHTTPAPIsVisDatatableMetricCounterRate) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	return b, err
-}
-
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) UnmarshalJSON(b []byte) error {
+func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_0_Color) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -152806,48 +154827,22 @@ func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) MergeKibanaH
 	return err
 }
 
-// AsKibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item as a KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) AsKibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1() (KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1, error) {
-	var body KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1
+// AsKibanaHTTPAPIsVisDatatableProgressBar returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item as a KibanaHTTPAPIsVisDatatableProgressBar
+func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) AsKibanaHTTPAPIsVisDatatableProgressBar() (KibanaHTTPAPIsVisDatatableProgressBar, error) {
+	var body KibanaHTTPAPIsVisDatatableProgressBar
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromKibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item as the provided KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) FromKibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1(v KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) error {
+// FromKibanaHTTPAPIsVisDatatableProgressBar overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item as the provided KibanaHTTPAPIsVisDatatableProgressBar
+func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) FromKibanaHTTPAPIsVisDatatableProgressBar(v KibanaHTTPAPIsVisDatatableProgressBar) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeKibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1 performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item, using the provided KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) MergeKibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1(v KibanaHTTPAPIsVisDatatableNoESQLByValuePanelMetrics1) error {
-	b, err := json.Marshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsKibanaHTTPAPIsVisDatatableMetricFormula returns the union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item as a KibanaHTTPAPIsVisDatatableMetricFormula
-func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) AsKibanaHTTPAPIsVisDatatableMetricFormula() (KibanaHTTPAPIsVisDatatableMetricFormula, error) {
-	var body KibanaHTTPAPIsVisDatatableMetricFormula
-	err := json.Unmarshal(t.union, &body)
-	return body, err
-}
-
-// FromKibanaHTTPAPIsVisDatatableMetricFormula overwrites any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item as the provided KibanaHTTPAPIsVisDatatableMetricFormula
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) FromKibanaHTTPAPIsVisDatatableMetricFormula(v KibanaHTTPAPIsVisDatatableMetricFormula) error {
-	b, err := json.Marshal(v)
-	t.union = b
-	return err
-}
-
-// MergeKibanaHTTPAPIsVisDatatableMetricFormula performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item, using the provided KibanaHTTPAPIsVisDatatableMetricFormula
-func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) MergeKibanaHTTPAPIsVisDatatableMetricFormula(v KibanaHTTPAPIsVisDatatableMetricFormula) error {
+// MergeKibanaHTTPAPIsVisDatatableProgressBar performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item, using the provided KibanaHTTPAPIsVisDatatableProgressBar
+func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_Metrics_Item) MergeKibanaHTTPAPIsVisDatatableProgressBar(v KibanaHTTPAPIsVisDatatableProgressBar) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -153144,6 +155139,446 @@ func (t KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_SplitMetricsBy_Item) Marsha
 }
 
 func (t *KibanaHTTPAPIsVisDatatableNoESQLByValuePanel_SplitMetricsBy_Item) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableProgressBarSingle returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBar as a KibanaHTTPAPIsVisDatatableProgressBarSingle
+func (t KibanaHTTPAPIsVisDatatableProgressBar) AsKibanaHTTPAPIsVisDatatableProgressBarSingle() (KibanaHTTPAPIsVisDatatableProgressBarSingle, error) {
+	var body KibanaHTTPAPIsVisDatatableProgressBarSingle
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableProgressBarSingle overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBar as the provided KibanaHTTPAPIsVisDatatableProgressBarSingle
+func (t *KibanaHTTPAPIsVisDatatableProgressBar) FromKibanaHTTPAPIsVisDatatableProgressBarSingle(v KibanaHTTPAPIsVisDatatableProgressBarSingle) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableProgressBarSingle performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBar, using the provided KibanaHTTPAPIsVisDatatableProgressBarSingle
+func (t *KibanaHTTPAPIsVisDatatableProgressBar) MergeKibanaHTTPAPIsVisDatatableProgressBarSingle(v KibanaHTTPAPIsVisDatatableProgressBarSingle) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableProgressBarSolid returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBar as a KibanaHTTPAPIsVisDatatableProgressBarSolid
+func (t KibanaHTTPAPIsVisDatatableProgressBar) AsKibanaHTTPAPIsVisDatatableProgressBarSolid() (KibanaHTTPAPIsVisDatatableProgressBarSolid, error) {
+	var body KibanaHTTPAPIsVisDatatableProgressBarSolid
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableProgressBarSolid overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBar as the provided KibanaHTTPAPIsVisDatatableProgressBarSolid
+func (t *KibanaHTTPAPIsVisDatatableProgressBar) FromKibanaHTTPAPIsVisDatatableProgressBarSolid(v KibanaHTTPAPIsVisDatatableProgressBarSolid) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableProgressBarSolid performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBar, using the provided KibanaHTTPAPIsVisDatatableProgressBarSolid
+func (t *KibanaHTTPAPIsVisDatatableProgressBar) MergeKibanaHTTPAPIsVisDatatableProgressBarSolid(v KibanaHTTPAPIsVisDatatableProgressBarSolid) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableProgressBarGradient returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBar as a KibanaHTTPAPIsVisDatatableProgressBarGradient
+func (t KibanaHTTPAPIsVisDatatableProgressBar) AsKibanaHTTPAPIsVisDatatableProgressBarGradient() (KibanaHTTPAPIsVisDatatableProgressBarGradient, error) {
+	var body KibanaHTTPAPIsVisDatatableProgressBarGradient
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableProgressBarGradient overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBar as the provided KibanaHTTPAPIsVisDatatableProgressBarGradient
+func (t *KibanaHTTPAPIsVisDatatableProgressBar) FromKibanaHTTPAPIsVisDatatableProgressBarGradient(v KibanaHTTPAPIsVisDatatableProgressBarGradient) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableProgressBarGradient performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBar, using the provided KibanaHTTPAPIsVisDatatableProgressBarGradient
+func (t *KibanaHTTPAPIsVisDatatableProgressBar) MergeKibanaHTTPAPIsVisDatatableProgressBarGradient(v KibanaHTTPAPIsVisDatatableProgressBarGradient) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableProgressBar) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableProgressBar) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePalette returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color as a KibanaHTTPAPIsVisColorByValuePalette
+func (t KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) AsKibanaHTTPAPIsVisColorByValuePalette() (KibanaHTTPAPIsVisColorByValuePalette, error) {
+	var body KibanaHTTPAPIsVisColorByValuePalette
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePalette overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color as the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) FromKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePalette performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) MergeKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValueAbsolute returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color as a KibanaHTTPAPIsVisColorByValueAbsolute
+func (t KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) AsKibanaHTTPAPIsVisColorByValueAbsolute() (KibanaHTTPAPIsVisColorByValueAbsolute, error) {
+	var body KibanaHTTPAPIsVisColorByValueAbsolute
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValueAbsolute overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color as the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) FromKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValueAbsolute performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) MergeKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePercentage returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color as a KibanaHTTPAPIsVisColorByValuePercentage
+func (t KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) AsKibanaHTTPAPIsVisColorByValuePercentage() (KibanaHTTPAPIsVisColorByValuePercentage, error) {
+	var body KibanaHTTPAPIsVisColorByValuePercentage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePercentage overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color as the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) FromKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePercentage performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarGradient_Color, using the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) MergeKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableProgressBarGradient_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisStaticColor returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarSingle_Color as a KibanaHTTPAPIsVisStaticColor
+func (t KibanaHTTPAPIsVisDatatableProgressBarSingle_Color) AsKibanaHTTPAPIsVisStaticColor() (KibanaHTTPAPIsVisStaticColor, error) {
+	var body KibanaHTTPAPIsVisStaticColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisStaticColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSingle_Color as the provided KibanaHTTPAPIsVisStaticColor
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSingle_Color) FromKibanaHTTPAPIsVisStaticColor(v KibanaHTTPAPIsVisStaticColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisStaticColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSingle_Color, using the provided KibanaHTTPAPIsVisStaticColor
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSingle_Color) MergeKibanaHTTPAPIsVisStaticColor(v KibanaHTTPAPIsVisStaticColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarSingle_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableProgressBarSingle_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSingle_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSingle_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSingle_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSingle_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableProgressBarSingle_Color) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSingle_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisAutoColor returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color as a KibanaHTTPAPIsVisAutoColor
+func (t KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) AsKibanaHTTPAPIsVisAutoColor() (KibanaHTTPAPIsVisAutoColor, error) {
+	var body KibanaHTTPAPIsVisAutoColor
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisAutoColor overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color as the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) FromKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisAutoColor performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisAutoColor
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) MergeKibanaHTTPAPIsVisAutoColor(v KibanaHTTPAPIsVisAutoColor) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePalette returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color as a KibanaHTTPAPIsVisColorByValuePalette
+func (t KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) AsKibanaHTTPAPIsVisColorByValuePalette() (KibanaHTTPAPIsVisColorByValuePalette, error) {
+	var body KibanaHTTPAPIsVisColorByValuePalette
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePalette overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color as the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) FromKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePalette performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisColorByValuePalette
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) MergeKibanaHTTPAPIsVisColorByValuePalette(v KibanaHTTPAPIsVisColorByValuePalette) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValueAbsolute returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color as a KibanaHTTPAPIsVisColorByValueAbsolute
+func (t KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) AsKibanaHTTPAPIsVisColorByValueAbsolute() (KibanaHTTPAPIsVisColorByValueAbsolute, error) {
+	var body KibanaHTTPAPIsVisColorByValueAbsolute
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValueAbsolute overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color as the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) FromKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValueAbsolute performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisColorByValueAbsolute
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) MergeKibanaHTTPAPIsVisColorByValueAbsolute(v KibanaHTTPAPIsVisColorByValueAbsolute) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisColorByValuePercentage returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color as a KibanaHTTPAPIsVisColorByValuePercentage
+func (t KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) AsKibanaHTTPAPIsVisColorByValuePercentage() (KibanaHTTPAPIsVisColorByValuePercentage, error) {
+	var body KibanaHTTPAPIsVisColorByValuePercentage
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisColorByValuePercentage overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color as the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) FromKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisColorByValuePercentage performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarSolid_Color, using the provided KibanaHTTPAPIsVisColorByValuePercentage
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) MergeKibanaHTTPAPIsVisColorByValuePercentage(v KibanaHTTPAPIsVisColorByValuePercentage) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableProgressBarSolid_Color) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableProgressBarValueRange0 returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarValueRange as a KibanaHTTPAPIsVisDatatableProgressBarValueRange0
+func (t KibanaHTTPAPIsVisDatatableProgressBarValueRange) AsKibanaHTTPAPIsVisDatatableProgressBarValueRange0() (KibanaHTTPAPIsVisDatatableProgressBarValueRange0, error) {
+	var body KibanaHTTPAPIsVisDatatableProgressBarValueRange0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableProgressBarValueRange0 overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarValueRange as the provided KibanaHTTPAPIsVisDatatableProgressBarValueRange0
+func (t *KibanaHTTPAPIsVisDatatableProgressBarValueRange) FromKibanaHTTPAPIsVisDatatableProgressBarValueRange0(v KibanaHTTPAPIsVisDatatableProgressBarValueRange0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableProgressBarValueRange0 performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarValueRange, using the provided KibanaHTTPAPIsVisDatatableProgressBarValueRange0
+func (t *KibanaHTTPAPIsVisDatatableProgressBarValueRange) MergeKibanaHTTPAPIsVisDatatableProgressBarValueRange0(v KibanaHTTPAPIsVisDatatableProgressBarValueRange0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsVisDatatableProgressBarValueRange1 returns the union data inside the KibanaHTTPAPIsVisDatatableProgressBarValueRange as a KibanaHTTPAPIsVisDatatableProgressBarValueRange1
+func (t KibanaHTTPAPIsVisDatatableProgressBarValueRange) AsKibanaHTTPAPIsVisDatatableProgressBarValueRange1() (KibanaHTTPAPIsVisDatatableProgressBarValueRange1, error) {
+	var body KibanaHTTPAPIsVisDatatableProgressBarValueRange1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsVisDatatableProgressBarValueRange1 overwrites any union data inside the KibanaHTTPAPIsVisDatatableProgressBarValueRange as the provided KibanaHTTPAPIsVisDatatableProgressBarValueRange1
+func (t *KibanaHTTPAPIsVisDatatableProgressBarValueRange) FromKibanaHTTPAPIsVisDatatableProgressBarValueRange1(v KibanaHTTPAPIsVisDatatableProgressBarValueRange1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsVisDatatableProgressBarValueRange1 performs a merge with any union data inside the KibanaHTTPAPIsVisDatatableProgressBarValueRange, using the provided KibanaHTTPAPIsVisDatatableProgressBarValueRange1
+func (t *KibanaHTTPAPIsVisDatatableProgressBarValueRange) MergeKibanaHTTPAPIsVisDatatableProgressBarValueRange1(v KibanaHTTPAPIsVisDatatableProgressBarValueRange1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t KibanaHTTPAPIsVisDatatableProgressBarValueRange) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *KibanaHTTPAPIsVisDatatableProgressBarValueRange) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -187883,6 +190318,440 @@ func (t *PutFleetCloudConnectorsCloudconnectoridJSONBody_Vars_AdditionalProperti
 	return err
 }
 
+// AsGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0 returns the union data inside the GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties as a GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0
+func (t GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties) AsGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0() (GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0, error) {
+	var body GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0 overwrites any union data inside the GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties as the provided GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0
+func (t *GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties) FromGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0(v GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0 performs a merge with any union data inside the GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties, using the provided GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0
+func (t *GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties) MergeGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0(v GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1 returns the union data inside the GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties as a GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1
+func (t GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties) AsGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1() (GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1, error) {
+	var body GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1 overwrites any union data inside the GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties as the provided GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1
+func (t *GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties) FromGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1(v GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1 performs a merge with any union data inside the GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties, using the provided GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1
+func (t *GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties) MergeGetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1(v GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsPolicySettings1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsPostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0 returns the union data inside the PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties as a PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0
+func (t PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties) AsPostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0() (PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0, error) {
+	var body PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0 overwrites any union data inside the PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties as the provided PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0
+func (t *PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties) FromPostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0(v PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0 performs a merge with any union data inside the PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties, using the provided PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0
+func (t *PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties) MergePostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0(v PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1 returns the union data inside the PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties as a PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1
+func (t PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties) AsPostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1() (PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1, error) {
+	var body PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1 overwrites any union data inside the PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties as the provided PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1
+func (t *PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties) FromPostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1(v PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1 performs a merge with any union data inside the PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties, using the provided PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1
+func (t *PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties) MergePostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1(v PostFleetCloudOnboardingDeploymentsJSONBodyPolicySettings1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PostFleetCloudOnboardingDeploymentsJSONBody_PolicySettings_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsPostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0 returns the union data inside the PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties as a PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0
+func (t PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties) AsPostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0() (PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0, error) {
+	var body PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0 overwrites any union data inside the PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties as the provided PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0
+func (t *PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties) FromPostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0(v PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0 performs a merge with any union data inside the PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties, using the provided PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0
+func (t *PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties) MergePostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0(v PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1 returns the union data inside the PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties as a PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1
+func (t PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties) AsPostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1() (PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1, error) {
+	var body PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1 overwrites any union data inside the PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties as the provided PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1
+func (t *PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties) FromPostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1(v PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1 performs a merge with any union data inside the PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties, using the provided PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1
+func (t *PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties) MergePostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1(v PostFleetCloudOnboardingDeployments200JSONResponseBodyItemPolicySettings1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0 returns the union data inside the GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties as a GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0
+func (t GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties) AsGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0() (GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0, error) {
+	var body GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0 overwrites any union data inside the GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties as the provided GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0
+func (t *GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties) FromGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0(v GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0 performs a merge with any union data inside the GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties, using the provided GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0
+func (t *GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties) MergeGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0(v GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1 returns the union data inside the GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties as a GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1
+func (t GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties) AsGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1() (GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1, error) {
+	var body GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1 overwrites any union data inside the GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties as the provided GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1
+func (t *GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties) FromGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1(v GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1 performs a merge with any union data inside the GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties, using the provided GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1
+func (t *GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties) MergeGetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1(v GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsPolicySettings1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 returns the union data inside the GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties as a GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0
+func (t GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) AsGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0() (GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0, error) {
+	var body GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 overwrites any union data inside the GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties as the provided GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0
+func (t *GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) FromGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0(v GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 performs a merge with any union data inside the GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties, using the provided GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0
+func (t *GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) MergeGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0(v GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 returns the union data inside the GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties as a GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1
+func (t GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) AsGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1() (GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1, error) {
+	var body GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 overwrites any union data inside the GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties as the provided GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1
+func (t *GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) FromGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1(v GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 performs a merge with any union data inside the GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties, using the provided GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1
+func (t *GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) MergeGetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1(v GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsPutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0 returns the union data inside the PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties as a PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0
+func (t PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties) AsPutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0() (PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0, error) {
+	var body PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0 overwrites any union data inside the PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties as the provided PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0
+func (t *PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties) FromPutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0(v PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0 performs a merge with any union data inside the PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties, using the provided PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0
+func (t *PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties) MergePutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0(v PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1 returns the union data inside the PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties as a PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1
+func (t PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties) AsPutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1() (PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1, error) {
+	var body PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1 overwrites any union data inside the PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties as the provided PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1
+func (t *PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties) FromPutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1(v PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1 performs a merge with any union data inside the PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties, using the provided PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1
+func (t *PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties) MergePutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1(v PutFleetCloudOnboardingDeploymentsIdJSONBodyPolicySettings1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PutFleetCloudOnboardingDeploymentsIdJSONBody_PolicySettings_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsPutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 returns the union data inside the PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties as a PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0
+func (t PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) AsPutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0() (PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0, error) {
+	var body PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 overwrites any union data inside the PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties as the provided PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0
+func (t *PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) FromPutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0(v PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0 performs a merge with any union data inside the PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties, using the provided PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0
+func (t *PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) MergePutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0(v PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsPutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 returns the union data inside the PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties as a PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1
+func (t PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) AsPutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1() (PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1, error) {
+	var body PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromPutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 overwrites any union data inside the PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties as the provided PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1
+func (t *PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) FromPutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1(v PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergePutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1 performs a merge with any union data inside the PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties, using the provided PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1
+func (t *PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) MergePutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1(v PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemPolicySettings1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsGetFleetDataStreams200JSONResponseBodyDataStreamsSizeInBytesFormatted0 returns the union data inside the GetFleetDataStreams200JSONResponseBody_DataStreams_SizeInBytesFormatted as a GetFleetDataStreams200JSONResponseBodyDataStreamsSizeInBytesFormatted0
 func (t GetFleetDataStreams200JSONResponseBody_DataStreams_SizeInBytesFormatted) AsGetFleetDataStreams200JSONResponseBodyDataStreamsSizeInBytesFormatted0() (GetFleetDataStreams200JSONResponseBodyDataStreamsSizeInBytesFormatted0, error) {
 	var body GetFleetDataStreams200JSONResponseBodyDataStreamsSizeInBytesFormatted0
@@ -195556,6 +198425,11 @@ type ClientInterface interface {
 
 	PostFleetHealthCheck(ctx context.Context, body PostFleetHealthCheckJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ReceiveProvisioningCallbackWithBody request with any body
+	ReceiveProvisioningCallbackWithBody(ctx context.Context, callbackId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ReceiveProvisioningCallback(ctx context.Context, callbackId string, body ReceiveProvisioningCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetFleetKubernetes request
 	GetFleetKubernetes(ctx context.Context, params *GetFleetKubernetesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -195993,11 +198867,6 @@ type ClientInterface interface {
 	ConfigureRiskEngineSavedObjectWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	ConfigureRiskEngineSavedObject(ctx context.Context, body ConfigureRiskEngineSavedObjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	// ScheduleRiskEngineNowWithBody request with any body
-	ScheduleRiskEngineNowWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
-
-	ScheduleRiskEngineNow(ctx context.Context, body ScheduleRiskEngineNowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetRiskScoreHistory request
 	GetRiskScoreHistory(ctx context.Context, params *GetRiskScoreHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -204608,6 +207477,30 @@ func (c *Client) PostFleetHealthCheck(ctx context.Context, body PostFleetHealthC
 	return c.Client.Do(req)
 }
 
+func (c *Client) ReceiveProvisioningCallbackWithBody(ctx context.Context, callbackId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReceiveProvisioningCallbackRequestWithBody(c.Server, callbackId, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ReceiveProvisioningCallback(ctx context.Context, callbackId string, body ReceiveProvisioningCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReceiveProvisioningCallbackRequest(c.Server, callbackId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) GetFleetKubernetes(ctx context.Context, params *GetFleetKubernetesParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetFleetKubernetesRequest(c.Server, params)
 	if err != nil {
@@ -206554,30 +209447,6 @@ func (c *Client) ConfigureRiskEngineSavedObjectWithBody(ctx context.Context, con
 
 func (c *Client) ConfigureRiskEngineSavedObject(ctx context.Context, body ConfigureRiskEngineSavedObjectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConfigureRiskEngineSavedObjectRequest(c.Server, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) ScheduleRiskEngineNowWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewScheduleRiskEngineNowRequestWithBody(c.Server, contentType, body)
-	if err != nil {
-		return nil, err
-	}
-	req = req.WithContext(ctx)
-	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
-		return nil, err
-	}
-	return c.Client.Do(req)
-}
-
-func (c *Client) ScheduleRiskEngineNow(ctx context.Context, body ScheduleRiskEngineNowJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewScheduleRiskEngineNowRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -233544,6 +236413,53 @@ func NewPostFleetHealthCheckRequestWithBody(server string, contentType string, b
 	return req, nil
 }
 
+// NewReceiveProvisioningCallbackRequest calls the generic ReceiveProvisioningCallback builder with application/json body
+func NewReceiveProvisioningCallbackRequest(server string, callbackId string, body ReceiveProvisioningCallbackJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReceiveProvisioningCallbackRequestWithBody(server, callbackId, "application/json", bodyReader)
+}
+
+// NewReceiveProvisioningCallbackRequestWithBody generates requests for ReceiveProvisioningCallback with any type of body
+func NewReceiveProvisioningCallbackRequestWithBody(server string, callbackId string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "callbackId", callbackId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/api/fleet/iac_provisioner/callbacks/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetFleetKubernetesRequest generates requests for GetFleetKubernetes
 func NewGetFleetKubernetesRequest(server string, params *GetFleetKubernetesParams) (*http.Request, error) {
 	var err error
@@ -239742,46 +242658,6 @@ func NewConfigureRiskEngineSavedObjectRequestWithBody(server string, contentType
 	}
 
 	req, err := http.NewRequest(http.MethodPatch, queryURL.String(), body)
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Add("Content-Type", contentType)
-
-	return req, nil
-}
-
-// NewScheduleRiskEngineNowRequest calls the generic ScheduleRiskEngineNow builder with application/json body
-func NewScheduleRiskEngineNowRequest(server string, body ScheduleRiskEngineNowJSONRequestBody) (*http.Request, error) {
-	var bodyReader io.Reader
-	buf, err := json.Marshal(body)
-	if err != nil {
-		return nil, err
-	}
-	bodyReader = bytes.NewReader(buf)
-	return NewScheduleRiskEngineNowRequestWithBody(server, "application/json", bodyReader)
-}
-
-// NewScheduleRiskEngineNowRequestWithBody generates requests for ScheduleRiskEngineNow with any type of body
-func NewScheduleRiskEngineNowRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
-	var err error
-
-	serverURL, err := url.Parse(server)
-	if err != nil {
-		return nil, err
-	}
-
-	operationPath := fmt.Sprintf("/api/risk_score/engine/schedule_now")
-	if operationPath[0] == '/' {
-		operationPath = "." + operationPath
-	}
-
-	queryURL, err := serverURL.Parse(operationPath)
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -253558,6 +256434,11 @@ type ClientWithResponsesInterface interface {
 
 	PostFleetHealthCheckWithResponse(ctx context.Context, body PostFleetHealthCheckJSONRequestBody, reqEditors ...RequestEditorFn) (*PostFleetHealthCheckResponse, error)
 
+	// ReceiveProvisioningCallbackWithBodyWithResponse request with any body
+	ReceiveProvisioningCallbackWithBodyWithResponse(ctx context.Context, callbackId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceiveProvisioningCallbackResponse, error)
+
+	ReceiveProvisioningCallbackWithResponse(ctx context.Context, callbackId string, body ReceiveProvisioningCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*ReceiveProvisioningCallbackResponse, error)
+
 	// GetFleetKubernetesWithResponse request
 	GetFleetKubernetesWithResponse(ctx context.Context, params *GetFleetKubernetesParams, reqEditors ...RequestEditorFn) (*GetFleetKubernetesResponse, error)
 
@@ -253995,11 +256876,6 @@ type ClientWithResponsesInterface interface {
 	ConfigureRiskEngineSavedObjectWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConfigureRiskEngineSavedObjectResponse, error)
 
 	ConfigureRiskEngineSavedObjectWithResponse(ctx context.Context, body ConfigureRiskEngineSavedObjectJSONRequestBody, reqEditors ...RequestEditorFn) (*ConfigureRiskEngineSavedObjectResponse, error)
-
-	// ScheduleRiskEngineNowWithBodyWithResponse request with any body
-	ScheduleRiskEngineNowWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ScheduleRiskEngineNowResponse, error)
-
-	ScheduleRiskEngineNowWithResponse(ctx context.Context, body ScheduleRiskEngineNowJSONRequestBody, reqEditors ...RequestEditorFn) (*ScheduleRiskEngineNowResponse, error)
 
 	// GetRiskScoreHistoryWithResponse request
 	GetRiskScoreHistoryWithResponse(ctx context.Context, params *GetRiskScoreHistoryParams, reqEditors ...RequestEditorFn) (*GetRiskScoreHistoryResponse, error)
@@ -258332,6 +261208,7 @@ type PostAlertingV2RulesResponse struct {
 	JSON400      *KibanaHTTPAPIsAlertingErrorResponse
 	JSON401      *KibanaHTTPAPIsAlertingErrorResponse
 	JSON403      *KibanaHTTPAPIsAlertingErrorResponse
+	JSON409      *KibanaHTTPAPIsAlertingErrorResponse
 	JSON500      *KibanaHTTPAPIsAlertingErrorResponse
 	JSON503      *KibanaHTTPAPIsAlertingErrorResponse
 }
@@ -261895,9 +264772,6 @@ type GetContextEngineAiIndexResponse struct {
 			// Managed Whether the AI Index is managed by a plugin and therefore immutable.
 			Managed bool `json:"managed"`
 
-			// MemoryEnabled Whether this AI Index accepts memory writes.
-			MemoryEnabled bool `json:"memory_enabled"`
-
 			// Sources Additional sources that provide context for the AI Index.
 			Sources []struct {
 				// Type `esql` for an ES|QL query, or `connector` for a data connector.
@@ -262217,9 +265091,6 @@ type GetContextEngineAiIndexAiindexidResponse struct {
 
 		// Managed Whether the AI Index is managed by a plugin and therefore immutable.
 		Managed bool `json:"managed"`
-
-		// MemoryEnabled Whether this AI Index accepts memory writes.
-		MemoryEnabled bool `json:"memory_enabled"`
 
 		// Sources Additional sources that provide context for the AI Index.
 		Sources []struct {
@@ -262979,8 +265850,8 @@ type PostDataViewsV2Response struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *struct {
-		// Data Defines an stored data source with a mandatory index pattern and optional settings like id, name, show hidden indices and field settings.
-		Data KibanaHTTPAPIsKbnSavedDataViewSpecSchema `json:"data"`
+		// Data A stored data view, including its deprecated scripted fields when it has any.
+		Data KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema `json:"data"`
 
 		// Id The ID of the data view.
 		Id string `json:"id"`
@@ -263071,8 +265942,8 @@ type GetDataViewsV2IdResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		// Data Defines an stored data source with a mandatory index pattern and optional settings like id, name, show hidden indices and field settings.
-		Data KibanaHTTPAPIsKbnSavedDataViewSpecSchema `json:"data"`
+		// Data A stored data view, including its deprecated scripted fields when it has any.
+		Data KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema `json:"data"`
 
 		// Id The ID of the data view.
 		Id string `json:"id"`
@@ -263134,8 +266005,8 @@ type PutDataViewsV2IdResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		// Data Defines an stored data source with a mandatory index pattern and optional settings like id, name, show hidden indices and field settings.
-		Data KibanaHTTPAPIsKbnSavedDataViewSpecSchema `json:"data"`
+		// Data A stored data view, including its deprecated scripted fields when it has any.
+		Data KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema `json:"data"`
 
 		// Id The ID of the data view.
 		Id string `json:"id"`
@@ -263168,8 +266039,8 @@ type PutDataViewsV2IdResponse struct {
 		} `json:"meta"`
 	}
 	JSON201 *struct {
-		// Data Defines an stored data source with a mandatory index pattern and optional settings like id, name, show hidden indices and field settings.
-		Data KibanaHTTPAPIsKbnSavedDataViewSpecSchema `json:"data"`
+		// Data A stored data view, including its deprecated scripted fields when it has any.
+		Data KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema `json:"data"`
 
 		// Id The ID of the data view.
 		Id string `json:"id"`
@@ -266544,7 +269415,10 @@ type GetFleetAgentDownloadSourcesResponse struct {
 
 			// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 			ProxyId *string `json:"proxy_id,omitempty"`
-			Secrets *struct {
+
+			// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+			ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+			Secrets          *struct {
 				Auth *struct {
 					ApiKey   *GetFleetAgentDownloadSources200JSONResponseBody_Items_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 					Password *GetFleetAgentDownloadSources200JSONResponseBody_Items_Secrets_Auth_Password `json:"password,omitempty"`
@@ -266618,7 +269492,10 @@ type PostFleetAgentDownloadSourcesResponse struct {
 
 			// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 			ProxyId *string `json:"proxy_id,omitempty"`
-			Secrets *struct {
+
+			// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+			ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+			Secrets          *struct {
 				Auth *struct {
 					ApiKey   *PostFleetAgentDownloadSources200JSONResponseBody_Item_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 					Password *PostFleetAgentDownloadSources200JSONResponseBody_Item_Secrets_Auth_Password `json:"password,omitempty"`
@@ -266728,7 +269605,10 @@ type GetFleetAgentDownloadSourcesSourceidResponse struct {
 
 			// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 			ProxyId *string `json:"proxy_id,omitempty"`
-			Secrets *struct {
+
+			// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+			ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+			Secrets          *struct {
 				Auth *struct {
 					ApiKey   *GetFleetAgentDownloadSourcesSourceid200JSONResponseBody_Item_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 					Password *GetFleetAgentDownloadSourcesSourceid200JSONResponseBody_Item_Secrets_Auth_Password `json:"password,omitempty"`
@@ -266799,7 +269679,10 @@ type PutFleetAgentDownloadSourcesSourceidResponse struct {
 
 			// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 			ProxyId *string `json:"proxy_id,omitempty"`
-			Secrets *struct {
+
+			// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+			ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+			Secrets          *struct {
 				Auth *struct {
 					ApiKey   *PutFleetAgentDownloadSourcesSourceid200JSONResponseBody_Item_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 					Password *PutFleetAgentDownloadSourcesSourceid200JSONResponseBody_Item_Secrets_Auth_Password `json:"password,omitempty"`
@@ -269950,7 +272833,7 @@ type GetFleetCloudOnboardingDeploymentsResponse struct {
 			PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 			// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-			PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+			PolicySettings *map[string]*GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 			// Provider Cloud provider.
 			Provider GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsProvider `json:"provider"`
@@ -270122,7 +273005,7 @@ type PostFleetCloudOnboardingDeploymentsResponse struct {
 			PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 			// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-			PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+			PolicySettings *map[string]*PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 			// Provider Cloud provider.
 			Provider PostFleetCloudOnboardingDeployments200JSONResponseBodyItemProvider `json:"provider"`
@@ -270284,7 +273167,7 @@ type GetFleetCloudOnboardingDeploymentsConnectorConnectoridResponse struct {
 			PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 			// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-			PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+			PolicySettings *map[string]*GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 			// Provider Cloud provider.
 			Provider GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsProvider `json:"provider"`
@@ -270488,7 +273371,7 @@ type GetFleetCloudOnboardingDeploymentsIdResponse struct {
 			PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 			// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-			PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+			PolicySettings *map[string]*GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 			// Provider Cloud provider.
 			Provider GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemProvider `json:"provider"`
@@ -270653,7 +273536,7 @@ type PutFleetCloudOnboardingDeploymentsIdResponse struct {
 			PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 			// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-			PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+			PolicySettings *map[string]*PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 			// Provider Cloud provider.
 			Provider PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemProvider `json:"provider"`
@@ -272602,6 +275485,63 @@ func (r PostFleetHealthCheckResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PostFleetHealthCheckResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type ReceiveProvisioningCallbackResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Status State of the callback record. `pending`: waiting for the stack. `receiving`: a report is being applied. `received`: values stored and the identity exists. `cancelled`: the form stopped waiting and the token is refused.
+		Status ReceiveProvisioningCallback200JSONResponseBodyStatus `json:"status"`
+	}
+	JSON400 *struct {
+		Attributes interface{} `json:"attributes"`
+		Error      *string     `json:"error,omitempty"`
+		ErrorType  *string     `json:"errorType,omitempty"`
+		Message    string      `json:"message"`
+		StatusCode *float32    `json:"statusCode,omitempty"`
+	}
+	JSON404 *struct {
+		Message string `json:"message"`
+	}
+	JSON409 *struct {
+		Attributes interface{} `json:"attributes"`
+		Error      *string     `json:"error,omitempty"`
+		ErrorType  *string     `json:"errorType,omitempty"`
+		Message    string      `json:"message"`
+		StatusCode *float32    `json:"statusCode,omitempty"`
+	}
+	JSON410 *struct {
+		Attributes interface{} `json:"attributes"`
+		Error      *string     `json:"error,omitempty"`
+		ErrorType  *string     `json:"errorType,omitempty"`
+		Message    string      `json:"message"`
+		StatusCode *float32    `json:"statusCode,omitempty"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r ReceiveProvisioningCallbackResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReceiveProvisioningCallbackResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReceiveProvisioningCallbackResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -275524,11 +278464,6 @@ type FindSlosOpResponse struct {
 		Message    string  `json:"message"`
 		StatusCode float32 `json:"statusCode"`
 	}
-	JSON404 *struct {
-		Error      string  `json:"error"`
-		Message    string  `json:"message"`
-		StatusCode float32 `json:"statusCode"`
-	}
 }
 
 // Status returns HTTPResponse.Status
@@ -275575,6 +278510,11 @@ type CreateSloOpResponse struct {
 		StatusCode float32 `json:"statusCode"`
 	}
 	JSON409 *struct {
+		Error      string  `json:"error"`
+		Message    string  `json:"message"`
+		StatusCode float32 `json:"statusCode"`
+	}
+	JSON503 *struct {
 		Error      string  `json:"error"`
 		Message    string  `json:"message"`
 		StatusCode float32 `json:"statusCode"`
@@ -275654,12 +278594,7 @@ type BulkDeleteStatusOpResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *KibanaHTTPAPIsSLOBulkDeleteStatusResponse
-	JSON400      *struct {
-		Error      string  `json:"error"`
-		Message    string  `json:"message"`
-		StatusCode float32 `json:"statusCode"`
-	}
-	JSON401 *struct {
+	JSON401      *struct {
 		Error      string  `json:"error"`
 		Message    string  `json:"message"`
 		StatusCode float32 `json:"statusCode"`
@@ -275997,6 +278932,11 @@ type UpdateSloOpResponse struct {
 		Message    string  `json:"message"`
 		StatusCode float32 `json:"statusCode"`
 	}
+	JSON503 *struct {
+		Error      string  `json:"error"`
+		Message    string  `json:"message"`
+		StatusCode float32 `json:"statusCode"`
+	}
 }
 
 // Status returns HTTPResponse.Status
@@ -276043,6 +278983,11 @@ type ResetSloOpResponse struct {
 		StatusCode float32 `json:"statusCode"`
 	}
 	JSON404 *struct {
+		Error      string  `json:"error"`
+		Message    string  `json:"message"`
+		StatusCode float32 `json:"statusCode"`
+	}
+	JSON503 *struct {
 		Error      string  `json:"error"`
 		Message    string  `json:"message"`
 		StatusCode float32 `json:"statusCode"`
@@ -277047,38 +279992,6 @@ func (r ConfigureRiskEngineSavedObjectResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ConfigureRiskEngineSavedObjectResponse) ContentType() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Header.Get("Content-Type")
-	}
-	return ""
-}
-
-type ScheduleRiskEngineNowResponse struct {
-	Body         []byte
-	HTTPResponse *http.Response
-	JSON200      *SecurityEntityAnalyticsAPIRiskEngineScheduleNowResponse
-	JSON400      *SecurityEntityAnalyticsAPITaskManagerUnavailableResponse
-	JSONDefault  *SecurityEntityAnalyticsAPIRiskEngineScheduleNowErrorResponse
-}
-
-// Status returns HTTPResponse.Status
-func (r ScheduleRiskEngineNowResponse) Status() string {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.Status
-	}
-	return http.StatusText(0)
-}
-
-// StatusCode returns HTTPResponse.StatusCode
-func (r ScheduleRiskEngineNowResponse) StatusCode() int {
-	if r.HTTPResponse != nil {
-		return r.HTTPResponse.StatusCode
-	}
-	return 0
-}
-
-// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
-func (r ScheduleRiskEngineNowResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -289723,6 +292636,23 @@ func (c *ClientWithResponses) PostFleetHealthCheckWithResponse(ctx context.Conte
 	return ParsePostFleetHealthCheckResponse(rsp)
 }
 
+// ReceiveProvisioningCallbackWithBodyWithResponse request with arbitrary body returning *ReceiveProvisioningCallbackResponse
+func (c *ClientWithResponses) ReceiveProvisioningCallbackWithBodyWithResponse(ctx context.Context, callbackId string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReceiveProvisioningCallbackResponse, error) {
+	rsp, err := c.ReceiveProvisioningCallbackWithBody(ctx, callbackId, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReceiveProvisioningCallbackResponse(rsp)
+}
+
+func (c *ClientWithResponses) ReceiveProvisioningCallbackWithResponse(ctx context.Context, callbackId string, body ReceiveProvisioningCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*ReceiveProvisioningCallbackResponse, error) {
+	rsp, err := c.ReceiveProvisioningCallback(ctx, callbackId, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReceiveProvisioningCallbackResponse(rsp)
+}
+
 // GetFleetKubernetesWithResponse request returning *GetFleetKubernetesResponse
 func (c *ClientWithResponses) GetFleetKubernetesWithResponse(ctx context.Context, params *GetFleetKubernetesParams, reqEditors ...RequestEditorFn) (*GetFleetKubernetesResponse, error) {
 	rsp, err := c.GetFleetKubernetes(ctx, params, reqEditors...)
@@ -291137,23 +294067,6 @@ func (c *ClientWithResponses) ConfigureRiskEngineSavedObjectWithResponse(ctx con
 		return nil, err
 	}
 	return ParseConfigureRiskEngineSavedObjectResponse(rsp)
-}
-
-// ScheduleRiskEngineNowWithBodyWithResponse request with arbitrary body returning *ScheduleRiskEngineNowResponse
-func (c *ClientWithResponses) ScheduleRiskEngineNowWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ScheduleRiskEngineNowResponse, error) {
-	rsp, err := c.ScheduleRiskEngineNowWithBody(ctx, contentType, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseScheduleRiskEngineNowResponse(rsp)
-}
-
-func (c *ClientWithResponses) ScheduleRiskEngineNowWithResponse(ctx context.Context, body ScheduleRiskEngineNowJSONRequestBody, reqEditors ...RequestEditorFn) (*ScheduleRiskEngineNowResponse, error) {
-	rsp, err := c.ScheduleRiskEngineNow(ctx, body, reqEditors...)
-	if err != nil {
-		return nil, err
-	}
-	return ParseScheduleRiskEngineNowResponse(rsp)
 }
 
 // GetRiskScoreHistoryWithResponse request returning *GetRiskScoreHistoryResponse
@@ -297703,6 +300616,13 @@ func ParsePostAlertingV2RulesResponse(rsp *http.Response) (*PostAlertingV2RulesR
 		}
 		response.JSON403 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest KibanaHTTPAPIsAlertingErrorResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest KibanaHTTPAPIsAlertingErrorResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -302331,9 +305251,6 @@ func ParseGetContextEngineAiIndexResponse(rsp *http.Response) (*GetContextEngine
 				// Managed Whether the AI Index is managed by a plugin and therefore immutable.
 				Managed bool `json:"managed"`
 
-				// MemoryEnabled Whether this AI Index accepts memory writes.
-				MemoryEnabled bool `json:"memory_enabled"`
-
 				// Sources Additional sources that provide context for the AI Index.
 				Sources []struct {
 					// Type `esql` for an ES|QL query, or `connector` for a data connector.
@@ -302703,9 +305620,6 @@ func ParseGetContextEngineAiIndexAiindexidResponse(rsp *http.Response) (*GetCont
 
 			// Managed Whether the AI Index is managed by a plugin and therefore immutable.
 			Managed bool `json:"managed"`
-
-			// MemoryEnabled Whether this AI Index accepts memory writes.
-			MemoryEnabled bool `json:"memory_enabled"`
 
 			// Sources Additional sources that provide context for the AI Index.
 			Sources []struct {
@@ -303466,8 +306380,8 @@ func ParsePostDataViewsV2Response(rsp *http.Response) (*PostDataViewsV2Response,
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
 		var dest struct {
-			// Data Defines an stored data source with a mandatory index pattern and optional settings like id, name, show hidden indices and field settings.
-			Data KibanaHTTPAPIsKbnSavedDataViewSpecSchema `json:"data"`
+			// Data A stored data view, including its deprecated scripted fields when it has any.
+			Data KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema `json:"data"`
 
 			// Id The ID of the data view.
 			Id string `json:"id"`
@@ -303541,8 +306455,8 @@ func ParseGetDataViewsV2IdResponse(rsp *http.Response) (*GetDataViewsV2IdRespons
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			// Data Defines an stored data source with a mandatory index pattern and optional settings like id, name, show hidden indices and field settings.
-			Data KibanaHTTPAPIsKbnSavedDataViewSpecSchema `json:"data"`
+			// Data A stored data view, including its deprecated scripted fields when it has any.
+			Data KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema `json:"data"`
 
 			// Id The ID of the data view.
 			Id string `json:"id"`
@@ -303600,8 +306514,8 @@ func ParsePutDataViewsV2IdResponse(rsp *http.Response) (*PutDataViewsV2IdRespons
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			// Data Defines an stored data source with a mandatory index pattern and optional settings like id, name, show hidden indices and field settings.
-			Data KibanaHTTPAPIsKbnSavedDataViewSpecSchema `json:"data"`
+			// Data A stored data view, including its deprecated scripted fields when it has any.
+			Data KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema `json:"data"`
 
 			// Id The ID of the data view.
 			Id string `json:"id"`
@@ -303640,8 +306554,8 @@ func ParsePutDataViewsV2IdResponse(rsp *http.Response) (*PutDataViewsV2IdRespons
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
 		var dest struct {
-			// Data Defines an stored data source with a mandatory index pattern and optional settings like id, name, show hidden indices and field settings.
-			Data KibanaHTTPAPIsKbnSavedDataViewSpecSchema `json:"data"`
+			// Data A stored data view, including its deprecated scripted fields when it has any.
+			Data KibanaHTTPAPIsKbnSavedDataViewSpecWithScriptedFieldsSchema `json:"data"`
 
 			// Id The ID of the data view.
 			Id string `json:"id"`
@@ -307350,7 +310264,10 @@ func ParseGetFleetAgentDownloadSourcesResponse(rsp *http.Response) (*GetFleetAge
 
 				// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 				ProxyId *string `json:"proxy_id,omitempty"`
-				Secrets *struct {
+
+				// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+				ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+				Secrets          *struct {
 					Auth *struct {
 						ApiKey   *GetFleetAgentDownloadSources200JSONResponseBody_Items_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 						Password *GetFleetAgentDownloadSources200JSONResponseBody_Items_Secrets_Auth_Password `json:"password,omitempty"`
@@ -307426,7 +310343,10 @@ func ParsePostFleetAgentDownloadSourcesResponse(rsp *http.Response) (*PostFleetA
 
 				// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 				ProxyId *string `json:"proxy_id,omitempty"`
-				Secrets *struct {
+
+				// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+				ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+				Secrets          *struct {
 					Auth *struct {
 						ApiKey   *PostFleetAgentDownloadSources200JSONResponseBody_Item_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 						Password *PostFleetAgentDownloadSources200JSONResponseBody_Item_Secrets_Auth_Password `json:"password,omitempty"`
@@ -307540,7 +310460,10 @@ func ParseGetFleetAgentDownloadSourcesSourceidResponse(rsp *http.Response) (*Get
 
 				// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 				ProxyId *string `json:"proxy_id,omitempty"`
-				Secrets *struct {
+
+				// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+				ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+				Secrets          *struct {
 					Auth *struct {
 						ApiKey   *GetFleetAgentDownloadSourcesSourceid200JSONResponseBody_Item_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 						Password *GetFleetAgentDownloadSourcesSourceid200JSONResponseBody_Item_Secrets_Auth_Password `json:"password,omitempty"`
@@ -307613,7 +310536,10 @@ func ParsePutFleetAgentDownloadSourcesSourceidResponse(rsp *http.Response) (*Put
 
 				// ProxyId The ID of the proxy to use for this download source. See the proxies API for more information.
 				ProxyId *string `json:"proxy_id,omitempty"`
-				Secrets *struct {
+
+				// ReserveDiskspace If `true`, Elastic Agent reserves disk space equal to the size of the new agent package before an upgrade, so the upgrade fails early if there is not enough space. If not set, defaults to `true` on the agent side.
+				ReserveDiskspace *bool `json:"reserve_diskspace,omitempty"`
+				Secrets          *struct {
 					Auth *struct {
 						ApiKey   *PutFleetAgentDownloadSourcesSourceid200JSONResponseBody_Item_Secrets_Auth_ApiKey   `json:"api_key,omitempty"`
 						Password *PutFleetAgentDownloadSourcesSourceid200JSONResponseBody_Item_Secrets_Auth_Password `json:"password,omitempty"`
@@ -310910,7 +313836,7 @@ func ParseGetFleetCloudOnboardingDeploymentsResponse(rsp *http.Response) (*GetFl
 				PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 				// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-				PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+				PolicySettings *map[string]*GetFleetCloudOnboardingDeployments200JSONResponseBody_Items_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 				// Provider Cloud provider.
 				Provider GetFleetCloudOnboardingDeployments200JSONResponseBodyItemsProvider `json:"provider"`
@@ -311084,7 +314010,7 @@ func ParsePostFleetCloudOnboardingDeploymentsResponse(rsp *http.Response) (*Post
 				PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 				// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-				PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+				PolicySettings *map[string]*PostFleetCloudOnboardingDeployments200JSONResponseBody_Item_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 				// Provider Cloud provider.
 				Provider PostFleetCloudOnboardingDeployments200JSONResponseBodyItemProvider `json:"provider"`
@@ -311248,7 +314174,7 @@ func ParseGetFleetCloudOnboardingDeploymentsConnectorConnectoridResponse(rsp *ht
 				PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 				// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-				PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+				PolicySettings *map[string]*GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBody_Items_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 				// Provider Cloud provider.
 				Provider GetFleetCloudOnboardingDeploymentsConnectorConnectorid200JSONResponseBodyItemsProvider `json:"provider"`
@@ -311462,7 +314388,7 @@ func ParseGetFleetCloudOnboardingDeploymentsIdResponse(rsp *http.Response) (*Get
 				PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 				// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-				PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+				PolicySettings *map[string]*GetFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 				// Provider Cloud provider.
 				Provider GetFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemProvider `json:"provider"`
@@ -311635,7 +314561,7 @@ func ParsePutFleetCloudOnboardingDeploymentsIdResponse(rsp *http.Response) (*Put
 				PolicyIdsByInstance *map[string]string `json:"policyIdsByInstance,omitempty"`
 
 				// PolicySettings Integration policy settings from the Service settings step that apply to every integration policy of the deployment, keyed by integration policy field (for example `output_id`).
-				PolicySettings *map[string]*string `json:"policySettings,omitempty"`
+				PolicySettings *map[string]*PutFleetCloudOnboardingDeploymentsId200JSONResponseBody_Item_PolicySettings_AdditionalProperties `json:"policySettings,omitempty"`
 
 				// Provider Cloud provider.
 				Provider PutFleetCloudOnboardingDeploymentsId200JSONResponseBodyItemProvider `json:"provider"`
@@ -313665,6 +316591,83 @@ func ParsePostFleetHealthCheckResponse(rsp *http.Response) (*PostFleetHealthChec
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseReceiveProvisioningCallbackResponse parses an HTTP response from a ReceiveProvisioningCallbackWithResponse call
+func ParseReceiveProvisioningCallbackResponse(rsp *http.Response) (*ReceiveProvisioningCallbackResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReceiveProvisioningCallbackResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Status State of the callback record. `pending`: waiting for the stack. `receiving`: a report is being applied. `received`: values stored and the identity exists. `cancelled`: the form stopped waiting and the token is refused.
+			Status ReceiveProvisioningCallback200JSONResponseBodyStatus `json:"status"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest struct {
+			Attributes interface{} `json:"attributes"`
+			Error      *string     `json:"error,omitempty"`
+			ErrorType  *string     `json:"errorType,omitempty"`
+			Message    string      `json:"message"`
+			StatusCode *float32    `json:"statusCode,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest struct {
+			Message string `json:"message"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest struct {
+			Attributes interface{} `json:"attributes"`
+			Error      *string     `json:"error,omitempty"`
+			ErrorType  *string     `json:"errorType,omitempty"`
+			Message    string      `json:"message"`
+			StatusCode *float32    `json:"statusCode,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 410:
+		var dest struct {
+			Attributes interface{} `json:"attributes"`
+			Error      *string     `json:"error,omitempty"`
+			ErrorType  *string     `json:"errorType,omitempty"`
+			Message    string      `json:"message"`
+			StatusCode *float32    `json:"statusCode,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON410 = &dest
 
 	}
 
@@ -316765,17 +319768,6 @@ func ParseFindSlosOpResponse(rsp *http.Response) (*FindSlosOpResponse, error) {
 		}
 		response.JSON403 = &dest
 
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
-		var dest struct {
-			Error      string  `json:"error"`
-			Message    string  `json:"message"`
-			StatusCode float32 `json:"statusCode"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON404 = &dest
-
 	}
 
 	return response, nil
@@ -316845,6 +319837,17 @@ func ParseCreateSloOpResponse(rsp *http.Response) (*CreateSloOpResponse, error) 
 			return nil, err
 		}
 		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest struct {
+			Error      string  `json:"error"`
+			Message    string  `json:"message"`
+			StatusCode float32 `json:"statusCode"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 
@@ -316930,17 +319933,6 @@ func ParseBulkDeleteStatusOpResponse(rsp *http.Response) (*BulkDeleteStatusOpRes
 			return nil, err
 		}
 		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest struct {
-			Error      string  `json:"error"`
-			Message    string  `json:"message"`
-			StatusCode float32 `json:"statusCode"`
-		}
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest struct {
@@ -317396,6 +320388,17 @@ func ParseUpdateSloOpResponse(rsp *http.Response) (*UpdateSloOpResponse, error) 
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest struct {
+			Error      string  `json:"error"`
+			Message    string  `json:"message"`
+			StatusCode float32 `json:"statusCode"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
 	}
 
 	return response, nil
@@ -317465,6 +320468,17 @@ func ParseResetSloOpResponse(rsp *http.Response) (*ResetSloOpResponse, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest struct {
+			Error      string  `json:"error"`
+			Message    string  `json:"message"`
+			StatusCode float32 `json:"statusCode"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 
@@ -318432,46 +321446,6 @@ func ParseConfigureRiskEngineSavedObjectResponse(rsp *http.Response) (*Configure
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
 		var dest SecurityEntityAnalyticsAPIConfigureRiskEngineSavedObjectErrorResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSONDefault = &dest
-
-	}
-
-	return response, nil
-}
-
-// ParseScheduleRiskEngineNowResponse parses an HTTP response from a ScheduleRiskEngineNowWithResponse call
-func ParseScheduleRiskEngineNowResponse(rsp *http.Response) (*ScheduleRiskEngineNowResponse, error) {
-	bodyBytes, err := io.ReadAll(rsp.Body)
-	defer func() { _ = rsp.Body.Close() }()
-	if err != nil {
-		return nil, err
-	}
-
-	response := &ScheduleRiskEngineNowResponse{
-		Body:         bodyBytes,
-		HTTPResponse: rsp,
-	}
-
-	switch {
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest SecurityEntityAnalyticsAPIRiskEngineScheduleNowResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON200 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
-		var dest SecurityEntityAnalyticsAPITaskManagerUnavailableResponse
-		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
-			return nil, err
-		}
-		response.JSON400 = &dest
-
-	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
-		var dest SecurityEntityAnalyticsAPIRiskEngineScheduleNowErrorResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
