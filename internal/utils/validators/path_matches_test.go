@@ -28,6 +28,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/require"
 )
@@ -44,7 +45,8 @@ func listNestedTestSchema() schema.Schema {
 	}
 	return schema.Schema{
 		Attributes: map[string]schema.Attribute{
-			"title": schema.StringAttribute{Optional: true},
+			"title":  schema.StringAttribute{Optional: true},
+			"labels": schema.MapAttribute{Optional: true, ElementType: types.StringType},
 			"items": schema.ListNestedAttribute{
 				Optional: true,
 				NestedObject: schema.NestedAttributeObject{
@@ -68,9 +70,11 @@ var (
 		"a_config":    blockTFType,
 		"b_config":    blockTFType,
 	}}
-	rootTFType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{
-		"title": tftypes.String,
-		"items": tftypes.List{ElementType: itemTFType},
+	labelsTFType = tftypes.Map{ElementType: tftypes.String}
+	rootTFType   = tftypes.Object{AttributeTypes: map[string]tftypes.Type{
+		"title":  tftypes.String,
+		"labels": labelsTFType,
+		"items":  tftypes.List{ElementType: itemTFType},
 	}}
 )
 
@@ -97,8 +101,9 @@ func itemsConfig(items ...tftypes.Value) tfsdk.Config {
 	return tfsdk.Config{
 		Schema: listNestedTestSchema(),
 		Raw: tftypes.NewValue(rootTFType, map[string]tftypes.Value{
-			"title": tftypes.NewValue(tftypes.String, "t"),
-			"items": tftypes.NewValue(tftypes.List{ElementType: itemTFType}, items),
+			"title":  tftypes.NewValue(tftypes.String, "t"),
+			"labels": tftypes.NewValue(labelsTFType, map[string]tftypes.Value{"a": tftypes.NewValue(tftypes.String, "value")}),
+			"items":  tftypes.NewValue(tftypes.List{ElementType: itemTFType}, items),
 		}),
 	}
 }
@@ -144,8 +149,8 @@ func TestConcretePathFromExpression(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got, ok := concretePathFromExpression(tt.expr)
-			require.Equal(t, tt.ok, ok)
+			got, tfPath := concretePathFromExpression(tt.expr)
+			require.Equal(t, tt.ok, tfPath != nil)
 			if tt.ok {
 				require.True(t, tt.want.Equal(got), "want %s, got %s", tt.want, got)
 			}
@@ -162,6 +167,8 @@ func TestMatchPathsEquivalentToPathMatches(t *testing.T) {
 		itemValue("a", nil, blockValue("x"), blockValue(nil)),
 		itemValue(nil, "{}", blockValue(nil), blockValue(tftypes.UnknownValue)),
 		itemValue(tftypes.UnknownValue, nil, blockValue(nil), blockValue(nil)),
+		tftypes.NewValue(itemTFType, tftypes.UnknownValue),
+		tftypes.NewValue(itemTFType, nil),
 	)
 
 	tests := []struct {
@@ -173,10 +180,15 @@ func TestMatchPathsEquivalentToPathMatches(t *testing.T) {
 		{"sibling null block", path.Root("items").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtParent().AtName("b_config")},
 		{"sibling unknown block", path.Root("items").AtListIndex(1).AtName("config_json"), path.MatchRelative().AtParent().AtName("b_config")},
 		{"sibling unknown string", path.Root("items").AtListIndex(2).AtName("a_config"), path.MatchRelative().AtParent().AtName("type")},
+		{"unknown list element", path.Root("items").AtListIndex(3).AtName("a_config"), path.MatchRelative().AtParent().AtName("type")},
+		{"null list element", path.Root("items").AtListIndex(4).AtName("a_config"), path.MatchRelative().AtParent().AtName("type")},
+		{"out-of-range list index", path.Root("items").AtListIndex(0).AtName("type"), path.MatchRoot("items").AtListIndex(5)},
+		{"undeclared sibling", path.Root("items").AtListIndex(0).AtName("type"), path.MatchRelative().AtParent().AtName("missing")},
 		{"child of null sibling block falls back", path.Root("items").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtParent().AtName("b_config").AtName("value")},
 		{"child of unknown sibling block falls back", path.Root("items").AtListIndex(1).AtName("config_json"), path.MatchRelative().AtParent().AtName("b_config").AtName("value")},
 		{"child of current attribute falls back", path.Root("items").AtListIndex(0).AtName("a_config"), path.MatchRelative().AtName("value")},
 		{"root attribute from nested path", path.Root("items").AtListIndex(0).AtName("type"), path.MatchRoot("title")},
+		{"missing map key", path.Root("labels").AtMapKey("a"), path.MatchRelative().AtParent().AtMapKey("b")},
 		{"wildcard falls back", path.Root("items").AtListIndex(0).AtName("type"), path.MatchRoot("items").AtAnyListIndex().AtName("type")},
 	}
 
@@ -187,17 +199,11 @@ func TestMatchPathsEquivalentToPathMatches(t *testing.T) {
 			merged := tt.current.Expression().Merge(tt.rel)
 
 			want, wantDiags := config.PathMatches(ctx, merged)
-			require.False(t, wantDiags.HasError(), "%v", wantDiags)
-
 			got, gotDiags := matchPaths(ctx, config, tt.current, merged)
-			require.False(t, gotDiags.HasError(), "%v", gotDiags)
-			require.Equal(t, want.String(), got.String())
-
-			for _, p := range want {
-				var wantVal, gotVal attr.Value
-				require.False(t, config.GetAttribute(ctx, p, &wantVal).HasError())
-				require.False(t, config.GetAttribute(ctx, p, &gotVal).HasError())
-				require.True(t, wantVal.Equal(gotVal))
+			require.Equal(t, wantDiags, gotDiags)
+			require.Len(t, got, len(want))
+			for i := range want {
+				require.True(t, want[i].Equal(got[i]), "want %s, got %s", want[i], got[i])
 			}
 		})
 	}
