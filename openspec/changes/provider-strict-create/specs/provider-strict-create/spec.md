@@ -119,7 +119,7 @@ The plan-time check SHALL be skipped when the object's identity, or the connecti
 
 ### Requirement: Identity taken from the configuration
 
-With `strict_create = true`, the identity a checked resource looks up SHALL be the one its configuration chooses (for example `space_id` for a Kibana space, the data view's `id`, `slo_id`, an exception list's `list_id`, or the package named in a custom integration's archive), even when the resource's own `id` attribute is only known after create. When that identity is known at plan time, the plan-time check SHALL run on it; when it is only known at apply, the create-time check SHALL run on it.
+With `strict_create = true`, the identity a checked resource looks up SHALL be the one its configuration chooses (for example `space_id` for a Kibana space, the data view's `id`, `slo_id`, or an exception list's `list_id`), even when the resource's own `id` attribute is only known after create. When that identity is known at plan time, the plan-time check SHALL run on it; when it is only known at apply, the create-time check SHALL run on it.
 
 #### Scenario: Configured space id checked at plan time
 
@@ -148,7 +148,7 @@ With `strict_create = true`, the identity a checked resource looks up SHALL be t
 
 ### Requirement: "Already exists" error content
 
-The "already exists" error SHALL be an error diagnostic. It SHALL name the Terraform resource type, the object's identity (and its Kibana space when applicable), and state that `strict_create` is enabled. It SHALL give the exact id to pass to `terraform import` or an `import` block, except where a resource's own requirements say importing cannot resolve the conflict and name the remedy instead. The exact wording is not part of this contract.
+The "already exists" error SHALL be an error diagnostic. It SHALL name the Terraform resource type, the object's identity (and its Kibana space when applicable), and state that `strict_create` is enabled. It SHALL give the exact id to pass to `terraform import` or an `import` block. The exact wording is not part of this contract.
 
 #### Scenario: Error names the import id
 
@@ -163,6 +163,19 @@ The "already exists" error SHALL be an error diagnostic. It SHALL name the Terra
 - **GIVEN** the "already exists" error gave an import id for an out-of-state object
 - **WHEN** the object is imported with that id and the configuration is planned again
 - **THEN** the plan no longer proposes to create the object
+
+### Requirement: Import id of the found object
+
+The import id that the "already exists" error gives SHALL identify the object the existence check found, including when the resource imports by a server-generated id that differs from the identity configured for the check.
+
+#### Scenario: Import id differs from the configured identity
+
+- **GIVEN** `strict_create = true`
+- **AND** an exception list with `list_id` `allowlist` exists in space `default` but not in state, with a server-generated saved-object id
+- **WHEN** a configuration declaring `elasticstack_kibana_security_exception_list` with `list_id = "allowlist"` is planned
+- **THEN** the plan fails with the "already exists" error for `allowlist`
+- **AND** the error gives the import id built from the list's saved-object id, which `terraform import` accepts
+- **BUT** not an import id built from `allowlist`
 
 ### Requirement: Failed check fails closed
 
@@ -281,7 +294,7 @@ With `strict_create = true`, when a resource with `create_before_destroy` is rep
 
 ### Requirement: Every resource belongs to one family
 
-Every resource the provider registers SHALL belong to exactly one family: A (user-chosen identity, create-or-update API), B (user-chosen identity, API refuses duplicates), C (server-generated identity) or D (object that exists by nature, singleton or settings). Under `strict_create`, only A and B SHALL be checked. A registered resource without a family SHALL fail the provider's test suite.
+Every resource the provider registers SHALL belong to exactly one family: A (user-chosen identity, create-or-update API), B (user-chosen identity, API refuses duplicates), C (server-generated identity) or D (object that exists by nature, singleton or settings, or a resource this change leaves out of strict mode: the Fleet package resources). Under `strict_create`, only A and B SHALL be checked. A registered resource without a family SHALL fail the provider's test suite.
 
 #### Scenario: Server-generated identity is not checked
 
@@ -301,6 +314,14 @@ Every resource the provider registers SHALL belong to exactly one family: A (use
 - **AND** the Kibana space `default`, which exists on every cluster
 - **WHEN** a configuration declaring `elasticstack_kibana_space` with `space_id = "default"` is planned without importing it
 - **THEN** the plan fails with the "already exists" error asking to import `default`
+
+#### Scenario: Fleet package resources are not checked
+
+- **GIVEN** `strict_create = true`
+- **AND** a Fleet package is installed on the stack but no `elasticstack_fleet_integration` or `elasticstack_fleet_custom_integration` for it is in state
+- **WHEN** a configuration declaring that package with either resource is planned and applied
+- **THEN** no existence check runs
+- **AND** the plan and the apply behave as without `strict_create`
 
 #### Scenario: New resource without a family
 

@@ -80,10 +80,23 @@ When a resource defines an existence override, the envelope SHALL use it instead
 
 #### Scenario: Existence override replaces the read callback
 
-- **GIVEN** strict create is enabled and the family is A
+- **GIVEN** strict create is enabled and the family is B
 - **AND** the resource defines an existence override
 - **WHEN** `ModifyPlan` or `Create` checks the object
 - **THEN** the existence override is invoked and the read callback is not
+
+### Requirement: Import id taken from the found object in the Kibana envelope
+
+When the object is found, the lookup (read callback or existence override) SHALL return what the import id is built from, taken from the found object, such as its server-generated id. The "already exists" error SHALL give the import id of the found object, without another lookup.
+
+#### Scenario: Import id of the found object
+
+- **GIVEN** strict create is enabled and the family is B
+- **AND** the create-safe identity is the configured id `allowlist` in space `ops`
+- **AND** the existence override finds an object `allowlist` whose server-generated id is `9f2c41d0`
+- **WHEN** `ModifyPlan` or `Create` returns the "already exists" error
+- **THEN** the error gives the import id built from `9f2c41d0` in space `ops`, not from `allowlist`
+- **AND** the existence override is invoked once for that check
 
 ### Requirement: Plan-time existence check in the Kibana envelope
 
@@ -150,7 +163,7 @@ With strict create enabled, when `ModifyPlan` runs with a prior state, the envel
 
 ### Requirement: Wrappers with their own `ModifyPlan` call the Kibana envelope's
 
-A resource that embeds the Kibana envelope and implements its own `ModifyPlan` SHALL call the envelope's `ModifyPlan` first and SHALL return when it produced an error. This applies to `alerting_rule`, `alerting_v2_rule`, `space`, `install_prebuilt_rules`, `fleet_custom_integration` and `fleet_agent_download_source`. For a wrapper whose family is C or D (`install_prebuilt_rules`), the envelope's `ModifyPlan` SHALL make no existence lookup and SHALL leave the plan unchanged.
+A resource that embeds the Kibana envelope and implements its own `ModifyPlan` SHALL call the envelope's `ModifyPlan` first and SHALL return when it produced an error. This applies to `alerting_rule`, `alerting_v2_rule`, `space`, `install_prebuilt_rules`, `fleet_custom_integration` and `fleet_agent_download_source`. For a wrapper of family C or D (`install_prebuilt_rules`, `fleet_custom_integration`), that call SHALL make no lookup and leave the plan unchanged.
 
 #### Scenario: Wrapper plan fails on an out-of-state object
 

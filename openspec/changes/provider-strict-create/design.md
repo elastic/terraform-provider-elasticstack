@@ -32,21 +32,18 @@ approach.
   Create: it passes `GetResourceID().ValueString()`, which is `""` when the getter returns an unknown value.
   Several Kibana getters read the computed `id`, which is unknown on a fresh create even when the user-chosen id
   is configured (audit in D3).
-- **Fleet package installation is global.** Fleet installs one version of a package for the whole cluster; only
-  its Kibana assets are per space. `fleet_integration`'s `writeIntegration`
-  (`internal/fleet/integration/create.go`) installs the package globally, then adds the target space's assets
-  when it is installed elsewhere; its read is space-aware and reports a package installed in another space as
-  not found. `fleet_custom_integration` uploads an archive, which installs (or reinstalls, or upgrades) the
-  package named in the archive's manifest, globally. Its own Update re-uploads over the installed package, so
-  an upload over an existing installation succeeds: it is create-or-update.
+- **Fleet package installation is global.** Fleet installs one version of a package for the whole stack; only
+  its Kibana assets are per space. `fleet_integration` installs the package globally and adds the target
+  space's assets; `fleet_custom_integration` uploads an archive, which installs, reinstalls or upgrades the
+  package named in its manifest. This is why both are left out of this change (D9).
 - **Plan modification.** Neither envelope implements `ModifyPlan`. Twelve wrappers do: on the Elasticsearch
   envelope `index`, `component_template`, `index_template`, `index_alias`, `connector`; on the Kibana envelope
   `alerting_rule`, `alerting_v2_rule`, `space`, `install_prebuilt_rules`, `fleet_custom_integration`,
   `fleet_agent_download_source`; off-envelope `fleet_agent_policy`.
-- **Import.** Every resource that would be checked supports `terraform import` except `fleet_integration` and
-  `fleet_custom_integration` (`TestCustomIntegrationResource_noImportSupport` asserts the latter has none).
-  Elasticsearch resources mostly import their composite state id `<cluster_uuid>/<name>`; Kibana resources use
-  `<space_id>/<id>` (`KibanaSpaceImporter`), an optional space prefix (`SpaceImporter`), or a plain id.
+- **Import.** Every resource classified A or B below already supports `terraform import`. The two Fleet package
+  resources do not (`TestCustomIntegrationResource_noImportSupport` asserts it for the custom one); they are
+  exempt in this change (D9). Elasticsearch resources mostly import their composite state id
+  `<cluster_uuid>/<name>`; Kibana resources use `<space_id>/<id>` (`KibanaSpaceImporter`), an optional space prefix (`SpaceImporter`), or a plain id.
 - **Silent adoption today.** Besides the plain overwrite of family A, four resources adopt an existing object on
   create without any flag: `kibana_data_view` reads an existing view back when its POST fails and an id was
   given; `elasticsearch_rollover_index_series` adopts an existing alias; `elasticsearch_ml_trained_model_alias`
@@ -120,8 +117,10 @@ Kibana resources.
 
 A new step in `runGenericResourceWrite`, just before `invokeWrite` and only on Create, asks the adapter whether
 the object exists. The Elasticsearch adapter calls `read(ctx, client, identity, plan)`; the Kibana adapter calls
-`read(ctx, client, identity, spaceID, plan)`. Only `found` and the diagnostics are used; the returned model is
-discarded. The same adapter function serves the plan-time check (D4).
+`read(ctx, client, identity, spaceID, plan)`. The check uses `found` and the diagnostics to decide, and, when
+the object is found, the returned model: it is the **found object**, which the "already exists" error builds
+its import id from (D7), so no second lookup is needed. Nothing else of it is used, and it is never written to
+state or plan. The same adapter function serves the plan-time check (D4).
 
 The step runs only when all hold: the factory says strict; the family is A or B; the identity is non-empty
 (D2); the model does not opt into adoption (D6). `index`, which replaces the envelope's Create, calls the same
@@ -139,15 +138,18 @@ getters read the computed `id`, which is unknown on a fresh create. An optional 
 `WithStrictCreateIdentity`, returns the identity from configured attributes, and may return diagnostics. The
 shared flows use it, when the model implements it, at plan time (on the plan), at create time (on the plan),
 and for the replacement marker (on the prior state, D5); otherwise they use `GetResourceID()`. On the prior
-state the hook takes the identity recorded in state and reads nothing else: for `fleet_custom_integration`, the
-stored `package_name`, never the archive, which may have moved or been deleted. An unknown result
+state the hook takes the identity recorded in state and reads nothing else. An unknown result
 skips the plan-time check; an unknown or empty result at create means an unset optional id (D2). The hook never
 changes the plan: it only computes the identity to check.
 
 **Existence override.** Where the read callback cannot find the object from the create-safe identity (it looks
 the object up by a server-generated key, or it needs more than one object), the resource supplies an optional
 existence function on its options, with the read callback's signature and result. The shared flows call it
-instead of the read callback; the rest of the flow is unchanged.
+instead of the read callback; the rest of the flow is unchanged. Like the read callback, it returns the found
+object's model, filled with at least the attributes its import id is built from (for Kibana resources, its
+composite `id`, so that `GetResourceID()` and `StrictCreateImportID` work on it, D7), taken from the lookup's
+response. These are often server-side keys that differ from the create-safe identity: an exception list looked
+up by `list_id` returns its saved-object `id`, which is what its `ImportState` accepts.
 
 **Identity audit (Kibana and Fleet A/B resources).** Elasticsearch getters need no hook (Context). For every
 other checked resource on the Kibana envelope, the getter was read in the code:
@@ -160,11 +162,13 @@ other checked resource on the Kibana envelope, the getter was read in the code:
 | kibana_security_exception_list | computed `id`: empty | `list_id` (optional) | no: reads by saved-object `id` → existence override by `list_id` |
 | kibana_security_exception_item | `item_id` (fallback) | `item_id` (optional) | no: reads by saved-object `id` → existence override by `item_id` |
 | kibana_security_detection_rule | `rule_id` (fallback) | `rule_id` (optional) | no: reads by `id` → existence override by `rule_id` |
-| fleet_integration | hash of configured `name` and `version` | `name` (and `space_id`) | no: existence override on the global installation (D9) |
-| fleet_custom_integration | computed `package_name`/`package_version`: unknown | package name from the archive manifest at `package_path` | no: existence override on the global installation (D9) |
 
 All other Kibana and Fleet A/B getters return a configured attribute (`agent_id`, `rule_id`, `tag_id`,
 `connector_id`, `name`, …). The per-family read review (Migration Plan) re-checks the reads.
+
+The three existence overrides return the found object's composite `id` (space and server-generated saved-object
+or rule `id`, which their `ImportState` takes), so the "already exists" error gives that id, not the configured `list_id`,
+`item_id` or `rule_id` (D7).
 
 *Alternative considered:* a dedicated `Exists` callback per resource. Rejected (settled decision): it duplicates
 the GET each resource already has. The existence override is the exception for the few resources the audit
@@ -193,8 +197,9 @@ ModifyPlan(req)
 ```
 
 The twelve wrappers with their own `ModifyPlan` shadow the envelope method (Go embedding), so each calls the
-envelope's `ModifyPlan` explicitly first and returns on error. For a wrapper of family C or D (today only
-`install_prebuilt_rules`, D), that call returns at once: no lookup, plan unchanged. `fleet_agent_policy` and the
+envelope's `ModifyPlan` explicitly first and returns on error. For a wrapper of family C or D (today
+`install_prebuilt_rules` and `fleet_custom_integration`, both D), that call returns at once: no lookup, plan
+unchanged. Calling it anyway keeps one rule for every wrapper and needs no change if the family changes later. `fleet_agent_policy` and the
 other off-envelope resources call the shared helper from their `ModifyPlan` (adding one where missing).
 
 ### D5. Replacement marker in private state
@@ -206,10 +211,6 @@ private data back, and the check compares it with the planned identity:
 
 - same identity → the create half of a replacement of the managed object → no plan-time check;
 - different identity (e.g. the name changed) → a new object, possibly out-of-state → checked.
-
-For the two Fleet package resources, whose existence is the global installation (D9), the marker holds the
-package name without the space: a replacement that only changes `space_id` (which forces replacement) is the
-same managed package and is not checked at plan time; the create-time check still runs.
 
 The first pass of a replacement always has a non-null prior state, so the marker is written in the same run.
 This also covers resources created before the upgrade or while strict mode was off, which have no marker in
@@ -244,15 +245,18 @@ plan-time check, and the create-time check then decides.
 - **Already exists** (error). The summary names the resource type and the object (`identity`, plus the space for
   Kibana). The detail explains that `strict_create` is enabled and the object exists on the cluster but not in
   this resource's state. It gives the exact import id to use, both as a `terraform import` argument and as an
-  `import` block `id`.
+  `import` block `id`. The import id is built from the found object returned by the lookup (D3), not from the
+  planned model, so a server-side key that only the found object carries is available without another
+  request.
 - **Check failed** (error). If the existence read returns error diagnostics (unreachable, 401/403, 5xx), the
   operation fails. The read's diagnostics are attached, along with a summary saying that strict mode could not
   verify the object is absent. Nothing is written.
 - **Import id.** By default the envelope builds it the way the resource builds its state id. For Elasticsearch
   this is the scoped client's composite id `<cluster_uuid>/<name>` (`ElasticsearchScopedClient.ID`). For Kibana
-  it is the composite `<space_id>/<id>` rule. A resource whose `ImportState` expects another format implements an
-  optional `StrictCreateImportID(...)` override on its model. Example: an id without a space prefix in the
-  default space.
+  it is the composite `<space_id>/<id>` rule, where `<id>` is the found object's resource id (`GetResourceID()`
+  on the found model): for an exception list, its saved-object `id`, not its `list_id`. A resource whose
+  `ImportState` expects another format implements an optional `StrictCreateImportID(...)` override on its
+  model, also called on the found model. Example: an id without a space prefix in the default space.
 
 ### D8. Native create-only mode for templates
 
@@ -264,54 +268,23 @@ closes the race between the existence check and the write, with the API's own "a
 ### D9. Families and imports
 
 - All 89 resources receive a family in the first implementation PR (table below).
-- **Fleet packages: existence is the global installation.** A package's installation is global and only its
-  Kibana assets are per space (Context), so a check limited to the target space would let a create upgrade or
-  downgrade a package another space uses. Both package resources therefore use an existence override (D3) that
-  reads the package's global installation by name (installed version, and the space that installed it), and
-  never pass on a lookup error.
-  - `fleet_integration` (A) gains `ImportState`; its import id format is chosen at implementation. Its read
-    looks a package up by name **and version** and is space-aware, so it cannot serve as the check. The
-    override decides:
-    - installed in the target space, at any version → "already exists", with the import id of the installed
-      version and space;
-    - installed only in other spaces, at a version other than the configured one → "already exists": the
-      create would change that installation. The error names the installed version and space (no import id,
-      see below);
-    - installed only in other spaces, at the configured version, without `force` → absent: the create only adds
-      the target space's assets and leaves the installation unchanged. This keeps the resource's one-resource-
-      per-space pattern working under strict mode. With `force = true` the install would reinstall the
-      package, so it counts as existing;
-    - on a stack without space-aware Fleet, any installation counts as existing in the target.
-    - An unset `space_id` (unknown in the plan) means the default space for both package resources, not an
-      unknown identity: the plan-time check still runs.
-    - The cross-space errors cannot be resolved by import (importing the other space's installation would plan
-      a replacement into the configured space), so they carry no import id and tell the user to configure the
-      installed version or to manage the package from the space that installed it.
-  - `fleet_custom_integration` is A, not C: its package name and version come from the archive's manifest, and
-    an upload over an installed package succeeds (Context). Its create-safe identity is the package name read
-    from the manifest at `package_path` (the provider already parses manifests of zip and tar.gz archives),
-    before any upload: in `ModifyPlan` when `package_path` is known, and again in Create. A manifest that cannot
-    be read fails closed ("check failed"). Every upload reinstalls the package globally, so the override counts
-    the package as existing when it is installed at any version in any space. It gains `ImportState`, with an
-    import id naming the package name and version (and the space), format chosen at implementation; after
-    import, the configuration's `package_path` has no recorded checksum, so the next plan is an in-place
-    re-upload, not a create.
-  - *Alternative considered:* any installation of the package, in any space, counts as existing for
-    `fleet_integration` too. Rejected: the second resource of a multi-space configuration could then neither
-    be created nor imported (the read is space-aware), although its create cannot change the installation.
-- The provider documentation for strict mode states that packages Fleet installs by itself (`system`,
-  `fleet_server`, …) must be imported.
+- **Fleet package resources are exempt (D) in this change.** `fleet_integration` and `fleet_custom_integration`
+  create-or-update a package installation, but a package is installed once per stack while its assets are per
+  space (Context). "Already exists" for them needs its own design: installations made from other spaces,
+  version changes, `skip_destroy`, and imports that would plan a replacement into another space. They keep
+  today's behaviour under strict mode, gain no import support here, and are left to a later change (Open
+  Questions). The provider documentation for strict mode names them as not covered. The other Fleet resources
+  (agent policies, outputs, server hosts, proxies, download sources, managed integrations, integration
+  policies) are checked as classified below.
 - `kibana_stream` is A: built-in root streams are checked like any other object, and strict mode asks to import
   them (settled: no per-object exception).
 - Spec placement. The strict-mode behaviour of every resource, including the off-envelope ones and the
   adoption opt-ins of `elasticsearch_index` and `kibana_data_view`, is stated once in the new
   `provider-strict-create` capability. Per-resource specs change only where a resource's own requirements change:
-  `elasticsearch-index-template` and `elasticsearch-index-component-template` (`create=true`, D8), and
-  `fleet-integration` and `fleet-custom-integration` (gain import support; existence is the global
-  installation).
+  `elasticsearch-index-template` and `elasticsearch-index-component-template` (`create=true`, D8).
 
 **Family table.** E = Elasticsearch envelope, K = Kibana envelope, — = off-envelope. "opt. id" = checked only when the
-user-chosen id is set. Totals: A 25, B 39, C 10, D 15 (64 checked).
+user-chosen id is set. Totals: A 23, B 39, C 10, D 17 (62 checked).
 
 | Resource (`elasticstack_…`) | Family | Env. | Notes |
 |---|---|---|---|
@@ -394,9 +367,9 @@ user-chosen id is set. Totals: A 25, B 39, C 10, D 15 (64 checked).
 | kibana_stream | A | K | built-in root streams imported; to verify |
 | kibana_tag | B | K | experimental; opt. id; already strict |
 | fleet_agent_policy | B | — | own ModifyPlan; opt. id |
-| fleet_integration | A | K | create-safe identity; gains ImportState; existence is the global installation; auto-installed packages imported |
+| fleet_integration | D | K | out of this change: a package is installed once per stack while its assets are per space, so "already exists" needs its own design |
 | fleet_integration_policy | B | — | opt. id |
-| fleet_custom_integration | A | K | own ModifyPlan; identity from the archive manifest; gains ImportState; existence is the global installation |
+| fleet_custom_integration | D | K | own ModifyPlan; out of this change: a package is installed once per stack while its assets are per space, so "already exists" needs its own design |
 | fleet_elastic_defend_integration_policy | B | — | opt. id |
 | fleet_managed_integration | B | K | opt. id |
 | fleet_output | B | K | opt. id |
@@ -426,15 +399,15 @@ user-chosen id is set. Totals: A 25, B 39, C 10, D 15 (64 checked).
 - **Wrappers that shadow `ModifyPlan`.** One test per wrapper guards the explicit call to the envelope's
   `ModifyPlan`, with an expectation that depends on the wrapper's family:
   - a checked wrapper (A or B): with strict mode on and an existing object, its plan fails;
-  - an exempt wrapper (C or D; today `install_prebuilt_rules`): with strict mode on, no existence lookup is
+  - an exempt wrapper (C or D; today `install_prebuilt_rules` and `fleet_custom_integration`): with strict mode on, no existence lookup is
     made and the plan is the same as with strict mode off.
   - Each test uses the cheapest level that runs the real wrapper's `ModifyPlan`: an `httptest` stub when the
     read callback can be pointed at one, otherwise an extra step in that resource's existing acceptance test.
     There are no new acceptance suites for this.
 - **Configured identities.** For each resource of the identity audit (D3), a test with the user-chosen id
   configured and an existing object expects a plan error (plan time) and, for an object created between plan
-  and apply, a create error (create time). The Fleet package tests include a package installed in another space
-  at another version.
+  and apply, a create error (create time). For the resources with an existence override, the error's import id
+  is the found object's `id`, and importing with it plans no create.
 - **Acceptance (one per checked family, plus adoption and replacement).** Each test creates the object through
   the API in a `PreConfig`, then applies with `strict_create = true` and expects:
   - a plan error, and a create error (for objects created between plan and apply, or with identities only
@@ -458,9 +431,8 @@ user-chosen id is set. Totals: A 25, B 39, C 10, D 15 (64 checked).
 - [A checked resource whose identity getter reads a computed attribute, now or in a future resource] → both
   checks are skipped on a fresh create. → The identity audit (D3) and its configured-identity tests; the
   per-family read review re-checks every getter.
-- [A Fleet package is installed by another space at the configured version] → the create proceeds and only adds
-  the target space's assets (D9); nothing of the existing installation changes. Verified on a local stack before
-  the check ships.
+- [Fleet packages installed out of state are still overwritten under strict mode (D9)] → accepted for this
+  change; documented on the provider page; a later change addresses them (Open Questions).
 - [A wrapper that shadows the envelope `ModifyPlan` forgets to call it, now or in a future resource] → the
   plan-time check is silently missing for that resource (the create-time check still runs). → One test per
   wrapper (D10); listed in Open Questions whether a generic guard is possible.
@@ -479,10 +451,6 @@ user-chosen id is set. Totals: A 25, B 39, C 10, D 15 (64 checked).
   `untaint` + `-replace`; covered by an acceptance scenario.
 - [The private-state marker key name] → a key is permanent once released. → Namespaced key name; documented in
   code.
-- [An in-place Update of `fleet_custom_integration` whose new archive names another package uploads it and
-  uninstalls the old one; strict mode checks only creation, so an out-of-state package of that new name can
-  still be overwritten] → accepted for this change (strict mode only affects creation, proposal); documented on
-  the resource page; listed in Open Questions.
 - [`create_before_destroy` with an unchanged identity fails under strict mode] → accepted, because today it
   overwrites and then deletes the object. → Documented on the provider page.
 
@@ -506,14 +474,9 @@ Delivery follows the settled order, each PR leaving the provider releasable:
    - the documentation, which states the setting currently covers Elasticsearch resources.
 2. **PR2.** The check on the Kibana envelope (Kibana and Fleet A/B resources). It adds the six Kibana-envelope
    wrappers, the create-safe identities and existence overrides of the identity audit (D3), the wiring of the
-   existing `override` attribute of `kibana_data_view` into `AdoptsExisting()`, and `ImportState` on
-   `fleet_integration` and `fleet_custom_integration` with their global-installation checks. It also updates the
-   documentation, including the Fleet auto-installed packages.
+   existing `override` attribute of `kibana_data_view` into `AdoptsExisting()`. It also updates the
+   documentation, including that the Fleet package resources are not covered (D9).
 3. **PR3.** The six off-envelope resources, through the shared helper, and the final documentation.
-
-In PR1, the registry test names `fleet_integration` and `fleet_custom_integration` as its only temporary
-exceptions to "A/B resources support import". This is harmless because Kibana-envelope resources are not checked
-yet, and PR2 removes the exceptions when it adds the imports.
 
 Until PR2 and PR3 ship, Kibana, Fleet and off-envelope resources keep today's behaviour even with
 `strict_create = true`. The documentation says so explicitly.
@@ -530,17 +493,17 @@ Until PR2 and PR3 ship, Kibana, Fleet and off-envelope resources keep today's be
   - `ml_trained_model_alias` (A);
   - built-in Kibana streams (A, import required);
   - `kibana_security_entity_store_entity_link` (provisionally A; duplicate behaviour not visible in code).
-- Fleet package behaviours to confirm on a local stack (they do not change the families): that installing a
-  package at its installed version from another space, without `force`, leaves the installation unchanged; and
-  what an upload of an older version of an installed custom package does.
+- Strict mode for the Fleet package resources (`fleet_integration`, `fleet_custom_integration`), in a later
+  change. A package is installed once per stack while its assets are per space, so "already exists" has to say
+  which installations count: one made from another space, at another version, or with `force`. It also has to
+  cover `skip_destroy`, which leaves the package installed when its resource is destroyed or replaced, and
+  imports, since importing another space's installation plans a replacement into the configured space. Neither
+  resource supports import today.
 - Whether to add an environment variable fallback, if maintainers want one.
 - Whether a generic guard (beyond per-wrapper tests) can ensure a wrapper's own `ModifyPlan` calls the
   envelope's.
 - Is the cost of plan-time reads acceptable to maintainers? `elasticsearch_index_alias` already reads at plan
   time.
-- The import id formats for `fleet_integration` and `fleet_custom_integration`.
 - A same-identity replacement whose `elasticsearch_connection` / `kibana_connection` also changes to another
   cluster: the marker matches and the plan-time check is skipped (the create-time check still runs).
 - Replacement edge cases beyond D5, if any appear in review (e.g. `moved` blocks combined with a replacement).
-- Whether a `fleet_custom_integration` Update that switches to another package name should be checked as well,
-  either by treating a package-name change as a replacement or by checking the new name on Update.

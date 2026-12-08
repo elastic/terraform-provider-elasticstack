@@ -33,16 +33,13 @@ be imported into the State").
     apply.
 - If the object exists, the operation fails with an error naming the resource type, the object, and the exact
   `terraform import` ID to use. The existing object's content is never compared with the configuration.
-- The object checked is the one the configuration names (e.g. a space's `space_id`, a data view's id, the
-  package named in a custom integration's archive manifest), even where the resource's own `id` is only known
-  after create.
+- The object checked is the one the configuration names (e.g. a space's `space_id`, a data view's id, an
+  exception list's `list_id`), even where the resource's own `id` is only known after create. The import ID the
+  error gives is the found object's, even where the resource imports by a server-generated id that differs
+  from the configured one.
 - If the existence check itself cannot conclude (cluster unreachable, 403, 5xx), the operation fails rather
   than assume the object is absent (fail closed). A lookup that succeeds without finding the object proves
   absence.
-- A Fleet package is installed once for the whole stack, with per-space assets: strict mode never lets a create
-  upgrade, downgrade or reinstall a package installed out of state, whatever space installed it. Adding a
-  package's assets to another space at the installed version, which changes nothing of the installation, still
-  proceeds.
 - Replacing an object the resource already manages is not an adoption: a planned replacement that keeps the
   object's identity never fails the plan-time check, and a destroy-then-create replacement creates normally.
   A `create_before_destroy` replacement that keeps the same identity fails at create time, by design: today it
@@ -56,26 +53,29 @@ be imported into the State").
 - Every resource is assigned once to a family, by how its object's identity is chosen, and a test fails when a
   resource has no family, so new resources cannot skip the decision:
   - **A**: user-chosen key, create-or-update API (users, roles, role mappings, templates, ILM policies, ingest
-    pipelines, Fleet packages including custom integrations, …): checked;
+    pipelines, …): checked;
   - **B**: user-chosen key, the API already refuses duplicates (indices, data streams, ML jobs, transforms, most
     Kibana and Fleet objects created with a provided ID, …): checked as well, so the failure moves to plan time
     with the same message;
   - **C**: server-generated identity (API keys, …): nothing to check;
   - **D**: objects that pre-exist by nature, and singletons (`security_system_user`, cluster settings, index
-    settings, per-space settings, …): exempt.
-- A checked resource (A or B) that cannot be imported today gains import support, since strict mode's error
-  points users to `terraform import`. Such a resource is never exempted, as that would bring back the silent
-  overwrite.
+    settings, per-space settings, …): exempt. The two Fleet package resources are also D in this change (see
+    non-goals).
+- Every checked resource (A or B) supports `terraform import`, since strict mode's error points users to it.
+  All of them do today, and a test keeps it that way for new resources.
 - Non-goals:
   - changing the default create-or-update behaviour;
   - allowing a create when the existing object matches the configuration;
   - per-object exceptions such as the Kibana `default` space; under strict mode such objects are imported;
   - new resource-level adoption opt-ins beyond `use_existing` and `override`;
-  - data sources, ephemeral resources and actions, which do not create objects.
-- Open questions are listed in `design.md`: the attribute's name, a few family assignments and Fleet package
-  behaviours to verify, the cost of plan-time reads, whether to add an environment variable if maintainers want
-  one, the import id formats of the two Fleet package resources, and replacement edge cases beyond the rule
-  above.
+  - data sources, ephemeral resources and actions, which do not create objects;
+  - strict mode for the Fleet package resources (`fleet_integration`, `fleet_custom_integration`). A package is
+    installed once per stack while its assets are per space, so "already exists" needs its own design
+    (installations from other spaces, versions, `skip_destroy`, imports). They keep today's behaviour under
+    `strict_create` and are left to a later change.
+- Open questions are listed in `design.md`: the attribute's name, a few family assignments to verify, the cost
+  of plan-time reads, whether to add an environment variable if maintainers want one, strict mode for the Fleet
+  package resources in a later change, and replacement edge cases beyond the rule above.
 
 ## Capabilities
 
@@ -96,12 +96,6 @@ be imported into the State").
 - `elasticsearch-index-template`: under strict mode the template is created with the API's create-only mode.
 - `elasticsearch-index-component-template`: under strict mode the component template is created with the API's
   create-only mode.
-- `fleet-integration`: the resource supports `terraform import`, so that strict mode's "import it" error can be
-  followed; under strict mode its existence check considers the package's installation in every space (see
-  `design.md`, D9).
-- `fleet-custom-integration`: the resource supports `terraform import`; under strict mode it is checked against
-  the package named in its archive, installed at any version in any space. With `fleet-integration`, these are
-  the only checked resources without import today.
 
 ## Impact
 
@@ -110,16 +104,17 @@ be imported into the State").
   being created, at plan time and again at create time; resources already in state make none.
   `create_before_destroy` replacements with an unchanged identity fail under strict mode.
 - **Coverage during rollout**: the work ships in several releases; until the last one, `strict_create` checks
-  only part of the resources (Elasticsearch first), and the documentation says which.
+  only part of the resources (Elasticsearch first), and the documentation says which. The Fleet package
+  resources stay unchecked after the last release (non-goal).
 - **Provider configuration**: `strict_create` is the provider block's first top-level attribute outside the
   connection blocks.
 - **Shared resource code**: the Elasticsearch and Kibana resource envelopes. Resources not built on the shared
   envelopes get the same behaviour individually.
 - **Resources**: every resource receives a family; checked resources need their identity from the
-  configuration, at plan time where possible, and import support where missing; a few Kibana resources whose
-  own `id` is computed get a configuration-based identity for the checks; index and component templates use
-  `create=true` in strict mode.
-- **Tests**: a classification test over every registered resource, envelope unit tests, and one acceptance
+  configuration, at plan time where possible; a few Kibana resources whose own `id` is computed get a
+  configuration-based identity for the checks, and the import id of the object found; index and component
+  templates use `create=true` in strict mode.
+- **Tests**: a classification test over every registered resource (including import support for checked ones), envelope unit tests, and one acceptance
   test per checked family (object created through the API, then with `strict_create = true`: plan error,
   create error, explicit adoption still works).
 - **Documentation**: the provider index page (the new attribute, its behaviour and the `create_before_destroy`
