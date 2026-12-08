@@ -82,7 +82,7 @@ func UpdateManagedIntegration(
 	body kbapi.PutFleetManagedIntegrationsPolicyidJSONRequestBody,
 ) (*kbapi.KibanaHTTPAPIsManagedIntegration, diag.Diagnostics) {
 	return kibanautil.ConflictRetry(ctx, kibanautil.ConflictMaxAttempts, func() (*kbapi.KibanaHTTPAPIsManagedIntegration, int, diag.Diagnostics) {
-		resp, err := client.API.PutFleetManagedIntegrationsPolicyidWithResponse(ctx, policyID, body, kibanautil.SpaceAwarePathRequestEditor(spaceID))
+		resp, err := client.API.PutFleetManagedIntegrationsPolicyidWithResponse(ctx, policyID, nil, body, kibanautil.SpaceAwarePathRequestEditor(spaceID))
 		if err != nil {
 			return nil, 0, diagutil.FrameworkDiagFromError(err)
 		}

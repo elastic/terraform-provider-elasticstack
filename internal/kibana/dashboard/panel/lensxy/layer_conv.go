@@ -56,7 +56,7 @@ func xyLayerFromAPILayersNoESQL(ctx context.Context, m *models.XYLayerModel, api
 	}
 	m.Type = types.StringValue(layerType.Type)
 
-	isReferenceLine := layerType.Type == "referenceLines" || layerType.Type == string(kbapi.KibanaHTTPAPIsVisXyReferenceLineLayerNoESQLTypeReferenceLines)
+	isReferenceLine := layerType.Type == "referenceLines" || layerType.Type == "reference_lines"
 	if isReferenceLine {
 		refLine, err := apiLayer.AsKibanaHTTPAPIsVisXyReferenceLineLayerNoESQL()
 		if err != nil {

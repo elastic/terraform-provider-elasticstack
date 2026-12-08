@@ -150,7 +150,7 @@ func TestOutputModelToAPIUpdateRemoteElasticsearchModel(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NotNil(t, body.Type)
-	assert.Equal(t, kbapi.RemoteElasticsearch, *body.Type)
+	assert.Equal(t, kbapi.KibanaHTTPAPIsUpdateOutputRemoteElasticsearchTypeRemoteElasticsearch, *body.Type)
 	require.NotNil(t, body.Name)
 	assert.Equal(t, "updated-remote-output", *body.Name)
 	require.NotNil(t, body.Hosts)
