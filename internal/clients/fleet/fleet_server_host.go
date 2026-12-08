@@ -57,7 +57,7 @@ func ListFleetServerHosts(ctx context.Context, client *Client, spaceID string) (
 	if int(list.Total) > len(list.Items) {
 		return nil, diag.Diagnostics{diag.NewErrorDiagnostic(
 			"Incomplete Fleet server host list",
-			fmt.Sprintf("the Fleet API returned %d of %g Fleet server hosts", len(list.Items), list.Total),
+			fmt.Sprintf("the Fleet API returned %d of %.0f Fleet server hosts", len(list.Items), list.Total),
 		)}
 	}
 	return list.Items, nil

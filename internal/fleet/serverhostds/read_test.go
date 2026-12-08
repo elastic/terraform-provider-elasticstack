@@ -82,12 +82,12 @@ func TestRead_ByHostIDNotFound(t *testing.T) {
 		fmt.Fprint(w, `{"statusCode":404,"error":"Not Found","message":"not found"}`)
 	})
 
-	_, found, diags := readDataSource(t.Context(), newReadTestClient(t, srv), "_", "", serverHostModel{
-		HostID: types.StringValue("does-not-exist"),
-	})
+	config := serverHostModel{HostID: types.StringValue("does-not-exist")}
+	_, found, diags := readDataSource(t.Context(), newReadTestClient(t, srv), "_", "", config)
 
 	require.False(t, found)
 	require.False(t, diags.HasError(), diags)
+	require.Equal(t, "does-not-exist", config.GetResourceID().ValueString())
 }
 
 func TestRead_ByName(t *testing.T) {
@@ -307,18 +307,27 @@ func TestGetResourceID_NamesTheConfiguredSelector(t *testing.T) {
 	require.Equal(t, "Primary", serverHostModel{Name: types.StringValue("Primary")}.GetResourceID().ValueString())
 	require.Equal(t, "default", serverHostModel{Default: types.BoolValue(true)}.GetResourceID().ValueString())
 	require.Equal(t, "default", serverHostModel{}.GetResourceID().ValueString())
+	require.Equal(t, "Primary", serverHostModel{HostID: types.StringValue(""), Name: types.StringValue("Primary")}.GetResourceID().ValueString())
+	require.Equal(t, "default", serverHostModel{HostID: types.StringValue(""), Name: types.StringValue("")}.GetResourceID().ValueString())
 }
 
 func TestRead_NoSelectorIsAnError(t *testing.T) {
-	srv := newHostServer(t, func(_ http.ResponseWriter, _ *http.Request) {
-		t.Error("no request expected without a selector")
-	})
+	for name, config := range map[string]serverHostModel{
+		"nothing set":            {},
+		"empty host_id and name": {HostID: types.StringValue(""), Name: types.StringValue("")},
+	} {
+		t.Run(name, func(t *testing.T) {
+			srv := newHostServer(t, func(_ http.ResponseWriter, _ *http.Request) {
+				t.Error("no request expected without a selector")
+			})
 
-	_, found, diags := readDataSource(t.Context(), newReadTestClient(t, srv), "default", "", serverHostModel{})
+			_, found, diags := readDataSource(t.Context(), newReadTestClient(t, srv), "default", "", config)
 
-	require.False(t, found)
-	require.True(t, diags.HasError())
-	require.Contains(t, diagnosticText(diags), "No Fleet server host selector exactly one of host_id, name or default = true must be set")
+			require.False(t, found)
+			require.True(t, diags.HasError())
+			require.Contains(t, diagnosticText(diags), "No Fleet server host selector exactly one of host_id, name or default = true must be set")
+		})
+	}
 }
 
 var objectAsOptions = basetypes.ObjectAsOptions{}

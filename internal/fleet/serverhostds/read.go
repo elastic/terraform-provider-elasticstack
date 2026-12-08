@@ -27,19 +27,20 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/fleet"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func readDataSource(ctx context.Context, kbClient *clients.KibanaScopedClient, _ string, spaceID string, config serverHostModel) (serverHostModel, bool, diag.Diagnostics) {
 	fleetClient := kbClient.GetFleetClient()
 
 	switch {
-	case typeutils.IsKnown(config.HostID):
+	case configuredString(config.HostID):
 		host, diags := fleet.GetFleetServerHost(ctx, fleetClient, config.HostID.ValueString(), spaceID)
 		if diags.HasError() || host == nil {
 			return config, false, diags
 		}
 		return applyHost(ctx, config, host)
-	case typeutils.IsKnown(config.Name):
+	case configuredString(config.Name):
 		name := config.Name.ValueString()
 		return readFromList(ctx, fleetClient, spaceID, config,
 			func(host kbapi.ServerHost) bool { return host.Name == name },
@@ -109,4 +110,8 @@ func hostIDList(hosts []*kbapi.ServerHost) string {
 		parts[i] = fmt.Sprintf("host_id %q", host.Id)
 	}
 	return strings.Join(parts, ", ")
+}
+
+func configuredString(value types.String) bool {
+	return typeutils.IsKnown(value) && value.ValueString() != ""
 }

@@ -54,9 +54,9 @@ func (m serverHostModel) GetSpaceID() types.String { return m.SpaceID }
 // message, so it must name what the user looked up.
 func (m serverHostModel) GetResourceID() types.String {
 	switch {
-	case typeutils.IsKnown(m.HostID):
+	case configuredString(m.HostID):
 		return m.HostID
-	case typeutils.IsKnown(m.Name):
+	case configuredString(m.Name):
 		return m.Name
 	default:
 		return types.StringValue("default")
