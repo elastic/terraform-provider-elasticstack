@@ -26,6 +26,55 @@ The following methods are supported:
 * Environment variables
 * Each `elasticsearch` resource supports an `elasticsearch_connection` block, allowing use of the same provider to configure many different clusters at the same time
 
+A resource-level `elasticsearch_connection` or `kibana_connection` block **replaces**, rather than merges with, the provider-level `elasticsearch` or `kibana` (and `fleet`) block for that resource. Nothing is inherited from the provider-level block, so the connection block must be complete: its own `endpoints` plus credentials. A block that only sets, for example, `headers` fails with a "client not configured" error.
+
+Environment variables (for example `ELASTICSEARCH_ENDPOINTS`, `ELASTICSEARCH_USERNAME` and `KIBANA_ENDPOINT`) **override** the corresponding fields of a connection block when set, rather than acting only as a fallback (`ELASTICSEARCH_BEARER_TOKEN`, `ELASTICSEARCH_ES_CLIENT_AUTHENTICATION` and `ELASTICSEARCH_CA_FINGERPRINT` do so only when non-empty). A connection block is therefore only self-contained when the matching environment variables are unset. `KIBANA_ENDPOINT` yields to the URL configured in `kibana_connection` only when `TF_ELASTICSTACK_PREFER_CONFIGURED_KIBANA_ENDPOINT` is set to `true`.
+
+To avoid repeating the same values across resources, share them with a Terraform `locals` block. Per-resource settings, such as an `es-security-runas-user` header, can be added on top of the shared values:
+
+```terraform
+# A resource-level elasticsearch_connection block replaces the provider-level
+# elasticsearch block, so it must be complete. Share the values with locals.
+variable "elasticsearch_password" {
+  type      = string
+  sensitive = true
+}
+
+locals {
+  es_connection = {
+    endpoints = ["https://my-cluster.example.com:9200"]
+    username  = "elastic"
+    password  = var.elasticsearch_password
+  }
+}
+
+resource "elasticstack_elasticsearch_security_role" "example" {
+  name = "example"
+
+  cluster = ["monitor"]
+
+  elasticsearch_connection {
+    endpoints = local.es_connection.endpoints
+    username  = local.es_connection.username
+    password  = local.es_connection.password
+  }
+}
+
+# Add per-resource settings, such as a run-as header, on top of the shared values.
+resource "elasticstack_elasticsearch_security_api_key" "example" {
+  name = "example"
+
+  elasticsearch_connection {
+    endpoints = local.es_connection.endpoints
+    username  = local.es_connection.username
+    password  = local.es_connection.password
+    headers = {
+      "es-security-runas-user" = "example-user"
+    }
+  }
+}
+```
+
 
 ### Static credentials
 
