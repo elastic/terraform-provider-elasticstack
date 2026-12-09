@@ -51,7 +51,7 @@ When omitted, the provider SHALL inject `legacy_metric_config.metric_json` extra
 
 The resource SHALL NOT treat a practitioner-authored static Y-metric color as semantically equal to Kibana's `{type:"auto"}` read-back. Kibana 9.6 ES|QL XY overwrites practitioner static Y color; that overwrite is out of scope for this requirement.
 
-For an XY data layer's `breakdown_by_json`, when the practitioner's breakdown sets both `collapse_by` and `color` and Kibana's read-back omits `color` while leaving every other key unchanged (Kibana 9.5.7 and 9.6.0 drop `color` from `breakdown_by` whenever `collapse_by` is present; 9.4.10 and 9.7.0-SNAPSHOT do not), the resource SHALL preserve the practitioner's `color` key from the plan, mirroring the `color`-omission tolerance already applied to XY `y[].config_json`. This tolerance SHALL apply to both ES|QL and DSL XY data-layer breakdown shapes, and SHALL NOT apply when `color` is absent from the plan, when Kibana's read-back rewrites `color` to a different value rather than omitting it, or when any other key in `breakdown_by_json` also drifts between plan and state — those cases SHALL still surface as "Provider produced inconsistent result after apply".
+For an XY data layer's `breakdown_by_json`, when the practitioner's breakdown sets both `collapse_by` and `color` and Kibana's read-back omits `color` (Kibana 9.5.7 and 9.6.0 drop `color` from `breakdown_by` whenever `collapse_by` is present; 9.4.10 and 9.7.0-SNAPSHOT do not), the resource SHALL preserve the practitioner's `color` key from the plan, mirroring the `color`-omission tolerance already applied to XY `y[].config_json`. The decision SHALL be made by default-aware semantic equality: the plan with `color` removed and the read-back SHALL be compared after applying the same group-by default population used for XY breakdowns (for example injected `format`, and for DSL `terms` operations injected `size` and `rank_by`), and `color` SHALL be restored only when the two are semantically equal. This tolerance SHALL apply to both ES|QL and DSL XY data-layer breakdown shapes, including a DSL `terms` read-back that omits a custom `color` while also injecting group-by defaults. When `color` is absent from the plan the omission tolerance SHALL be inactive (nothing to restore); a plan without `color` whose read-back matches under default-aware semantic equality SHALL apply successfully and produce no subsequent diff. The provider SHALL NOT restore `color`, and the difference SHALL still surface as "Provider produced inconsistent result after apply", only when Kibana's read-back rewrites `color` to a different value rather than omitting it, or when a genuine difference remains in another key after default-aware comparison.
 
 #### Scenario: Unset XY X-axis scale
 
@@ -257,7 +257,7 @@ For an XY data layer's `breakdown_by_json`, when the practitioner's breakdown se
 #### Scenario: XY breakdown_by color omitted by Kibana under collapse_by is preserved from plan
 
 - GIVEN an XY data layer whose `breakdown_by_json` sets both `collapse_by` and `color` (for example an ES|QL layer with `column`, `collapse_by = "avg"`, `format`, and a categorical `color` mapping)
-- WHEN create runs against Kibana 9.5.7 or 9.6.0 and its read-back returns `breakdown_by_json` with `collapse_by` and `format` (including any injected `format` defaults) but with `color` omitted
+- WHEN create runs against Kibana 9.5.7 or 9.6.0 and its read-back returns `breakdown_by_json` with `collapse_by` and `format` (including any injected group-by defaults) but with `color` omitted
 - THEN the provider SHALL restore the practitioner's `color` key into state from the plan and the apply SHALL NOT report "Provider produced inconsistent result after apply"
 - AND a subsequent plan SHALL show no changes
 
@@ -292,4 +292,18 @@ For an XY data layer's `breakdown_by_json`, when the practitioner's breakdown se
 - GIVEN an XY data layer whose `breakdown_by_json` sets `collapse_by` and a `color` object with an empty `mapping` array (a present but empty `color` value, not an absent one)
 - WHEN create runs against Kibana 9.5.7 or 9.6.0 and its read-back omits `color` entirely
 - THEN the provider SHALL restore the practitioner's empty-mapping `color` object into state from the plan
+- AND a subsequent plan SHALL show no changes
+
+#### Scenario: XY DSL terms breakdown_by color omitted together with injected group-by defaults is preserved
+
+- GIVEN a DSL XY data layer whose `breakdown_by_json` sets `collapse_by`, a `terms` operation without `size` or `rank_by`, and a custom `color`
+- WHEN Kibana's read-back omits `color` AND injects the `terms` defaults `size` and `rank_by`
+- THEN the provider SHALL restore the practitioner's `breakdown_by_json` (including `color`) into state from the plan and the apply SHALL NOT report "Provider produced inconsistent result after apply"
+- AND a subsequent plan SHALL show no changes
+
+#### Scenario: XY breakdown_by without color and matching read-back applies cleanly
+
+- GIVEN an XY data layer whose `breakdown_by_json` sets `collapse_by` and no `color`
+- WHEN Kibana's read-back also has no `color` and differs from the plan only by injected defaults
+- THEN the provider SHALL apply successfully without an inconsistent-result error
 - AND a subsequent plan SHALL show no changes
