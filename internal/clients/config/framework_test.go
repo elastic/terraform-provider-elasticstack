@@ -79,3 +79,37 @@ func TestNewFromFrameworkKibanaResource_fleetInheritsKibanaConnectionHeaders(t *
 		require.Equal(t, map[string]string{"X-Proxy-Token": "secret"}, client.KibanaOapi.Headers)
 	})
 }
+
+// TestNewFromFrameworkKibanaResource_envPrecedenceOverConnectionBlock pins that KIBANA_*
+// environment variables override a configured kibana_connection block, except that
+// KIBANA_ENDPOINT yields to a configured URL when
+// TF_ELASTICSTACK_PREFER_CONFIGURED_KIBANA_ENDPOINT is true.
+func TestNewFromFrameworkKibanaResource_envPrecedenceOverConnectionBlock(t *testing.T) {
+	kibanaConns := []KibanaConnection{{
+		Username:  types.StringValue("block-user"),
+		Endpoints: types.ListValueMust(types.StringType, []attr.Value{types.StringValue("https://block.example.com")}),
+		CACerts:   types.ListValueMust(types.StringType, []attr.Value{}),
+		Insecure:  types.BoolValue(false),
+	}}
+
+	t.Run("KIBANA_ENDPOINT and KIBANA_USERNAME override the block", func(t *testing.T) {
+		isolateConnectionEnv(t)
+		t.Setenv("KIBANA_ENDPOINT", "https://env.example.com")
+		t.Setenv("KIBANA_USERNAME", "env-user")
+		client, diags := NewFromFrameworkKibanaResource(context.Background(), kibanaConns, "test")
+		require.False(t, diags.HasError())
+		require.Equal(t, "https://env.example.com", client.KibanaOapi.URL)
+		require.Equal(t, "env-user", client.KibanaOapi.Username)
+	})
+
+	t.Run("prefer-configured keeps the block endpoint but credentials still override", func(t *testing.T) {
+		isolateConnectionEnv(t)
+		t.Setenv("KIBANA_ENDPOINT", "https://env.example.com")
+		t.Setenv("KIBANA_USERNAME", "env-user")
+		t.Setenv(PreferConfiguredKibanaEndpointEnvVar, "true")
+		client, diags := NewFromFrameworkKibanaResource(context.Background(), kibanaConns, "test")
+		require.False(t, diags.HasError())
+		require.Equal(t, "https://block.example.com", client.KibanaOapi.URL)
+		require.Equal(t, "env-user", client.KibanaOapi.Username)
+	})
+}
