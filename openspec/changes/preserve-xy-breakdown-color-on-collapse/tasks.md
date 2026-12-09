@@ -4,11 +4,14 @@
       `PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults[T any](plan, state, defaults func(T) T, optionalKeys ...string)`:
       delete optional keys from a plan copy when state lacks them, apply `defaults` to both sides,
       compare via `NormalizeXYPlanComparisonJSON`, and restore the plan only on equality
-- [ ] 1.2 In `internal/kibana/dashboard/panel/lensxy/alignment_panels.go`, inside
+- [ ] 1.2 In `internal/kibana/dashboard/lenscommon/plan_preservation_test.go`, add unit tests for the new
+      helper: omission restored, omission plus injected defaults restored, rewritten key not restored,
+      key absent from plan inert, unrelated drift not restored
+- [ ] 1.3 In `internal/kibana/dashboard/panel/lensxy/alignment_panels.go`, inside
       `alignXYLayerStateFromPlan`, call the new helper on `BreakdownByJSON` with
       `lenscommon.PopulateLensGroupByDefaults` and `"color"`, alongside the existing `BreakdownByJSON`
       alignment calls at lines 188-189
-- [ ] 1.3 Confirm the existing `PreservePlanJSONIfStateAddsOptionalKeys` and
+- [ ] 1.4 Confirm the existing `PreservePlanJSONIfStateAddsOptionalKeys` and
       `PreservePlanNormalizedJSONWithDefaultsIfSemanticallyEqual` passes on `BreakdownByJSON` remain
       compatible (the new pass is a superset for the omission case and a no-op when `color` is not omitted)
 

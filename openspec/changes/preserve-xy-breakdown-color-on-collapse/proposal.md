@@ -19,9 +19,15 @@ Y metric is restored from the plan. No equivalent call exists for `BreakdownByJS
 surfaces as plan/state drift.
 
 Per explicit human direction on the issue ("implement approach A"), and per the automated
-implementation-research comment's recommendation, this change extends the same
-`PreservePlanJSONIfStateOmitsOptionalKeys` helper to `BreakdownByJSON` with `"color"` as the
-optional key, matching the already-accepted `Y[j].ConfigJSON` pattern. It does not add a Kibana
+implementation-research comment's recommendation, this change applies the same plan-preservation
+approach to `BreakdownByJSON` with `"color"` as the optional key, matching the already-accepted
+`Y[j].ConfigJSON` pattern. The existing `PreservePlanJSONIfStateOmitsOptionalKeys` helper cannot be
+reused unchanged: it compares without group-by default population, so a DSL `terms` read-back that
+omits `color` and also injects `size`/`rank_by` (or an ES|QL read-back that injects `format`) would
+not match. This change therefore adds a default-aware sibling helper,
+`PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults`, that drops the omitted key from a plan copy,
+applies `PopulateLensGroupByDefaults` to both sides, and restores the plan only on semantic
+equality. It does not add a Kibana
 version gate: the drift's onset is within a 9.5.x patch series rather than at a clean
 stack-version boundary, and the existing `Y[j].ConfigJSON` precedent applies unconditionally
 across the package's `MinDashboardAPISupport` baseline (9.4.0-SNAPSHOT and later).
@@ -31,13 +37,16 @@ Go source, provider tests, or documentation outside this change directory.
 
 ## What Changes
 
+- `internal/kibana/dashboard/lenscommon/plan_preservation.go`: add
+  `PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults`, a default-aware variant of
+  `PreservePlanJSONIfStateOmitsOptionalKeys`, with unit tests in `plan_preservation_test.go`.
 - `internal/kibana/dashboard/panel/lensxy/alignment_panels.go`: in `alignXYLayerStateFromPlan`,
-  add a call to `lenscommon.PreservePlanJSONIfStateOmitsOptionalKeys(planLayer.DataLayer.BreakdownByJSON,
-  &stateLayer.DataLayer.BreakdownByJSON, "color")` alongside the existing `BreakdownByJSON`
-  alignment calls at lines 188-189. Because this call site is shared by both the ES|QL and DSL
-  data-layer shapes, the fix covers both layer kinds from a single change.
+  call the new helper on `BreakdownByJSON` with `lenscommon.PopulateLensGroupByDefaults` and
+  `"color"` alongside the existing `BreakdownByJSON` alignment calls at lines 188-189. Because this
+  call site is shared by both the ES|QL and DSL data-layer shapes, the fix covers both layer kinds
+  from a single change.
 - `internal/kibana/dashboard/panel/lensxy/alignment_panels_test.go`: add unit test cases covering
-  the omission-preserved case, the no-op baseline, a server-rewritten (not omitted) `color` that
+  the omission-preserved case, the DSL `terms` case where `color` is omitted alongside injected `size`/`rank_by` defaults, the no-op baseline, a server-rewritten (not omitted) `color` that
   must still surface as drift, an omission that coincides with unrelated field drift (must still
   surface), and an empty-mapping `color` object that is present (not absent) and must still be
   preserved.
@@ -68,9 +77,10 @@ Go source, provider tests, or documentation outside this change directory.
 ## Impact
 
 - **Changed code** (follow-up implementation change, not this proposal):
-  `internal/kibana/dashboard/panel/lensxy/alignment_panels.go`
-  (`alignXYLayerStateFromPlan`).
+  `internal/kibana/dashboard/lenscommon/plan_preservation.go` (new default-aware helper) and
+  `internal/kibana/dashboard/panel/lensxy/alignment_panels.go` (`alignXYLayerStateFromPlan`).
 - **Changed tests** (follow-up implementation change):
+  `internal/kibana/dashboard/lenscommon/plan_preservation_test.go`,
   `internal/kibana/dashboard/panel/lensxy/alignment_panels_test.go`,
   `internal/kibana/dashboard/panel/lensxy/acc_test.go`,
   `internal/kibana/dashboard/panel/lensxy/testdata/TestAccResourceDashboardXYChart/layers/main.tf`.
