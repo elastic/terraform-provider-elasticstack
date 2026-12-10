@@ -20,7 +20,9 @@ Wherever a JSON object has a `script` key whose value is an object, the resource
 
 Wherever a JSON object has a `logging` key whose value is an object, the resource SHALL populate `level: "info"` on that object when `level` is absent. The resource SHALL NOT treat arbitrary objects that merely contain `level` as logging actions.
 
-Wherever a JSON object has a `webhook` key whose value is an object (a webhook action), or an `http` key whose value is an object with a `request` object (an `http` input), and the `body` of that webhook object or `request` object is an object containing a `source` key whose value is itself an object (the shape Elasticsearch treats as a Mustache-templated body), the resource SHALL populate `lang: "mustache"` on that `body` object when `lang` is absent, and SHALL populate `options.content_type: "application/json;charset=utf-8"` when `options.content_type` is absent — creating `options` as `{"content_type": "application/json;charset=utf-8"}` when `options` itself is absent, and adding only `content_type` to a clone of `options` when `options` is present but lacks it (preserving any other keys already in `options`). This rule SHALL NOT apply when `body` is a string, when `body.source` is a string rather than an object, or to any `body` that is not directly under a `webhook` object or an `http` input's `request` — including a `search.request.body` (a Query DSL body) and literal payload data such as a `simple` input, regardless of their contents. The resource SHALL NOT descend into `body` to apply this rule, and SHALL NOT apply it anywhere inside a `simple` input's payload, including to a `webhook` or `http` key nested within that payload. This exclusion SHALL NOT change how the `search.request`, `script.lang` and `logging.level` defaults above apply.
+Wherever a JSON object has a `webhook` key whose value is an object (a webhook action), or an `http` key whose value is an object with a `request` object (an `http` input), and the `body` of that webhook object or `request` object is an object containing a `source` key whose value is a string or an object (the shape Elasticsearch treats as a Mustache-templated body), the resource SHALL populate `lang: "mustache"` on that `body` object when `lang` is absent. When `source` is an object, the resource SHALL also populate `options.content_type: "application/json;charset=utf-8"` when `options.content_type` is absent — creating `options` as `{"content_type": "application/json;charset=utf-8"}` when `options` itself is absent, and adding only `content_type` to a clone of `options` when `options` is present but lacks it. This rule SHALL NOT apply when `body` is a string, when `body` has no `source` (for example it has only an `id`), or to any `body` that is not directly under a `webhook` object or an `http` input's `request` — including a `search.request.body` (a Query DSL body), regardless of its contents. The resource SHALL NOT descend into `body` to apply this rule.
+
+For the `input` attribute only, the resource SHALL NOT apply this rule anywhere inside the payload of a `simple` input, including to a `webhook` or `http` key nested within that payload. Here `simple` means an input *type*: the `simple` key of the input object, or of the object a `chain` input's sub-input name maps to. A key named `simple` in any other position — an action id, a `chain` sub-input name, or a field inside an `http` request — is not a `simple` input and SHALL NOT disable the rule. This exclusion SHALL NOT change how the `search.request`, `script.lang` and `logging.level` defaults above apply.
 
 Default-population SHALL only fill a key that is **absent**; a key already present (including explicit `rest_total_hits_as_int: false`, a non-default `search_type`, a non-empty `indices` array, a non-painless `lang`, a non-info logging `level`, a non-mustache body `lang`, or an explicit `options.content_type`) SHALL be left unchanged.
 
@@ -128,19 +130,33 @@ On import, when Terraform has no prior plan value, the resource MAY store the AP
 - **WHEN** semantic equality comparison runs
 - **THEN** no `lang` or `options.content_type` default SHALL be injected onto that `body`
 
-#### Scenario: Object body with a string source is not given Mustache-template defaults
+#### Scenario: String source is given only a lang default
 
-- **GIVEN** a webhook action or `http` input request whose `body` is an object and whose `source` field is a string rather than an object
+- **GIVEN** a webhook action or `http` input request whose `body` is an object whose `source` is a string, and which omits `lang`
+- **WHEN** the resource is created and the Get Watch response used to refresh state includes `"lang":"mustache"` and no `options`
+- **THEN** the apply SHALL succeed without a "Provider produced inconsistent result after apply" error
+- **AND** no `options` default SHALL be injected onto that `body`
+
+#### Scenario: Body without a source is not given Mustache-template defaults
+
+- **GIVEN** a webhook action or `http` input request whose `body` is an object with no `source` (for example `{"id": "stored-template"}`)
 - **WHEN** semantic equality comparison runs
 - **THEN** no `lang` or `options.content_type` default SHALL be injected onto that `body`
 
-#### Scenario: Explicit webhook body lang and options are preserved and still detected as real changes
+#### Scenario: Explicit lang is preserved and the remaining default is still filled
 
-- **GIVEN** a webhook action `body` that explicitly sets a non-`"mustache"` `lang`, or explicitly sets `options.content_type` to a value other than `"application/json;charset=utf-8"`, or sets `options` with other keys and no `content_type`
-- **WHEN** the resource is created and read back
-- **THEN** the state SHALL preserve the practitioner's explicit `lang` and `options` unchanged, including any `options` keys other than `content_type`
-- **AND** a subsequent `terraform plan` SHALL show no changes
-- **AND** if the practitioner subsequently changes `lang` or `options.content_type` in configuration, the next plan SHALL show that change
+- **GIVEN** a webhook action `body` with an object `source` that explicitly sets `lang` (to `"mustache"` or any other value) and omits `options`
+- **WHEN** semantic equality comparison runs
+- **THEN** the explicit `lang` SHALL be preserved unchanged
+- **AND** `options.content_type` SHALL still be filled with its default
+- **AND** if the practitioner subsequently changes `lang` in configuration, the next plan SHALL show that change
+
+#### Scenario: Explicit options.content_type is not overwritten
+
+- **GIVEN** a `body` with an object `source` that explicitly sets `options.content_type`
+- **WHEN** semantic equality comparison runs
+- **THEN** the explicit `options.content_type` SHALL be preserved unchanged
+- **AND** this scenario does not assert apply behavior against Elasticsearch for a non-default `content_type`, because Elasticsearch serialises an object `source` to a string in that case, which is outside this requirement
 
 #### Scenario: Search request body is not given Mustache-template defaults
 
@@ -151,7 +167,14 @@ On import, when Terraform has no prior plan value, the resource MAY store the AP
 
 #### Scenario: Literal input payload is not given Mustache-template defaults
 
-- **GIVEN** a watch `input` configured as a `simple` input whose payload contains `{"body": {"source": {"x": 1}}}`, or `{"webhook": {"body": {"source": {"x": 1}}}}`, or `{"http": {"request": {"body": {"source": {"x": 1}}}}}`
+- **GIVEN** a watch `input` configured as a `simple` input whose payload contains `{"body": {"source": {"x": 1}}}`, or `{"webhook": {"body": {"source": {"x": 1}}}}`, or `{"http": {"request": {"body": {"source": {"x": 1}}}}}`, including when that `simple` input is a sub-input of a `chain` input
 - **WHEN** semantic equality comparison runs
 - **THEN** no `lang` or `options.content_type` default SHALL be injected into that payload
 - **AND** adding `lang` or `options` to that payload in configuration SHALL be detected as a real change
+
+#### Scenario: A key named simple outside the input-type position does not disable the rule
+
+- **GIVEN** a watch whose `actions` contain an action with the id `simple` holding a webhook with an object `body.source`, or a `chain` input whose sub-input is named `simple` and holds an `http` input with such a `body`
+- **WHEN** the resource is created and Elasticsearch injects `lang` and `options.content_type` onto that `body`
+- **THEN** the apply SHALL succeed without a "Provider produced inconsistent result after apply" error
+- **AND** a subsequent `terraform plan` SHALL show no changes

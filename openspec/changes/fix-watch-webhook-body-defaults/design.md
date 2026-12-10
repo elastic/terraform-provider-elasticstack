@@ -1,27 +1,26 @@
 ## Context
 
-`populateWatcherJSONDefaults` (`internal/elasticsearch/watcher/watch/json_defaults.go:45`) is a
+`populateWatcherJSONDefaults` (`internal/elasticsearch/watcher/watch/json_defaults.go`) is a
 copy-on-write walk over a watch's JSON (`input`, `transform`, `condition`, `actions`) that fills in
 defaults Elasticsearch injects on Get Watch, so the Plugin Framework's semantic-equality comparison
 (`StringSemanticEquals`, specified by REQ-031 in `openspec/specs/elasticsearch-watch/spec.md`) does
 not treat an Elasticsearch-injected default as a practitioner-made change. Today it knows about
 exactly three shapes:
 
-- `search.request.*` → `rest_total_hits_as_int`, `search_type`, `indices` (`fillSearchRequestDefaults`,
-  `json_defaults.go:152`)
-- `script.lang` → `"painless"` (`fillScriptLangDefault`, `json_defaults.go:173`)
-- `logging.level` → `"info"` (`fillLoggingLevelDefault`, `json_defaults.go:182`)
+- `search.request.*` → `rest_total_hits_as_int`, `search_type`, `indices` (`fillSearchRequestDefaults`)
+- `script.lang` → `"painless"` (`fillScriptLangDefault`)
+- `logging.level` → `"info"` (`fillLoggingLevelDefault`)
 
-Each is checked inside `walkWatcherJSONMap` (`json_defaults.go:64`) by looking for a specific key
+Each is checked inside `walkWatcherJSONMap` by looking for a specific key
 (`search`, `script`, `logging`) on the current object and, if present and shaped as expected, filling
 absent sub-keys via a clone-on-change helper.
 
 Issue #5576 (root cause reproduced and a fix validated locally; the reporter has not yet confirmed
 that it matches their own watches, whose `actions` are redacted in the failing job log)
 identifies a fourth Elasticsearch-injected shape this function does not cover: a webhook action's
-(or `http` input's `request`) `body`, when configured as an *object* whose `source` is itself an object,
-is treated by Watcher as a Mustache template. Elasticsearch's Get Watch response for such a body
-includes two fields the provider never configured:
+(or `http` input's `request`) `body`, when configured as an *object* with a `source`, is treated by Watcher as a
+Mustache template. Elasticsearch's Get Watch response for such a body includes fields the provider
+never configured. For an object `source` it adds both `lang` and `options`:
 
 ```json
 "body": {
@@ -30,6 +29,9 @@ includes two fields the provider never configured:
   "options": { "content_type": "application/json;charset=utf-8" }
 }
 ```
+
+For a *string* `source` it adds only `lang: "mustache"` (no `options`). A string `body` and a body with
+only an `id` (stored template) are returned untouched.
 
 Because `populateWatcherJSONDefaults` doesn't fill these onto the *planned* value before comparing,
 `StringSemanticEquals` reports a real difference between plan and post-apply state, and Terraform
@@ -48,8 +50,8 @@ existing rules.
 ## Goals / Non-Goals
 
 **Goals:**
-- Extend `populateWatcherJSONDefaults` so a `body` object whose `source` is itself an object gets an
-  absent `lang` filled with `"mustache"` and an absent `options.content_type` filled with
+- Extend `populateWatcherJSONDefaults` so a `body` object with a `source` gets an absent `lang` filled
+  with `"mustache"`, and, when `source` is an object, an absent `options.content_type` filled with
   `"application/json;charset=utf-8"`, matching what Elasticsearch injects.
 - Apply the new rule to a webhook action's `body` and to an `http` input's `request.body`, keyed on
   the `webhook` / `http.request` parent (mirroring how `fillScriptLangDefault` and
@@ -72,6 +74,10 @@ existing rules.
   that; it is out of scope for this change, which fixes the one root cause they did confirm and test.
 - Any change to the `search.request`, `script.lang`, or `logging.level` default-filling rules or
   their existing scenarios.
+- An object `source` combined with an explicit non-default `options.content_type`. Elasticsearch
+  serialises such a source to a *string* on write (`{"a":1}` becomes `"{\"a\":1}"`), so the stored
+  value no longer matches the configured JSON and cannot be normalized by filling defaults. This
+  is a separate limitation and is not addressed here.
 - A general-purpose "any object that looks like a Mustache body" rule. The fix is scoped to the specific
   `body`/`source`-is-an-object shape under the request templates Elasticsearch actually injects defaults for, matching the
   precedent of the three existing rules (each keyed to a specific, narrow shape rather than a
@@ -90,12 +96,14 @@ places:
 - when the current object has an `http` key whose value is an object with a `request` object, apply
   the helper to that `request` object.
 
-The helper fires only when the target's `body` is a `map[string]any` whose `source` is also a
-`map[string]any`. It then fills an absent `lang` with `"mustache"` and an absent
-`options.content_type` with `"application/json;charset=utf-8"` (synthesizing `options` as
-`{"content_type": "application/json;charset=utf-8"}` when `options` is entirely absent; when `options`
-is present but lacks `content_type`, add only `content_type` to a clone of `options`, preserving any
-other keys). It never descends into `body`, so literal data inside a body is not inspected.
+The helper fires only when the target's `body` is a `map[string]any` with a `source` that is either
+a string or a `map[string]any`. It fills an absent `lang` with `"mustache"` for either kind of
+`source`. For an *object* `source` only, it also fills an absent `options.content_type` with
+`"application/json;charset=utf-8"` (synthesizing `options` as
+`{"content_type": "application/json;charset=utf-8"}` when `options` is entirely absent; when
+`options` is present but lacks `content_type`, add only `content_type` to a clone of `options`). A body
+without a `source` (for example one with only an `id`) is left alone. The helper never descends into
+`body`, so literal data inside a body is not inspected.
 
 Why:
 - A bare `body`-plus-object-`source` shape is **not** unambiguous. `walkWatcherJSONMap` visits every
@@ -117,35 +125,58 @@ Alternatives considered:
   walk is recursive and would still match a `webhook` or `http` key *inside* literal payload data
   (for example `{"simple":{"webhook":{"body":{"source":{...}}}}}`), contradicting the exclusion in
   REQ-031.
-- Thread a `literal` flag through the walk, set when descending into a `simple` input's value, and
-  skip the new rule while it is set: chosen. `simple` is the one place Watcher stores user-authored
-  literal data as a watch input, and the flag costs one boolean on the existing recursive helpers.
+- Thread a boolean `literal` flag, set whenever the walk descends into a key *named* `simple`:
+  rejected. `actions` is keyed by user-chosen action ids, and a `chain` input's sub-inputs are keyed
+  by user-chosen names, so an action id or sub-input name of `simple` would switch the rule off for
+  a real webhook and leave #5576 unfixed for that watch. (Verified against Elasticsearch: an action
+  id of `simple` is returned with `lang` and `options` injected.)
+- Track the walk's position with a small context value and treat `simple` as literal only where it
+  is an input *type*: chosen. See below.
+
+The walk carries a `walkContext` that changes as it descends:
+
+- the `input` attribute starts in an "input root" context, where object keys are input types. A key
+  `simple` there switches the context to "literal" for the whole subtree; a key `chain` leads to its
+  `inputs` array, whose elements are objects keyed by user-chosen sub-input names, and the value of
+  each name is again an input root. A key named `simple` in the *name* position is therefore not
+  special;
+- every other attribute (`transform`, `condition`, `actions`) starts in a generic context in which
+  `simple` has no meaning, so an action id of `simple` is an ordinary webhook;
+- a `simple` key anywhere else (for example a field inside an `http` request) is not an input type
+  and is not special.
+
+This needs the `input` attribute to use its own populate function (an input-specific wrapper around
+the same walk) while the other three attributes keep the existing one.
 
 ### 2. `search.request.body` and literal payloads are excluded by construction, and tested
 
 A `search.request.body` is never a target: `search.request` is reached through a `search` key,
 `fillSearchRequestDefaults` only touches keys on `request` itself, and the new rule only looks at the
 `body` of a `webhook` object or an `http` input's `request`. Literal `simple` input payloads are
-excluded by the `literal` flag from Decision 1, including any `webhook` / `http.request` keys nested
-inside them. This is enforced by the rule's keying and the flag, not by rule ordering.
+excluded by the "literal" context from Decision 1, including any `webhook` / `http.request` keys
+nested inside them. This is enforced by the rule's keying and the walk context, not by rule ordering.
 
-The `literal` flag disables **only** the new body rule. The existing `search.request`, `script.lang`
-and `logging.level` rules keep applying inside a `simple` payload exactly as today, so this change
-does not alter any existing behavior outside the new rule.
+The literal context disables **only** the new body rule. The existing `search.request`,
+`script.lang` and `logging.level` rules keep applying inside a `simple` payload exactly as today, so
+this change does not alter any existing behavior outside the new rule.
 
 The unit tests add negative cases for: a `search.request.body` with an object `source`; a `simple`
-payload with a bare `body.source` object; a `simple` payload containing a `webhook` key; a `simple`
-payload containing an `http.request` key; and the same nested inside a `chain` input. All must be
-returned unchanged. A further test asserts that an existing default (for example `script.lang`) is
-still filled inside a `simple` payload.
+payload with a bare `body.source` object; a `simple` payload containing a `webhook` key; one
+containing an `http.request` key; and the same nested inside a `chain` input. All must be returned
+unchanged. Positive cases confirm the context is not a key-name match: an action id of `simple`, a
+`chain` sub-input named `simple`, and a `simple` field inside an `http` input's own request are all
+still filled. A further test asserts that an existing default (for example `script.lang`) is still
+filled inside a `simple` payload.
 
-### 3. `options.content_type` merges into an existing `options`, it does not replace it
+### 3. `lang` and `options.content_type` are filled independently
 
-When `options` is present (e.g. a practitioner already sets `options.some_other_key`) but lacks
-`content_type`, clone `options` and add `content_type` to the clone rather than treating `options`
-as all-or-nothing. This matches the issue's proposed fix and the granularity the repro's workaround
-uses (full `options` block provided explicitly is respected by the existing "key already present"
-exclusion).
+`lang` is filled whenever the `body` has a string or object `source`; `options.content_type` only
+when `source` is an object. Each is filled only when absent, so an explicit `lang` still gets the
+`content_type` default, and vice versa. When `options` is present but lacks `content_type`, the
+helper clones `options` and adds `content_type` rather than treating `options` as all-or-nothing.
+(Elasticsearch itself rejects `options` keys other than `content_type` with a 400 `illegal compiler
+options`, so preserving other `options` keys is defensive behavior covered only by a unit test, not
+something practitioners can configure.)
 
 Why:
 - Consistent with how `fillSearchRequestDefaults` fills each of its three keys independently rather
