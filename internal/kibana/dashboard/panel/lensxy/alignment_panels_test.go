@@ -561,7 +561,9 @@ func TestAlignXYLayerStateFromPlan_breakdownColorOmittedUnderCollapseBy(t *testi
 	t.Run("no color plan with injected defaults preserved", func(t *testing.T) {
 		t.Parallel()
 		plan := `{"operation":"terms","fields":["host"],"collapse_by":"avg"}`
-		state := `{"operation":"terms","fields":["host"],"collapse_by":"avg","size":5,"rank_by":{"type":"metric","metric_index":0,"direction":"desc"},"color":{"mode":"categorical","palette":"default","mapping":[]}}`
+		state := `{"operation":"terms","fields":["host"],"collapse_by":"avg","size":5,` +
+			`"rank_by":{"type":"metric","metric_index":0,"direction":"desc"},` +
+			`"color":{"mode":"categorical","palette":"default","mapping":[]}}`
 		assert.JSONEq(t, plan, alignBreakdown(t, plan, state))
 	})
 }
