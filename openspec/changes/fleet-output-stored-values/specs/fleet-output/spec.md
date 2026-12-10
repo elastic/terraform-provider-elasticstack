@@ -1,0 +1,68 @@
+## ADDED Requirements
+
+### Requirement: Stored-value fields are written through `secrets`
+
+On create and update, when the connected stack accepts a field under the request's `secrets` object, the resource SHALL send `kafka.password` as `secrets.password`, `ssl.key` as `secrets.ssl.key` and `service_token` as `secrets.service_token` as literal strings, and SHALL omit the plain field. When `ssl.key` moves, the resource SHALL still send the remaining `ssl` object, empty if the key was its only field. On stacks that do not accept the field, the resource SHALL send the plain field.
+
+#### Scenario: Kafka password on a supported stack
+
+- **GIVEN** a Kafka output with `auth_type = "user_pass"`, `username` and `password` on Kibana 8.13.0 or later
+- **WHEN** the output is created or updated
+- **THEN** the request SHALL carry `secrets.password` with the configured password and no plain `password`
+
+#### Scenario: Updating an output whose password Fleet stores
+
+- **GIVEN** a Kafka output whose password Fleet keeps in its secret store (`secrets.password = {id}`), for example because it was created in the Fleet UI
+- **WHEN** Terraform updates the output's username and password
+- **THEN** the output's `secrets.password` SHALL reference a stored value that exists and holds the configured password
+
+#### Scenario: Supported fields per stack version
+
+- **GIVEN** a stack on Kibana 8.13.0 or later but older than 9.1.0
+- **WHEN** an output is created or updated
+- **THEN** Kafka `password` and `ssl.key`, Logstash `ssl.key` and remote Elasticsearch `service_token` SHALL be sent under `secrets`, while `ssl.key` of `elasticsearch` and `remote_elasticsearch` outputs SHALL stay plain
+
+#### Scenario: Elasticsearch ssl.key from 9.1
+
+- **GIVEN** an `elasticsearch` or `remote_elasticsearch` output with `ssl.key` on Kibana 9.1.0 or later, or on serverless
+- **WHEN** the output is created or updated
+- **THEN** the request SHALL carry `secrets.ssl.key` and no plain `ssl.key`
+
+#### Scenario: Stack older than 8.13
+
+- **GIVEN** a stack older than 8.13.0
+- **WHEN** an output is created or updated
+- **THEN** the request SHALL carry the plain fields and no `secrets` object
+
+### Requirement: Empty `secrets` on update when no stored value is configured
+
+On update, when the output type accepts `secrets` on the connected stack and none of `kafka.password`, `ssl.key` and `service_token` is configured, the resource SHALL send an empty `secrets` object so that Fleet replaces a reference to a stored value it deletes. Create requests SHALL NOT carry an empty `secrets` object.
+
+#### Scenario: Value removed from configuration
+
+- **GIVEN** a Kafka output on Kibana 8.13.0 or later whose configuration no longer sets `password`
+- **WHEN** the output is updated
+- **THEN** the update request SHALL carry an empty `secrets` object
+
+#### Scenario: Create without stored values
+
+- **GIVEN** an output without `kafka.password`, `ssl.key` or `service_token`
+- **WHEN** the output is created
+- **THEN** the create request SHALL NOT carry a `secrets` object
+
+## MODIFIED Requirements
+
+### Requirement: Secret-preserving read behavior for remote output fields
+
+For all output types, when Fleet read responses omit or redact a stored-value field (`kafka.password`, `ssl.key`, `service_token`), the provider SHALL preserve the previously configured value from plan or state to avoid unintended drift. For `ssl.key` this SHALL also apply when the response contains no `ssl` object because the key was its only configured field. On import, when there is no prior value, the attribute SHALL remain null.
+
+#### Scenario: Secret redacted in API response
+
+- **WHEN** a read response for a remote Elasticsearch output omits a configured secret authentication field
+- **THEN** the provider SHALL retain the prior state value for that secret field
+
+#### Scenario: Stored ssl.key omitted from the response
+
+- **GIVEN** an output whose configuration sets `ssl.key` and Fleet keeps the key in its secret store
+- **WHEN** read runs and the response carries `secrets.ssl.key = {id}` and no plain `ssl.key`
+- **THEN** the provider SHALL retain the configured `ssl.key` in state, and SHALL keep the `ssl` object even when the response has no `ssl` object

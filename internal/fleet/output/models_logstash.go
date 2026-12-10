@@ -39,8 +39,10 @@ func (model *outputModel) fromAPILogstashModel(ctx context.Context, data *kbapi.
 	})
 }
 
-func (model outputModel) toAPICreateLogstashModel(ctx context.Context) (kbapi.NewOutputUnion, diag.Diagnostics) {
+func (model outputModel) toAPICreateLogstashModel(ctx context.Context, sec outputSecretsSupport) (kbapi.NewOutputUnion, diag.Diagnostics) {
 	return model.toAPICreateSimpleOutput(ctx, func(f commonNewOutputBody) (kbapi.NewOutputUnion, error) {
+		var secrets outputSecretsPayload
+		ssl := moveSSLKeyToSecrets(f.Ssl, sec.sslKey(outputTypeLogstash), &secrets)
 		body := kbapi.KibanaHTTPAPIsNewOutputLogstash{
 			Type:                 kbapi.KibanaHTTPAPIsNewOutputLogstashTypeLogstash,
 			CaSha256:             f.CaSha256,
@@ -51,15 +53,20 @@ func (model outputModel) toAPICreateLogstashModel(ctx context.Context) (kbapi.Ne
 			IsDefault:            f.IsDefault,
 			IsDefaultMonitoring:  f.IsDefaultMonitoring,
 			Name:                 f.Name,
-			Ssl:                  f.Ssl,
+			Ssl:                  ssl,
+		}
+		if err := setOutputSecrets(&body.Secrets, secrets, false); err != nil {
+			return kbapi.NewOutputUnion{}, err
 		}
 		var union kbapi.NewOutputUnion
 		return union, union.FromKibanaHTTPAPIsNewOutputLogstash(body)
 	})
 }
 
-func (model outputModel) toAPIUpdateLogstashModel(ctx context.Context) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
+func (model outputModel) toAPIUpdateLogstashModel(ctx context.Context, sec outputSecretsSupport) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
 	return model.toAPIUpdateSimpleOutput(ctx, func(f commonUpdateOutputBody) (kbapi.UpdateOutputUnion, error) {
+		var secrets outputSecretsPayload
+		ssl := moveSSLKeyToSecrets(f.Ssl, sec.sslKey(outputTypeLogstash), &secrets)
 		outputType := kbapi.KibanaHTTPAPIsUpdateOutputLogstashTypeLogstash
 		body := kbapi.KibanaHTTPAPIsUpdateOutputLogstash{
 			Type:                 &outputType,
@@ -70,7 +77,10 @@ func (model outputModel) toAPIUpdateLogstashModel(ctx context.Context) (kbapi.Up
 			IsDefault:            f.IsDefault,
 			IsDefaultMonitoring:  f.IsDefaultMonitoring,
 			Name:                 f.Name,
-			Ssl:                  f.Ssl,
+			Ssl:                  ssl,
+		}
+		if err := setOutputSecrets(&body.Secrets, secrets, sec.supportsAny(outputTypeLogstash)); err != nil {
+			return kbapi.UpdateOutputUnion{}, err
 		}
 		var union kbapi.UpdateOutputUnion
 		return union, union.FromKibanaHTTPAPIsUpdateOutputLogstash(body)

@@ -42,8 +42,10 @@ func (model *outputModel) fromAPIElasticsearchModel(ctx context.Context, data *k
 	return diags
 }
 
-func (model outputModel) toAPICreateElasticsearchModel(ctx context.Context) (kbapi.NewOutputUnion, diag.Diagnostics) {
+func (model outputModel) toAPICreateElasticsearchModel(ctx context.Context, sec outputSecretsSupport) (kbapi.NewOutputUnion, diag.Diagnostics) {
 	return model.toAPICreateSimpleOutput(ctx, func(f commonNewOutputBody) (kbapi.NewOutputUnion, error) {
+		var secrets outputSecretsPayload
+		ssl := moveSSLKeyToSecrets(f.Ssl, sec.sslKey(outputTypeElasticsearch), &secrets)
 		body := kbapi.KibanaHTTPAPIsNewOutputElasticsearch{
 			Type:                 kbapi.KibanaHTTPAPIsNewOutputElasticsearchTypeElasticsearch,
 			CaSha256:             f.CaSha256,
@@ -55,15 +57,20 @@ func (model outputModel) toAPICreateElasticsearchModel(ctx context.Context) (kba
 			IsDefaultMonitoring:  f.IsDefaultMonitoring,
 			Name:                 f.Name,
 			Preset:               (*kbapi.KibanaHTTPAPIsNewOutputElasticsearchPreset)(typeutils.OptionalString(model.Preset)),
-			Ssl:                  f.Ssl,
+			Ssl:                  ssl,
+		}
+		if err := setOutputSecrets(&body.Secrets, secrets, false); err != nil {
+			return kbapi.NewOutputUnion{}, err
 		}
 		var union kbapi.NewOutputUnion
 		return union, union.FromKibanaHTTPAPIsNewOutputElasticsearch(body)
 	})
 }
 
-func (model outputModel) toAPIUpdateElasticsearchModel(ctx context.Context) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
+func (model outputModel) toAPIUpdateElasticsearchModel(ctx context.Context, sec outputSecretsSupport) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
 	return model.toAPIUpdateSimpleOutput(ctx, func(f commonUpdateOutputBody) (kbapi.UpdateOutputUnion, error) {
+		var secrets outputSecretsPayload
+		ssl := moveSSLKeyToSecrets(f.Ssl, sec.sslKey(outputTypeElasticsearch), &secrets)
 		outputType := kbapi.KibanaHTTPAPIsUpdateOutputElasticsearchTypeElasticsearch
 		body := kbapi.KibanaHTTPAPIsUpdateOutputElasticsearch{
 			Type:                 &outputType,
@@ -75,7 +82,10 @@ func (model outputModel) toAPIUpdateElasticsearchModel(ctx context.Context) (kba
 			IsDefaultMonitoring:  f.IsDefaultMonitoring,
 			Name:                 f.Name,
 			Preset:               (*kbapi.KibanaHTTPAPIsUpdateOutputElasticsearchPreset)(typeutils.OptionalString(model.Preset)),
-			Ssl:                  f.Ssl,
+			Ssl:                  ssl,
+		}
+		if err := setOutputSecrets(&body.Secrets, secrets, sec.supportsAny(outputTypeElasticsearch)); err != nil {
+			return kbapi.UpdateOutputUnion{}, err
 		}
 		var union kbapi.UpdateOutputUnion
 		return union, union.FromKibanaHTTPAPIsUpdateOutputElasticsearch(body)

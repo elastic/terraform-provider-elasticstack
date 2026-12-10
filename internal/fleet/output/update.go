@@ -32,7 +32,13 @@ func updateOutput(ctx context.Context, client *clients.KibanaScopedClient, req e
 
 	fleetClient := client.GetFleetClient()
 
-	body, d := planModel.toAPIUpdateModel(ctx)
+	sec, d := resolveOutputSecretsSupport(ctx, client)
+	diags.Append(d...)
+	if diags.HasError() {
+		return entitycore.KibanaWriteResult[outputModel]{}, diags
+	}
+
+	body, d := planModel.toAPIUpdateModel(ctx, sec)
 	diags.Append(d...)
 	if diags.HasError() {
 		return entitycore.KibanaWriteResult[outputModel]{}, diags

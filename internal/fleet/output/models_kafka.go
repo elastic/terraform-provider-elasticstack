@@ -340,7 +340,7 @@ func readOutputKafkaCompressionLevel(value *float32) *int64 {
 	return &converted
 }
 
-func (model outputModel) toAPICreateKafkaModel(ctx context.Context) (kbapi.NewOutputUnion, diag.Diagnostics) {
+func (model outputModel) toAPICreateKafkaModel(ctx context.Context, sec outputSecretsSupport) (kbapi.NewOutputUnion, diag.Diagnostics) {
 	ssl, diags := objectValueToSSL(ctx, model.Ssl)
 	if diags.HasError() {
 		return kbapi.NewOutputUnion{}, diags
@@ -384,6 +384,10 @@ func (model outputModel) toAPICreateKafkaModel(ctx context.Context) (kbapi.NewOu
 		requiredAcks = &val
 	}
 
+	var secrets outputSecretsPayload
+	sslBody := moveSSLKeyToSecrets(ssl.toAPI(), sec.sslKey(outputTypeKafka), &secrets)
+	password := moveToSecrets(typeutils.ValueStringPointer(kafkaModel.Password), sec.base, &secrets.Password)
+
 	body := kbapi.KibanaHTTPAPIsNewOutputKafka{
 		Type:                 kbapi.KibanaHTTPAPIsNewOutputKafkaTypeKafka,
 		CaSha256:             model.CaSha256.ValueStringPointer(),
@@ -394,7 +398,7 @@ func (model outputModel) toAPICreateKafkaModel(ctx context.Context) (kbapi.NewOu
 		IsDefault:            model.DefaultIntegrations.ValueBoolPointer(),
 		IsDefaultMonitoring:  model.DefaultMonitoring.ValueBoolPointer(),
 		Name:                 model.Name.ValueString(),
-		Ssl:                  ssl.toAPI(),
+		Ssl:                  sslBody,
 		AuthType:             kafkaModel.toAuthType(),
 		BrokerTimeout:        fields.brokerTimeout,
 		ClientId:             kafkaModel.ClientID.ValueStringPointer(),
@@ -407,13 +411,18 @@ func (model outputModel) toAPICreateKafkaModel(ctx context.Context) (kbapi.NewOu
 		Timeout:              fields.timeout,
 		Version:              kafkaModel.Version.ValueStringPointer(),
 		Username:             typeutils.ValueStringPointer(kafkaModel.Username),
-		Password:             typeutils.ValueStringPointer(kafkaModel.Password),
+		Password:             password,
 		Key:                  kafkaModel.Key.ValueStringPointer(),
 		Headers:              fields.headers,
 		Hash:                 fields.hash,
 		Random:               fields.random,
 		RoundRobin:           fields.roundRobin,
 		Sasl:                 sasl,
+	}
+
+	if err := setOutputSecrets(&body.Secrets, secrets, false); err != nil {
+		diags.AddError("Failed to build secrets request", err.Error())
+		return kbapi.NewOutputUnion{}, diags
 	}
 
 	var union kbapi.NewOutputUnion
@@ -426,7 +435,7 @@ func (model outputModel) toAPICreateKafkaModel(ctx context.Context) (kbapi.NewOu
 	return union, diags
 }
 
-func (model outputModel) toAPIUpdateKafkaModel(ctx context.Context) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
+func (model outputModel) toAPIUpdateKafkaModel(ctx context.Context, sec outputSecretsSupport) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
 	ssl, diags := objectValueToSSLUpdate(ctx, model.Ssl)
 	if diags.HasError() {
 		return kbapi.UpdateOutputUnion{}, diags
@@ -470,6 +479,10 @@ func (model outputModel) toAPIUpdateKafkaModel(ctx context.Context) (kbapi.Updat
 		requiredAcks = &val
 	}
 
+	var secrets outputSecretsPayload
+	sslBody := moveSSLKeyToSecrets(ssl.toAPI(), sec.sslKey(outputTypeKafka), &secrets)
+	password := moveToSecrets(typeutils.ValueStringPointer(kafkaModel.Password), sec.base, &secrets.Password)
+
 	outputType := kbapi.KibanaHTTPAPIsUpdateOutputKafkaTypeKafka
 	body := kbapi.KibanaHTTPAPIsUpdateOutputKafka{
 		Type:                 &outputType,
@@ -480,7 +493,7 @@ func (model outputModel) toAPIUpdateKafkaModel(ctx context.Context) (kbapi.Updat
 		IsDefault:            model.DefaultIntegrations.ValueBoolPointer(),
 		IsDefaultMonitoring:  model.DefaultMonitoring.ValueBoolPointer(),
 		Name:                 model.Name.ValueString(),
-		Ssl:                  ssl.toAPI(),
+		Ssl:                  sslBody,
 		AuthType:             kafkaModel.toUpdateAuthType(),
 		BrokerTimeout:        fields.brokerTimeout,
 		ClientId:             kafkaModel.ClientID.ValueStringPointer(),
@@ -493,13 +506,18 @@ func (model outputModel) toAPIUpdateKafkaModel(ctx context.Context) (kbapi.Updat
 		Timeout:              fields.timeout,
 		Version:              kafkaModel.Version.ValueStringPointer(),
 		Username:             typeutils.ValueStringPointer(kafkaModel.Username),
-		Password:             typeutils.ValueStringPointer(kafkaModel.Password),
+		Password:             password,
 		Key:                  kafkaModel.Key.ValueStringPointer(),
 		Headers:              fields.headers,
 		Hash:                 fields.hash,
 		Random:               fields.random,
 		RoundRobin:           fields.roundRobin,
 		Sasl:                 sasl,
+	}
+
+	if err := setOutputSecrets(&body.Secrets, secrets, sec.supportsAny(outputTypeKafka)); err != nil {
+		diags.AddError("Failed to build secrets request", err.Error())
+		return kbapi.UpdateOutputUnion{}, diags
 	}
 
 	var union kbapi.UpdateOutputUnion

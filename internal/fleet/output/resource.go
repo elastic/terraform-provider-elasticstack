@@ -30,6 +30,16 @@ var (
 	MinVersionOutputKafka               = version.Must(version.NewVersion("8.13.0"))
 	MinVersionOutputSSLVerificationMode = version.Must(version.NewVersion("8.10.0"))
 	MinVersionOutputPreset              = version.Must(version.NewVersion("8.12.0"))
+
+	// MinVersionOutputSecrets is the first version whose Fleet API accepts
+	// kafka password, Kafka/Logstash ssl.key and remote_elasticsearch
+	// service_token under the request `secrets` object and clears the plain
+	// field when the value moves there.
+	MinVersionOutputSecrets = version.Must(version.NewVersion("8.13.0"))
+	// MinVersionOutputSecretsSSLKeyAllTypes is the first version whose Fleet
+	// API accepts `secrets.ssl.key` on elasticsearch and remote_elasticsearch
+	// outputs as well.
+	MinVersionOutputSecretsSSLKeyAllTypes = version.Must(version.NewVersion("9.1.0"))
 )
 
 var (

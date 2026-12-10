@@ -51,12 +51,16 @@ func (model *outputModel) fromAPIRemoteElasticsearchModel(ctx context.Context, d
 	return
 }
 
-func (model outputModel) toAPICreateRemoteElasticsearchModel(ctx context.Context) (kbapi.NewOutputUnion, diag.Diagnostics) {
+func (model outputModel) toAPICreateRemoteElasticsearchModel(ctx context.Context, sec outputSecretsSupport) (kbapi.NewOutputUnion, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	f := model.buildCommonNewOutput(ctx, &diags)
 	if diags.HasError() {
 		return kbapi.NewOutputUnion{}, diags
 	}
+
+	var secrets outputSecretsPayload
+	ssl := moveSSLKeyToSecrets(f.Ssl, sec.sslKey(outputTypeRemoteElasticsearch), &secrets)
+	serviceToken := moveToSecrets(model.ServiceToken.ValueStringPointer(), sec.base, &secrets.ServiceToken)
 
 	body := kbapi.KibanaHTTPAPIsNewOutputRemoteElasticsearch{
 		Type:                        kbapi.KibanaHTTPAPIsNewOutputRemoteElasticsearchTypeRemoteElasticsearch,
@@ -69,11 +73,16 @@ func (model outputModel) toAPICreateRemoteElasticsearchModel(ctx context.Context
 		IsDefaultMonitoring:         f.IsDefaultMonitoring,
 		Name:                        f.Name,
 		Preset:                      (*kbapi.KibanaHTTPAPIsNewOutputRemoteElasticsearchPreset)(typeutils.OptionalString(model.Preset)),
-		ServiceToken:                model.ServiceToken.ValueStringPointer(),
-		Ssl:                         f.Ssl,
+		ServiceToken:                serviceToken,
+		Ssl:                         ssl,
 		SyncIntegrations:            model.SyncIntegrations.ValueBoolPointer(),
 		SyncUninstalledIntegrations: model.SyncUninstalledIntegrations.ValueBoolPointer(),
 		WriteToLogsStreams:          model.WriteToLogsStreams.ValueBoolPointer(),
+	}
+
+	if err := setOutputSecrets(&body.Secrets, secrets, false); err != nil {
+		diags.AddError("Failed to build secrets request", err.Error())
+		return kbapi.NewOutputUnion{}, diags
 	}
 
 	var union kbapi.NewOutputUnion
@@ -86,12 +95,16 @@ func (model outputModel) toAPICreateRemoteElasticsearchModel(ctx context.Context
 	return union, diags
 }
 
-func (model outputModel) toAPIUpdateRemoteElasticsearchModel(ctx context.Context) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
+func (model outputModel) toAPIUpdateRemoteElasticsearchModel(ctx context.Context, sec outputSecretsSupport) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	f := model.buildCommonUpdateOutput(ctx, &diags)
 	if diags.HasError() {
 		return kbapi.UpdateOutputUnion{}, diags
 	}
+
+	var secrets outputSecretsPayload
+	ssl := moveSSLKeyToSecrets(f.Ssl, sec.sslKey(outputTypeRemoteElasticsearch), &secrets)
+	serviceToken := moveToSecrets(model.ServiceToken.ValueStringPointer(), sec.base, &secrets.ServiceToken)
 
 	body := kbapi.KibanaHTTPAPIsUpdateOutputRemoteElasticsearch{
 		Type: func() *kbapi.KibanaHTTPAPIsUpdateOutputRemoteElasticsearchType {
@@ -106,11 +119,16 @@ func (model outputModel) toAPIUpdateRemoteElasticsearchModel(ctx context.Context
 		IsDefaultMonitoring:         f.IsDefaultMonitoring,
 		Name:                        f.Name,
 		Preset:                      (*kbapi.KibanaHTTPAPIsUpdateOutputRemoteElasticsearchPreset)(typeutils.OptionalString(model.Preset)),
-		ServiceToken:                model.ServiceToken.ValueStringPointer(),
-		Ssl:                         f.Ssl,
+		ServiceToken:                serviceToken,
+		Ssl:                         ssl,
 		SyncIntegrations:            model.SyncIntegrations.ValueBoolPointer(),
 		SyncUninstalledIntegrations: model.SyncUninstalledIntegrations.ValueBoolPointer(),
 		WriteToLogsStreams:          model.WriteToLogsStreams.ValueBoolPointer(),
+	}
+
+	if err := setOutputSecrets(&body.Secrets, secrets, sec.supportsAny(outputTypeRemoteElasticsearch)); err != nil {
+		diags.AddError("Failed to build secrets request", err.Error())
+		return kbapi.UpdateOutputUnion{}, diags
 	}
 
 	var union kbapi.UpdateOutputUnion

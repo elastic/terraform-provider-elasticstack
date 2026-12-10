@@ -90,18 +90,18 @@ func (model *outputModel) populateFromAPI(ctx context.Context, union *kbapi.Outp
 	})
 }
 
-func (model outputModel) toAPICreateModel(ctx context.Context) (kbapi.NewOutputUnion, diag.Diagnostics) {
+func (model outputModel) toAPICreateModel(ctx context.Context, sec outputSecretsSupport) (kbapi.NewOutputUnion, diag.Diagnostics) {
 	outputType := model.Type.ValueString()
 
 	switch outputType {
 	case outputTypeElasticsearch:
-		return model.toAPICreateElasticsearchModel(ctx)
+		return model.toAPICreateElasticsearchModel(ctx, sec)
 	case outputTypeLogstash:
-		return model.toAPICreateLogstashModel(ctx)
+		return model.toAPICreateLogstashModel(ctx, sec)
 	case outputTypeKafka:
-		return model.toAPICreateKafkaModel(ctx)
+		return model.toAPICreateKafkaModel(ctx, sec)
 	case outputTypeRemoteElasticsearch:
-		return model.toAPICreateRemoteElasticsearchModel(ctx)
+		return model.toAPICreateRemoteElasticsearchModel(ctx, sec)
 	default:
 		return kbapi.NewOutputUnion{}, diag.Diagnostics{
 			diag.NewErrorDiagnostic(fmt.Sprintf("unhandled output type: %s", outputType), ""),
@@ -109,18 +109,18 @@ func (model outputModel) toAPICreateModel(ctx context.Context) (kbapi.NewOutputU
 	}
 }
 
-func (model outputModel) toAPIUpdateModel(ctx context.Context) (union kbapi.UpdateOutputUnion, diags diag.Diagnostics) {
+func (model outputModel) toAPIUpdateModel(ctx context.Context, sec outputSecretsSupport) (union kbapi.UpdateOutputUnion, diags diag.Diagnostics) {
 	outputType := model.Type.ValueString()
 
 	switch outputType {
 	case outputTypeElasticsearch:
-		return model.toAPIUpdateElasticsearchModel(ctx)
+		return model.toAPIUpdateElasticsearchModel(ctx, sec)
 	case outputTypeLogstash:
-		return model.toAPIUpdateLogstashModel(ctx)
+		return model.toAPIUpdateLogstashModel(ctx, sec)
 	case outputTypeKafka:
-		return model.toAPIUpdateKafkaModel(ctx)
+		return model.toAPIUpdateKafkaModel(ctx, sec)
 	case outputTypeRemoteElasticsearch:
-		return model.toAPIUpdateRemoteElasticsearchModel(ctx)
+		return model.toAPIUpdateRemoteElasticsearchModel(ctx, sec)
 	default:
 		diags.AddError(fmt.Sprintf("unhandled output type: %s", outputType), "")
 	}
@@ -163,6 +163,12 @@ func (model *outputModel) fromAPICommonFields(ctx context.Context, d commonOutpu
 	// post-update model always has a non-null Name from prior state.
 	existingConfigYaml := model.ConfigYaml
 	isImport := model.Name.IsNull() || model.Name.IsUnknown()
+	// Fleet omits ssl.key from responses once it holds the key in its
+	// secret store; keep the configured value as for kafka.password.
+	configuredSSLKey := types.StringNull()
+	if sslModel := typeutils.ObjectTypeAs[outputSslModel](ctx, model.Ssl, path.Root("ssl"), &diags); sslModel != nil {
+		configuredSSLKey = sslModel.Key
+	}
 
 	model.ID = types.StringPointerValue(d.id)
 	model.OutputID = types.StringPointerValue(d.id)
@@ -178,16 +184,19 @@ func (model *outputModel) fromAPICommonFields(ctx context.Context, d commonOutpu
 	if !isImport && existingConfigYaml.IsNull() {
 		model.ConfigYaml = customtypes.NewNormalizedYamlNull()
 	}
+	var sslDiags diag.Diagnostics
 	if d.ssl != nil {
 		verificationMode := (*kbapi.KibanaHTTPAPIsOutputSslVerificationMode)(nil)
 		if d.ssl.VerificationMode != nil {
 			mode := kbapi.KibanaHTTPAPIsOutputSslVerificationMode(*d.ssl.VerificationMode)
 			verificationMode = &mode
 		}
-		model.Ssl, diags = sslToObjectValue(ctx, d.ssl.Certificate, d.ssl.CertificateAuthorities, d.ssl.Key, verificationMode)
+		key := typeutils.PreserveRedactedSecret(d.ssl.Key, configuredSSLKey).ValueStringPointer()
+		model.Ssl, sslDiags = sslToObjectValue(ctx, d.ssl.Certificate, d.ssl.CertificateAuthorities, key, verificationMode)
 	} else {
-		model.Ssl, diags = sslToObjectValue(ctx, nil, nil, nil, nil)
+		model.Ssl, sslDiags = sslToObjectValue(ctx, nil, nil, typeutils.PreserveRedactedSecret(nil, configuredSSLKey).ValueStringPointer(), nil)
 	}
+	diags.Append(sslDiags...)
 	if model.SpaceIDs.IsNull() || model.SpaceIDs.IsUnknown() {
 		model.SpaceIDs = types.SetNull(types.StringType)
 	}
