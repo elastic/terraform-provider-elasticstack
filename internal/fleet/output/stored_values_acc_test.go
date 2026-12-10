@@ -136,7 +136,9 @@ func TestAccResourceOutputKafkaAdoptStoredPassword(t *testing.T) {
 }
 
 // createKafkaOutputWithStoredPassword creates the output the way the Fleet UI
-// does, with the password under `secrets`.
+// does, with the password under `secrets`. The test is skipped when Fleet
+// keeps the password in plain text (secret storage disabled), because it
+// would then not exercise a stored value.
 func createKafkaOutputWithStoredPassword(t *testing.T, policyName, outputID, password string) {
 	t.Helper()
 
@@ -161,8 +163,19 @@ func createKafkaOutputWithStoredPassword(t *testing.T, policyName, outputID, pas
 
 	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
 	require.NoError(t, err)
-	_, diags := fleet.CreateOutput(context.Background(), client.GetFleetClient(), "", union)
+	created, diags := fleet.CreateOutput(context.Background(), client.GetFleetClient(), "", union)
 	require.NoError(t, diagutil.FwDiagsAsError(diags))
+	require.NotNil(t, created)
+
+	createdRaw, err := created.MarshalJSON()
+	require.NoError(t, err)
+	var item map[string]any
+	require.NoError(t, json.Unmarshal(createdRaw, &item))
+	if id, _ := lookupPath(item, "secrets", "password", "id"); id == nil || id == "" {
+		diags = fleet.DeleteOutput(context.Background(), client.GetFleetClient(), outputID, "")
+		require.NoError(t, diagutil.FwDiagsAsError(diags))
+		t.Skip("Fleet keeps the Kafka password in plain text (secret storage disabled); the regression test needs a stored value")
+	}
 }
 
 // checkOutputStoredValue verifies how Fleet holds field ("password",

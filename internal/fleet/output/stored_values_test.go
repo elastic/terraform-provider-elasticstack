@@ -197,33 +197,68 @@ func TestRequest_withoutStoredValues(t *testing.T) {
 	elasticsearch := baseOutput(outputTypeElasticsearch, types.ObjectNull(getSslAttrTypes(ctx)))
 
 	cases := []struct {
-		name       string
-		model      outputModel
-		sec        outputSecretsSupport
-		emptyOnPut bool
+		name  string
+		model outputModel
+		sec   outputSecretsSupport
 	}{
-		{name: "kafka, stored values supported", model: kafkaNoAuth, sec: secretsBase, emptyOnPut: true},
+		{name: "kafka, stored values supported", model: kafkaNoAuth, sec: secretsBase},
 		{name: "kafka, stored values unsupported", model: kafkaNoAuth, sec: secretsNone},
-		{name: "elasticsearch, 9.1+", model: elasticsearch, sec: secretsAllSSL, emptyOnPut: true},
+		{name: "elasticsearch, 9.1+", model: elasticsearch, sec: secretsAllSSL},
 		{name: "elasticsearch, below 9.1", model: elasticsearch, sec: secretsBase},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			bodies := buildRequests(ctx, t, tc.model, tc.sec)
-
-			_, hasSecrets := bodies["create"]["secrets"]
-			assert.False(t, hasSecrets, "create sends no secrets object")
-			_, hasPlainPassword := bodies["create"]["password"]
-			assert.False(t, hasPlainPassword)
-
-			secrets, hasSecrets := bodies["update"]["secrets"]
-			if !tc.emptyOnPut {
-				assert.False(t, hasSecrets, "stack does not accept secrets for this type")
-				return
+			for name, body := range buildRequests(ctx, t, tc.model, tc.sec) {
+				_, hasSecrets := body["secrets"]
+				assert.False(t, hasSecrets, "%s sends no secrets object", name)
+				_, hasPlainPassword := body["password"]
+				assert.False(t, hasPlainPassword, name)
 			}
-			require.True(t, hasSecrets, "update must send secrets so Fleet drops a reference to a removed value")
-			assert.Empty(t, secrets)
+		})
+	}
+}
+
+func TestRemovedStoredValueFields(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	withPassword := baseOutput(outputTypeKafka, types.ObjectNull(getSslAttrTypes(ctx)))
+	withPassword.Kafka = mustKafkaObject(ctx, t, baseTestKafkaModel(ctx))
+
+	noAuth := baseTestKafkaModel(ctx)
+	noAuth.AuthType = types.StringValue("none")
+	noAuth.Username = types.StringNull()
+	noAuth.Password = types.StringNull()
+	withoutPassword := baseOutput(outputTypeKafka, types.ObjectNull(getSslAttrTypes(ctx)))
+	withoutPassword.Kafka = mustKafkaObject(ctx, t, noAuth)
+
+	logstashWithKey := baseOutput(outputTypeLogstash, sslObject(ctx, t, nil, &testSSLKey))
+	logstashWithoutKey := baseOutput(outputTypeLogstash, types.ObjectNull(getSslAttrTypes(ctx)))
+
+	remoteWithToken := baseOutput(outputTypeRemoteElasticsearch, types.ObjectNull(getSslAttrTypes(ctx)))
+	remoteWithToken.ServiceToken = types.StringValue("token")
+	remoteWithoutToken := baseOutput(outputTypeRemoteElasticsearch, types.ObjectNull(getSslAttrTypes(ctx)))
+
+	cases := []struct {
+		name  string
+		prior *outputModel
+		plan  outputModel
+		want  []string
+	}{
+		{name: "create has no prior state", prior: nil, plan: withoutPassword},
+		{name: "kafka password removed", prior: &withPassword, plan: withoutPassword, want: []string{"kafka.password"}},
+		{name: "kafka password kept", prior: &withPassword, plan: withPassword},
+		{name: "kafka password added", prior: &withoutPassword, plan: withPassword},
+		{name: "ssl.key removed", prior: &logstashWithKey, plan: logstashWithoutKey, want: []string{"ssl.key"}},
+		{name: "service_token removed", prior: &remoteWithToken, plan: remoteWithoutToken, want: []string{"service_token"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			got, diags := removedStoredValueFields(ctx, tc.prior, tc.plan)
+			require.False(t, diags.HasError(), "%v", diags)
+			assert.Equal(t, tc.want, got)
 		})
 	}
 }

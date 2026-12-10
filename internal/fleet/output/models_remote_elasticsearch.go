@@ -80,7 +80,7 @@ func (model outputModel) toAPICreateRemoteElasticsearchModel(ctx context.Context
 		WriteToLogsStreams:          model.WriteToLogsStreams.ValueBoolPointer(),
 	}
 
-	if err := setOutputSecrets(&body.Secrets, secrets, false); err != nil {
+	if err := setOutputSecrets(&body.Secrets, secrets); err != nil {
 		diags.AddError("Failed to build secrets request", err.Error())
 		return kbapi.NewOutputUnion{}, diags
 	}
@@ -126,7 +126,7 @@ func (model outputModel) toAPIUpdateRemoteElasticsearchModel(ctx context.Context
 		WriteToLogsStreams:          model.WriteToLogsStreams.ValueBoolPointer(),
 	}
 
-	if err := setOutputSecrets(&body.Secrets, secrets, sec.supportsAny(outputTypeRemoteElasticsearch)); err != nil {
+	if err := setOutputSecrets(&body.Secrets, secrets); err != nil {
 		diags.AddError("Failed to build secrets request", err.Error())
 		return kbapi.UpdateOutputUnion{}, diags
 	}

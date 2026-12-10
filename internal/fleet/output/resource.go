@@ -40,6 +40,11 @@ var (
 	// API accepts `secrets.ssl.key` on elasticsearch and remote_elasticsearch
 	// outputs as well.
 	MinVersionOutputSecretsSSLKeyAllTypes = version.Must(version.NewVersion("9.1.0"))
+	// MinVersionOutputStoredValueRemovalClears is the first version whose
+	// Fleet API clears an output's reference to a stored value that an update
+	// removes (elastic/kibana#299235, also in 9.6.0). Earlier versions delete
+	// the value and keep the reference.
+	MinVersionOutputStoredValueRemovalClears = version.Must(version.NewVersion("9.5.7"))
 )
 
 var (

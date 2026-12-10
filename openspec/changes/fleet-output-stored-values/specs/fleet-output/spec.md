@@ -34,21 +34,31 @@ On create and update, when the connected stack accepts a field under the request
 - **WHEN** an output is created or updated
 - **THEN** the request SHALL carry the plain fields and no `secrets` object
 
-### Requirement: Empty `secrets` on update when no stored value is configured
+### Requirement: No `secrets` object without stored-value fields
 
-On update, when the output type accepts `secrets` on the connected stack and none of `kafka.password`, `ssl.key` and `service_token` is configured, the resource SHALL send an empty `secrets` object so that Fleet replaces a reference to a stored value it deletes. Create requests SHALL NOT carry an empty `secrets` object.
+When none of `kafka.password`, `ssl.key` and `service_token` is configured, create and update requests SHALL NOT carry a `secrets` object.
 
-#### Scenario: Value removed from configuration
-
-- **GIVEN** a Kafka output on Kibana 8.13.0 or later whose configuration no longer sets `password`
-- **WHEN** the output is updated
-- **THEN** the update request SHALL carry an empty `secrets` object
-
-#### Scenario: Create without stored values
+#### Scenario: Output without stored values
 
 - **GIVEN** an output without `kafka.password`, `ssl.key` or `service_token`
-- **WHEN** the output is created
-- **THEN** the create request SHALL NOT carry a `secrets` object
+- **WHEN** the output is created or updated
+- **THEN** the request SHALL NOT carry a `secrets` object
+
+### Requirement: Warning when an update removes a stored value
+
+When an update removes `kafka.password`, `ssl.key` or `service_token` that the prior state set, and the connected stack is older than Kibana 9.5.7, the resource SHALL add a warning diagnostic naming the removed fields. Those versions delete a stored value the update removes but keep the output's reference to it, and no request can clear the reference.
+
+#### Scenario: Password removed on Kibana 9.5.6
+
+- **GIVEN** a Kafka output whose prior state sets `kafka.password`, on Kibana 9.5.6
+- **WHEN** the configuration no longer sets `password` and the output is updated
+- **THEN** the update SHALL succeed with a warning naming `kafka.password`
+
+#### Scenario: Removal on Kibana 9.5.7 or later
+
+- **GIVEN** the same change on Kibana 9.5.7 or later
+- **WHEN** the output is updated
+- **THEN** the resource SHALL NOT add the warning
 
 ## MODIFIED Requirements
 
@@ -66,3 +76,25 @@ For all output types, when Fleet read responses omit or redact a stored-value fi
 - **GIVEN** an output whose configuration sets `ssl.key` and Fleet keeps the key in its secret store
 - **WHEN** read runs and the response carries `secrets.ssl.key = {id}` and no plain `ssl.key`
 - **THEN** the provider SHALL retain the configured `ssl.key` in state, and SHALL keep the `ssl` object even when the response has no `ssl` object
+
+### Requirement: State mapping — SSL null when no SSL in API response (REQ-019)
+
+When the API response contains no SSL block (nil), the resource SHALL set `ssl` to null in state. When the API response contains an SSL block but all fields (`certificate`, `certificate_authorities`, `key`, `verification_mode`) resolve to empty/nil, the resource SHALL also set `ssl` to null, unless it keeps a configured `ssl.key` that Fleet stores.
+
+#### Scenario: No SSL in API response
+
+- GIVEN the output has no SSL configured in Fleet
+- WHEN read runs
+- THEN `ssl` SHALL be null in state
+
+#### Scenario: SSL block with only verification_mode
+
+- GIVEN the API returns an SSL block containing only `verification_mode = "none"` and no certificate fields
+- WHEN read runs
+- THEN `ssl` SHALL be non-null in state with `verification_mode = "none"`
+
+#### Scenario: Only a stored ssl.key is configured
+
+- GIVEN `ssl.key` is the only configured `ssl` field and Fleet keeps it in its secret store
+- WHEN read runs and the response has no `ssl` object
+- THEN `ssl` SHALL be non-null in state with the configured `key`

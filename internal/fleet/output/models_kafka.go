@@ -420,7 +420,7 @@ func (model outputModel) toAPICreateKafkaModel(ctx context.Context, sec outputSe
 		Sasl:                 sasl,
 	}
 
-	if err := setOutputSecrets(&body.Secrets, secrets, false); err != nil {
+	if err := setOutputSecrets(&body.Secrets, secrets); err != nil {
 		diags.AddError("Failed to build secrets request", err.Error())
 		return kbapi.NewOutputUnion{}, diags
 	}
@@ -515,7 +515,7 @@ func (model outputModel) toAPIUpdateKafkaModel(ctx context.Context, sec outputSe
 		Sasl:                 sasl,
 	}
 
-	if err := setOutputSecrets(&body.Secrets, secrets, sec.supportsAny(outputTypeKafka)); err != nil {
+	if err := setOutputSecrets(&body.Secrets, secrets); err != nil {
 		diags.AddError("Failed to build secrets request", err.Error())
 		return kbapi.UpdateOutputUnion{}, diags
 	}

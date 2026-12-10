@@ -11,7 +11,7 @@ Request schema (`server/types/models/output.ts`): `secrets` is accepted on kafka
 
 ## Goals / Non-Goals
 
-**Goals:** no Terraform update can leave an output referencing a deleted stored value; existing configurations keep working without changes; behaviour on stacks without secret storage is unchanged.
+**Goals:** no Terraform update that keeps a stored-value field configured can leave an output referencing a deleted stored value; removing one warns on stacks that cannot clear the reference; existing configurations keep working without changes; behaviour on stacks without secret storage is unchanged.
 
 **Non-Goals:** write-only (`_wo`) attributes and `{id}` reuse for unchanged values (the `agent_download_source` approach); `otlp` outputs; Kafka `secrets.kerberos.*` / `secrets.oauth2.*` (no Terraform attributes yet).
 
@@ -23,15 +23,17 @@ Kibana already handles both storage modes for this request shape, so the provide
 
 A literal is sent on every create and update, so Fleet mints a new stored value each time and deletes the previous one. Reusing the existing id when the value is unchanged would need a GET before each PUT and a way to tell an unchanged plain value from a changed one; the plain value is in state, but the gain (fewer policy revisions on unrelated output edits) does not justify the extra request path here.
 
-Alternative considered: keep sending the plain field and add `secrets: {}`. That would also clear the reference, but it moves values out of Fleet's store into plain text on every apply, which is the opposite of what Fleet does for UI-managed outputs.
+Alternative considered: keep sending the plain field and add `secrets: {}`. It does not clear the reference (see below), and it would move values out of Fleet's store into plain text on every apply, the opposite of what Fleet does for UI-managed outputs.
 
 ### Version gates on the stack version
 
 `MinVersionOutputSecrets` = 8.13.0 rather than 8.12.0 because 8.12's update path does not null a plain `service_token` that moved under `secrets`; Kafka outputs already require 8.13.0. `MinVersionOutputSecretsSSLKeyAllTypes` = 9.1.0 for elasticsearch and remote_elasticsearch `ssl.key`, the first version whose schema accepts it. Version checks use `EnforceMinVersion`, which treats serverless as supported.
 
-### Empty `secrets` on update when nothing is configured
+### Removing a stored value: warn, do not try to clear
 
-When the type accepts `secrets` and no stored-value field is configured, the update request carries `secrets: {}`. Kibana then writes an empty `secrets` object instead of leaving the old reference behind after deleting the stored value (the same remedy `agent_download_source` uses for 9.1 to 9.3). It is a no-op for outputs without stored values. Create requests never carry an empty object.
+Before Kibana 9.5.7 / 9.6.0, removing a stored value leaves a dangling reference whatever the request carries. The saved-object update merges nested objects, so `secrets: {}` or omitting the path keeps the old `secrets.<field>.id`, and the request schema does not accept `null` under `secrets`. Kibana fixed this in elastic/kibana#299235 (9.5.7, 9.6.0): it sets a removed value's reference to `null`, and it also converts a plain value sent for a stored field into a stored value.
+
+The provider therefore sends no `secrets` object when no stored-value field is configured. When an update removes `kafka.password`, `ssl.key` or `service_token` that the prior state set, on a stack older than 9.5.7, it adds a warning naming the fields instead of failing; the update itself is what the user asked for, and blocking it would also block switching a Kafka output away from `user_pass`.
 
 ### Read path
 

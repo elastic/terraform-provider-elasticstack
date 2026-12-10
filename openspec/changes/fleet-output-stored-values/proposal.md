@@ -12,7 +12,7 @@ Upstream issue #5340 (Kibana API gap: `elasticstack_fleet_output` never uses `se
   - Kibana 8.13.0 and later: Kafka `password` and `ssl.key`, Logstash `ssl.key`, remote Elasticsearch `service_token`.
   - Kibana 9.1.0 and later: also `ssl.key` on `elasticsearch` and `remote_elasticsearch` outputs (earlier versions reject `secrets.ssl.key` on these types).
   - Older stacks keep receiving the plain fields, as today.
-- On update, send an empty `secrets` object when no stored-value field is configured and the output type accepts `secrets`, so that removing a value (for example switching a Kafka output away from `user_pass`) does not leave a dangling reference either.
+- Removing a stored value (for example switching a Kafka output away from `user_pass`) still leaves a dangling reference on Kibana before 9.5.7 / 9.6.0: no request can clear it there (the saved-object update merges `secrets`, and the schema rejects `null`). Kibana fixed this in elastic/kibana#299235. On older stacks the update adds a warning naming the removed fields.
 - On read, keep the configured `ssl.key` when Fleet omits it from the response (as already done for `kafka.password` and `service_token`), including when the response has no `ssl` object at all because the key was its only field.
 - No schema change. When Fleet's secret storage is disabled (a Fleet Server older than 8.12), Kibana copies `secrets.<field>` back into the plain field, so the same request shape works in both modes.
 
@@ -29,6 +29,6 @@ Behaviour change to note in the changelog: an output whose value Fleet currently
 - `internal/fleet/output/stored_values.go` (new): version support resolution, `secrets` payload, JSON transfer into the generated request bodies.
 - `internal/fleet/output/models_kafka.go`, `models_logstash.go`, `models_elasticsearch.go`, `models_remote_elasticsearch.go`, `models.go`: request builders take the support flags; the common read path preserves `ssl.key`.
 - `internal/fleet/output/create.go`, `update.go`: resolve the support flags from the server version.
-- `internal/fleet/output/resource.go`: `MinVersionOutputSecrets` (8.13.0) and `MinVersionOutputSecretsSSLKeyAllTypes` (9.1.0).
+- `internal/fleet/output/resource.go`: `MinVersionOutputSecrets` (8.13.0), `MinVersionOutputSecretsSSLKeyAllTypes` (9.1.0) and `MinVersionOutputStoredValueRemovalClears` (9.5.7).
 - Tests: unit tests for the request bodies and the read preservation; acceptance tests that verify through the Fleet and Elasticsearch APIs that the output's stored-value reference resolves to the configured value, including an output created in the Fleet UI shape and then imported and updated.
 - No `generated/kbapi` change: the request structs already carry `Secrets`.

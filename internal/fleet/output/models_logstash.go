@@ -55,7 +55,7 @@ func (model outputModel) toAPICreateLogstashModel(ctx context.Context, sec outpu
 			Name:                 f.Name,
 			Ssl:                  ssl,
 		}
-		if err := setOutputSecrets(&body.Secrets, secrets, false); err != nil {
+		if err := setOutputSecrets(&body.Secrets, secrets); err != nil {
 			return kbapi.NewOutputUnion{}, err
 		}
 		var union kbapi.NewOutputUnion
@@ -79,7 +79,7 @@ func (model outputModel) toAPIUpdateLogstashModel(ctx context.Context, sec outpu
 			Name:                 f.Name,
 			Ssl:                  ssl,
 		}
-		if err := setOutputSecrets(&body.Secrets, secrets, sec.supportsAny(outputTypeLogstash)); err != nil {
+		if err := setOutputSecrets(&body.Secrets, secrets); err != nil {
 			return kbapi.UpdateOutputUnion{}, err
 		}
 		var union kbapi.UpdateOutputUnion

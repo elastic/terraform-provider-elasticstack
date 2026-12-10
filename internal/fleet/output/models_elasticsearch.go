@@ -59,7 +59,7 @@ func (model outputModel) toAPICreateElasticsearchModel(ctx context.Context, sec 
 			Preset:               (*kbapi.KibanaHTTPAPIsNewOutputElasticsearchPreset)(typeutils.OptionalString(model.Preset)),
 			Ssl:                  ssl,
 		}
-		if err := setOutputSecrets(&body.Secrets, secrets, false); err != nil {
+		if err := setOutputSecrets(&body.Secrets, secrets); err != nil {
 			return kbapi.NewOutputUnion{}, err
 		}
 		var union kbapi.NewOutputUnion
@@ -84,7 +84,7 @@ func (model outputModel) toAPIUpdateElasticsearchModel(ctx context.Context, sec 
 			Preset:               (*kbapi.KibanaHTTPAPIsUpdateOutputElasticsearchPreset)(typeutils.OptionalString(model.Preset)),
 			Ssl:                  ssl,
 		}
-		if err := setOutputSecrets(&body.Secrets, secrets, sec.supportsAny(outputTypeElasticsearch)); err != nil {
+		if err := setOutputSecrets(&body.Secrets, secrets); err != nil {
 			return kbapi.UpdateOutputUnion{}, err
 		}
 		var union kbapi.UpdateOutputUnion
