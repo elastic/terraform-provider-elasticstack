@@ -507,3 +507,61 @@ func TestAlignXYLayerStateFromPlan_nonStaticThresholdIgnoresKibanaAddedAxisAndEm
 
 	assert.Equal(t, planValue, state.Layers[0].ReferenceLineLayer.Thresholds[0].ValueJSON.ValueString())
 }
+
+func alignBreakdown(t *testing.T, planJSON, stateJSON string) string {
+	t.Helper()
+	planLayers := []models.XYLayerModel{{DataLayer: &models.DataLayerModel{BreakdownByJSON: jsontypes.NewNormalizedValue(planJSON)}}}
+	stateLayers := []models.XYLayerModel{{DataLayer: &models.DataLayerModel{BreakdownByJSON: jsontypes.NewNormalizedValue(stateJSON)}}}
+	alignXYLayerStateFromPlan(planLayers, stateLayers)
+	return stateLayers[0].DataLayer.BreakdownByJSON.ValueString()
+}
+
+func TestAlignXYLayerStateFromPlan_breakdownColorOmittedUnderCollapseBy(t *testing.T) {
+	t.Parallel()
+
+	color := `{"mode":"categorical","palette":"default","mapping":[{"rule":{"type":"value","value":"a"},"color":{"type":"colorCode","color":"#54B399"},"touched":false}]}`
+	emptyColor := `{"mode":"categorical","palette":"default","mapping":[]}`
+
+	t.Run("omitted color restored", func(t *testing.T) {
+		t.Parallel()
+		plan := `{"column":"host","collapse_by":"avg","format":{"type":"number"},"color":` + color + `}`
+		got := alignBreakdown(t, plan, `{"column":"host","collapse_by":"avg","format":{"type":"number"}}`)
+		assert.JSONEq(t, plan, got)
+	})
+	t.Run("empty mapping color restored", func(t *testing.T) {
+		t.Parallel()
+		plan := `{"column":"host","collapse_by":"avg","color":` + emptyColor + `}`
+		got := alignBreakdown(t, plan, `{"column":"host","collapse_by":"avg"}`)
+		assert.JSONEq(t, plan, got)
+	})
+	t.Run("no collapse_by exact match unchanged", func(t *testing.T) {
+		t.Parallel()
+		plan := `{"column":"host","color":` + color + `}`
+		got := alignBreakdown(t, plan, plan)
+		assert.JSONEq(t, plan, got)
+	})
+	t.Run("rewritten color surfaces", func(t *testing.T) {
+		t.Parallel()
+		plan := `{"column":"host","collapse_by":"avg","color":` + color + `}`
+		state := `{"column":"host","collapse_by":"avg","color":` + emptyColor + `}`
+		assert.JSONEq(t, state, alignBreakdown(t, plan, state))
+	})
+	t.Run("unrelated drift surfaces", func(t *testing.T) {
+		t.Parallel()
+		plan := `{"column":"host","collapse_by":"avg","color":` + color + `}`
+		state := `{"column":"other","collapse_by":"avg"}`
+		assert.JSONEq(t, state, alignBreakdown(t, plan, state))
+	})
+	t.Run("dsl terms omission plus injected defaults restored", func(t *testing.T) {
+		t.Parallel()
+		plan := `{"operation":"terms","fields":["host"],"collapse_by":"avg","color":` + color + `}`
+		state := `{"operation":"terms","fields":["host"],"collapse_by":"avg","size":5,"rank_by":{"type":"metric","metric_index":0,"direction":"desc"}}`
+		assert.JSONEq(t, plan, alignBreakdown(t, plan, state))
+	})
+	t.Run("no color plan with injected defaults preserved", func(t *testing.T) {
+		t.Parallel()
+		plan := `{"operation":"terms","fields":["host"],"collapse_by":"avg"}`
+		state := `{"operation":"terms","fields":["host"],"collapse_by":"avg","size":5,"rank_by":{"type":"metric","metric_index":0,"direction":"desc"},"color":{"mode":"categorical","palette":"default","mapping":[]}}`
+		assert.JSONEq(t, plan, alignBreakdown(t, plan, state))
+	})
+}

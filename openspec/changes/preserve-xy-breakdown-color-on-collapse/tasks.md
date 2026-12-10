@@ -1,56 +1,56 @@
 ## 1. Extend plan/state alignment for breakdown_by_json
 
-- [ ] 1.1 In `internal/kibana/dashboard/lenscommon/plan_preservation.go`, add
+- [x] 1.1 In `internal/kibana/dashboard/lenscommon/plan_preservation.go`, add
       `PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(plan, state, defaults func(map[string]any) map[string]any, optionalKeys ...string)`
       (non-generic, since it deletes map keys):
       delete optional keys from a plan copy when state lacks them, apply `defaults` to both sides,
       compare via `NormalizeXYPlanComparisonJSON`, and restore the plan only on equality
-- [ ] 1.2 In `internal/kibana/dashboard/lenscommon/plan_preservation_test.go`, add unit tests for the new
+- [x] 1.2 In `internal/kibana/dashboard/lenscommon/plan_preservation_test.go`, add unit tests for the new
       helper: omission restored, omission plus injected defaults restored, rewritten key not restored,
       key absent from plan inert, unrelated drift not restored
-- [ ] 1.3 In `internal/kibana/dashboard/panel/lensxy/alignment_panels.go`, inside
+- [x] 1.3 In `internal/kibana/dashboard/panel/lensxy/alignment_panels.go`, inside
       `alignXYLayerStateFromPlan`, call the new helper on `BreakdownByJSON` with
       `lenscommon.PopulateLensGroupByDefaults` and `"color"`, placed before the existing
       `BreakdownByJSON` alignment calls at lines 188-189, mirroring the `Y[j].ConfigJSON` precedent
       where the omit pass runs first (line 193)
-- [ ] 1.4 Confirm the existing `PreservePlanJSONIfStateAddsOptionalKeys` and
+- [x] 1.4 Confirm the existing `PreservePlanJSONIfStateAddsOptionalKeys` and
       `PreservePlanNormalizedJSONWithDefaultsIfSemanticallyEqual` passes on `BreakdownByJSON` remain
       compatible (the new pass is a superset for the omission case and a no-op when `color` is not omitted)
 
 ## 2. Unit test coverage
 
-- [ ] 2.1 In `internal/kibana/dashboard/panel/lensxy/alignment_panels_test.go`, alongside
+- [x] 2.1 In `internal/kibana/dashboard/panel/lensxy/alignment_panels_test.go`, alongside
       `TestAlignXYLayerStateFromPlan_omittedAxisPreservesPlanConfigJSON` and
       `TestAlignXYLayerStateFromPlan_staticYColorIsNotNormalizedToAuto`, add a test where plan
       `breakdown_by` has `collapse_by` + `color` and state (simulating Kibana's response) has
       `collapse_by` and the same authored `format` with `color` omitted — assert
       state is restored to the planned JSON
-- [ ] 2.2 Add a test where plan `breakdown_by` has `color` but no `collapse_by` and state matches
+- [x] 2.2 Add a test where plan `breakdown_by` has `color` but no `collapse_by` and state matches
       exactly — assert no change (baseline, nothing to preserve)
-- [ ] 2.3 Add a test where plan has `color` A and state has a different, non-absent `color` B
+- [x] 2.3 Add a test where plan has `color` A and state has a different, non-absent `color` B
       (server-rewritten, not omitted) — assert state is left as B, not overwritten with the
       plan's `color`, mirroring `TestAlignXYLayerStateFromPlan_staticYColorIsNotNormalizedToAuto`
-- [ ] 2.4 Add a test where plan has `color` and `collapse_by`, state omits `color` AND has an
+- [x] 2.4 Add a test where plan has `color` and `collapse_by`, state omits `color` AND has an
       unrelated field drift (e.g. a changed `column`) — assert the helper does not fire because
       the rest of the JSON doesn't compare equal, so the unrelated drift still surfaces
-- [ ] 2.5 Add a test where plan `color` has an empty `mapping` array (present but empty, not
+- [x] 2.5 Add a test where plan `color` has an empty `mapping` array (present but empty, not
       absent) plus `collapse_by` set, and state omits `color` entirely — assert the empty-mapping
       `color` is still restored from plan
-- [ ] 2.6 Add a DSL `terms` test where plan has `collapse_by` + custom `color` and no `size`/`rank_by`,
+- [x] 2.6 Add a DSL `terms` test where plan has `collapse_by` + custom `color` and no `size`/`rank_by`,
       and state omits `color` while injecting `size` and `rank_by` defaults — assert state is
       restored to the planned JSON (combined omission + injected-defaults case)
-- [ ] 2.7 Add a test where plan has `collapse_by` and no `color` and state has no `color` but injected
+- [x] 2.7 Add a test where plan has `collapse_by` and no `color` and state has no `color` but injected
       defaults — assert the plan is preserved and no inconsistency arises
 
 ## 3. Acceptance test coverage
 
-- [ ] 3.1 Extend `TestAccResourceDashboardXYChart_layers` in
+- [x] 3.1 Extend `TestAccResourceDashboardXYChart_layers` in
       `internal/kibana/dashboard/panel/lensxy/acc_test.go` and its fixture
       `testdata/TestAccResourceDashboardXYChart/layers/main.tf` to apply the existing `color` +
       `collapse_by` breakdown fixture and assert via
       `checks.TestCheckResourceAttrJSONSubset`/`xyChartDataLayerBreakdownExpected` that
       `breakdown_by_json` in state still contains the authored `color`
-- [ ] 3.2 Add a second step with no configuration changes (`terraform plan` expecting no diff) to
+- [x] 3.2 Add a second step with no configuration changes (`terraform plan` expecting no diff) to
       confirm idempotency once `color` is preserved
 - [ ] 3.3 Add an update step that changes the `color` mapping and re-applies, asserting the new
       `color` lands in state (the preservation only triggers on omission, not on legitimate
@@ -62,7 +62,7 @@
       the preservation path is inert when there is no planned `color` to preserve
 - [ ] 3.6 Add a case with `color.mapping = []` (empty mapping, still present) plus `collapse_by`
       set, matching the issue's reported "empty mapping + collapse_by" combination
-- [ ] 3.7 Run `TF_ACC=1 go test ./internal/kibana/dashboard/panel/lensxy -run TestAccResourceDashboardXYChart_layers`
+- [x] 3.7 Run `TF_ACC=1 go test ./internal/kibana/dashboard/panel/lensxy -run TestAccResourceDashboardXYChart_layers`
       against a Kibana 9.5.7 or 9.6.0 stack to confirm the reported failure is resolved
 - [ ] 3.8 Add a DSL (non-ES|QL) `terms` breakdown case with `collapse_by` + `color` to cover omission
       combined with injected `size`/`rank_by` defaults
@@ -75,6 +75,6 @@
 
 ## 5. Validate
 
-- [ ] 5.1 Run `make build`
-- [ ] 5.2 Run `go test ./internal/kibana/dashboard/panel/lensxy/...`
-- [ ] 5.3 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate preserve-xy-breakdown-color-on-collapse --type change` and resolve any reported issues
+- [x] 5.1 Run `make build`
+- [x] 5.2 Run `go test ./internal/kibana/dashboard/panel/lensxy/...`
+- [x] 5.3 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate preserve-xy-breakdown-color-on-collapse --type change` and resolve any reported issues

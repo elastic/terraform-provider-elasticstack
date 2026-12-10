@@ -182,6 +182,42 @@ func PreservePlanJSONIfStateOmitsOptionalKeys(plan jsontypes.Normalized, state *
 	}
 }
 
+// PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults is PreservePlanJSONIfStateOmitsOptionalKeys
+// for payloads where Kibana also injects semantic defaults on read. Optional keys absent from state
+// are removed from a copy of the plan, defaults are applied to both sides, and the original plan is
+// restored into state only when the two compare equal. A key that is present in state (even with a
+// different value) is never removed, so a server-side rewrite still surfaces as drift.
+func PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(plan jsontypes.Normalized, state *jsontypes.Normalized, defaults func(map[string]any) map[string]any, optionalKeys ...string) {
+	if !typeutils.IsKnown(plan) || !typeutils.IsKnown(*state) {
+		return
+	}
+
+	var planObj map[string]any
+	if err := json.Unmarshal([]byte(plan.ValueString()), &planObj); err != nil {
+		return
+	}
+	var stateObj map[string]any
+	if err := json.Unmarshal([]byte(state.ValueString()), &stateObj); err != nil {
+		return
+	}
+
+	for _, key := range optionalKeys {
+		if _, hasState := stateObj[key]; hasState {
+			continue
+		}
+		delete(planObj, key)
+	}
+
+	if defaults != nil {
+		planObj = defaults(planObj)
+		stateObj = defaults(stateObj)
+	}
+
+	if reflect.DeepEqual(NormalizeXYPlanComparisonJSON(planObj), NormalizeXYPlanComparisonJSON(stateObj)) {
+		*state = plan
+	}
+}
+
 // PreservePlanNormalizedJSONWithDefaultsIfSemanticallyEqual preserves normalized JSON from plan when state only adds structurally
 // different defaults that normalize to the same comparison shape (used by XY layer alignment).
 func PreservePlanNormalizedJSONWithDefaultsIfSemanticallyEqual[T any](plan jsontypes.Normalized, state *jsontypes.Normalized, defaults func(T) T) {

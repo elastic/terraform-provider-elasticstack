@@ -323,6 +323,15 @@ func TestAccResourceDashboardXYChart_layers(t *testing.T) {
 					resource.TestCheckResourceAttrSet("elasticstack_kibana_dashboard.test", "panels.0.vis_config.by_value.xy_chart_config.layers.0.data_layer.y.0.config_json"),
 				),
 			},
+			{
+				// Kibana 9.5.7+/9.6.0 drop breakdown `color` when `collapse_by` is set; a re-plan must stay clean.
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				PlanOnly: true,
+			},
 		},
 	})
 }
