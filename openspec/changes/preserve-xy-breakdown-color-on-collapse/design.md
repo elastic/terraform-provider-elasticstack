@@ -71,7 +71,7 @@ path never matches and only an omit-tolerant helper can fix it.
 Add a default-aware omission pass for `BreakdownByJSON` in `alignXYLayerStateFromPlan`. The
 existing `PreservePlanJSONIfStateOmitsOptionalKeys` helper compares with `NormalizeXYPlanComparisonJSON`
 only, so it cannot tolerate a read-back that both omits `color` and carries injected group-by
-defaults (DSL `terms` read-backs inject `size` and `rank_by`). ES|QL breakdowns have no `operation` key,
+defaults (DSL `terms` read-backs inject `limit` and `rank_by` (XY DSL breakdowns use `limit`, not `size`)). ES|QL breakdowns have no `operation` key,
 so no group-by defaults are injected for them and `format` is practitioner-authored, present on both
 sides; the ES|QL reproduction needs only the plain omission tolerance, and the default-aware helper is
 justified by the DSL `terms` case.
@@ -105,8 +105,8 @@ The `Y[j].ConfigJSON` call is unchanged. Properties:
   nothing is deleted from the plan copy and the comparison fails; that drift still surfaces,
   consistent with `openspec/specs/kibana-dashboard/spec.md:895-899`.
 - Any other field difference remaining after default population also prevents a match, so it still
-  surfaces. Defaults injected by Kibana for DSL `terms` breakdowns (`size`, `rank_by`) are tolerated
-  because `PopulateLensGroupByDefaults` populates them on both sides. An unplanned `format` key is
+  surfaces. Defaults injected by Kibana for DSL `terms` breakdowns (`limit`, `rank_by`) are tolerated
+  because `populateXYBreakdownDefaults` (adds the XY `limit` default on top of `PopulateLensGroupByDefaults`) populates them on both sides. An unplanned `format` key is
   NOT tolerated: `NormalizeXYPlanComparisonJSON` only canonicalizes the value of an existing
   `format` key and never adds or strips the key.
 
