@@ -27,6 +27,7 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
+	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 )
@@ -178,9 +179,15 @@ func removedStoredValueFields(ctx context.Context, prior *outputModel, plan outp
 	return removed, diags
 }
 
+// minVersionEnforcer is the part of *clients.KibanaScopedClient the removal
+// warning needs.
+type minVersionEnforcer interface {
+	EnforceMinVersion(ctx context.Context, minVersion *version.Version) (bool, diag.Diagnostics)
+}
+
 // warnRemovedStoredValues warns when an update removes a stored-value field
 // on a stack that keeps the output's reference to the deleted value.
-func warnRemovedStoredValues(ctx context.Context, client *clients.KibanaScopedClient, prior *outputModel, plan outputModel) diag.Diagnostics {
+func warnRemovedStoredValues(ctx context.Context, client minVersionEnforcer, prior *outputModel, plan outputModel) diag.Diagnostics {
 	removed, diags := removedStoredValueFields(ctx, prior, plan)
 	if len(removed) == 0 || diags.HasError() {
 		return diags

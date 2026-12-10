@@ -24,7 +24,9 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/fleet/sslcore"
+	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/stretchr/testify/assert"
@@ -259,6 +261,63 @@ func TestRemovedStoredValueFields(t *testing.T) {
 			got, diags := removedStoredValueFields(ctx, tc.prior, tc.plan)
 			require.False(t, diags.HasError(), "%v", diags)
 			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+type fakeVersionEnforcer struct {
+	serverVersion *version.Version
+	calls         int
+}
+
+func (f *fakeVersionEnforcer) EnforceMinVersion(_ context.Context, minVersion *version.Version) (bool, diag.Diagnostics) {
+	f.calls++
+	return f.serverVersion.GreaterThanOrEqual(minVersion), nil
+}
+
+func TestWarnRemovedStoredValues(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	withPassword := baseOutput(outputTypeKafka, types.ObjectNull(getSslAttrTypes(ctx)))
+	withPassword.Kafka = mustKafkaObject(ctx, t, baseTestKafkaModel(ctx))
+
+	noAuth := baseTestKafkaModel(ctx)
+	noAuth.AuthType = types.StringValue("none")
+	noAuth.Username = types.StringNull()
+	noAuth.Password = types.StringNull()
+	withoutPassword := baseOutput(outputTypeKafka, types.ObjectNull(getSslAttrTypes(ctx)))
+	withoutPassword.Kafka = mustKafkaObject(ctx, t, noAuth)
+
+	cases := []struct {
+		name        string
+		server      string
+		prior       *outputModel
+		plan        outputModel
+		wantWarning bool
+		wantCalls   int
+	}{
+		{name: "removal on 9.5.6 warns", server: "9.5.6", prior: &withPassword, plan: withoutPassword, wantWarning: true, wantCalls: 1},
+		{name: "removal on 9.5.7 is silent", server: "9.5.7", prior: &withPassword, plan: withoutPassword, wantCalls: 1},
+		{name: "no removal skips the version check", server: "9.5.6", prior: &withPassword, plan: withPassword},
+		{name: "create skips the version check", server: "9.5.6", prior: nil, plan: withPassword},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			client := &fakeVersionEnforcer{serverVersion: version.Must(version.NewVersion(tc.server))}
+			diags := warnRemovedStoredValues(ctx, client, tc.prior, tc.plan)
+			require.False(t, diags.HasError(), "%v", diags)
+			assert.Equal(t, tc.wantCalls, client.calls)
+			if !tc.wantWarning {
+				assert.Empty(t, diags)
+				return
+			}
+			require.Len(t, diags, 1)
+			assert.Equal(t, diag.SeverityWarning, diags[0].Severity())
+			assert.Equal(t, "Removed value may leave a dangling reference in Fleet", diags[0].Summary())
+			assert.Contains(t, diags[0].Detail(), "kafka.password")
+			assert.Contains(t, diags[0].Detail(), MinVersionOutputStoredValueRemovalClears.String())
 		})
 	}
 }

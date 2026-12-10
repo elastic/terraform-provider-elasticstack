@@ -7,7 +7,7 @@
 
 ## 2. Tests
 
-- [x] 2.1 Unit tests: create and update bodies per output type and support level (plain below the gates, `secrets` above, no `secrets` object without stored values) and the removed-field detection behind the warning
+- [x] 2.1 Unit tests: create and update bodies per output type and support level (plain below the gates, `secrets` above, no `secrets` object without stored values) the removed-field detection behind the warning, and the warning itself (shown on 9.5.6, not on 9.5.7, no version check without a removal)
 - [x] 2.2 Unit tests: read keeps the configured `kafka.password`, `ssl.key` (with and without an `ssl` object in the response) and `service_token`; import keeps them null
 - [x] 2.3 Acceptance test: Kafka output created and its password changed; the output's `secrets.password` reference resolves to the configured value after each apply
 - [x] 2.4 Acceptance test: Kafka output created in the Fleet UI shape (password under `secrets`), verified to hold `secrets.password.id` (skipped when secret storage is off), imported, username and password changed by Terraform; the reference resolves and a follow-up plan is empty
