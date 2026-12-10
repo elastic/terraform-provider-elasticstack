@@ -155,31 +155,7 @@ func PreserveNullJSONIfStateMatchesDefault(plan jsontypes.Normalized, state *jso
 
 // PreservePlanJSONIfStateOmitsOptionalKeys mirrors PreservePlanJSONIfStateAddsOptionalKeys when state drops optional keys.
 func PreservePlanJSONIfStateOmitsOptionalKeys(plan jsontypes.Normalized, state *jsontypes.Normalized, optionalKeys ...string) {
-	if !typeutils.IsKnown(plan) || !typeutils.IsKnown(*state) {
-		return
-	}
-
-	var planObj map[string]any
-	if err := json.Unmarshal([]byte(plan.ValueString()), &planObj); err != nil {
-		return
-	}
-	var stateObj map[string]any
-	if err := json.Unmarshal([]byte(state.ValueString()), &stateObj); err != nil {
-		return
-	}
-
-	for _, key := range optionalKeys {
-		if _, hasState := stateObj[key]; hasState {
-			continue
-		}
-		delete(planObj, key)
-	}
-
-	stateNormalized := NormalizeXYPlanComparisonJSON(stateObj)
-	planNormalized := NormalizeXYPlanComparisonJSON(planObj)
-	if reflect.DeepEqual(stateNormalized, planNormalized) {
-		*state = plan
-	}
+	PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(plan, state, nil, optionalKeys...)
 }
 
 // PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults is PreservePlanJSONIfStateOmitsOptionalKeys

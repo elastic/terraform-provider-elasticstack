@@ -10,12 +10,16 @@
       key absent from plan inert, unrelated drift not restored
 - [x] 1.3 In `internal/kibana/dashboard/panel/lensxy/alignment_panels.go`, inside
       `alignXYLayerStateFromPlan`, call the new helper on `BreakdownByJSON` with
-      `lenscommon.PopulateLensGroupByDefaults` and `"color"`, placed before the existing
+      the local `populateXYBreakdownDefaults` wrapper (adds the XY `limit` default on top of
+      `lenscommon.PopulateLensGroupByDefaults`) and `"color"`, placed before the existing
       `BreakdownByJSON` alignment calls at lines 188-189, mirroring the `Y[j].ConfigJSON` precedent
       where the omit pass runs first (line 193)
 - [x] 1.4 Confirm the existing `PreservePlanJSONIfStateAddsOptionalKeys` and
       `PreservePlanNormalizedJSONWithDefaultsIfSemanticallyEqual` passes on `BreakdownByJSON` remain
-      compatible (the new pass is a superset for the omission case and a no-op when `color` is not omitted)
+      compatible (the new pass is a superset for the omission case and a no-op when `color` is not omitted).
+      Two deliberate changes: the semantic-defaults pass also uses `populateXYBreakdownDefaults`, and the
+      `PreservePlanJSONIfStateAddsOptionalKeys` pass now takes `"color"`, so a Kibana-added default `color`
+      (seen on 9.4) is treated as absent when the plan omitted it
 
 ## 2. Unit test coverage
 
