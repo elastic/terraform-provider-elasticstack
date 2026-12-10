@@ -23,7 +23,7 @@ implementation-research comment's recommendation, this change applies the same p
 approach to `BreakdownByJSON` with `"color"` as the optional key, matching the already-accepted
 `Y[j].ConfigJSON` pattern. The existing `PreservePlanJSONIfStateOmitsOptionalKeys` helper cannot be
 reused unchanged: it compares without group-by default population, so a DSL `terms` read-back that
-omits `color` and also injects `size`/`rank_by` (or an ES|QL read-back that injects `format`) would
+omits `color` and also injects `size`/`rank_by` would
 not match. This change therefore adds a default-aware sibling helper,
 `PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults`, that drops the omitted key from a plan copy,
 applies `PopulateLensGroupByDefaults` to both sides, and restores the plan only on semantic

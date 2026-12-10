@@ -1,7 +1,8 @@
 ## 1. Extend plan/state alignment for breakdown_by_json
 
 - [ ] 1.1 In `internal/kibana/dashboard/lenscommon/plan_preservation.go`, add
-      `PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults[T any](plan, state, defaults func(T) T, optionalKeys ...string)`:
+      `PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(plan, state, defaults func(map[string]any) map[string]any, optionalKeys ...string)`
+      (non-generic, since it deletes map keys):
       delete optional keys from a plan copy when state lacks them, apply `defaults` to both sides,
       compare via `NormalizeXYPlanComparisonJSON`, and restore the plan only on equality
 - [ ] 1.2 In `internal/kibana/dashboard/lenscommon/plan_preservation_test.go`, add unit tests for the new
@@ -9,8 +10,9 @@
       key absent from plan inert, unrelated drift not restored
 - [ ] 1.3 In `internal/kibana/dashboard/panel/lensxy/alignment_panels.go`, inside
       `alignXYLayerStateFromPlan`, call the new helper on `BreakdownByJSON` with
-      `lenscommon.PopulateLensGroupByDefaults` and `"color"`, alongside the existing `BreakdownByJSON`
-      alignment calls at lines 188-189
+      `lenscommon.PopulateLensGroupByDefaults` and `"color"`, placed before the existing
+      `BreakdownByJSON` alignment calls at lines 188-189, mirroring the `Y[j].ConfigJSON` precedent
+      where the omit pass runs first (line 193)
 - [ ] 1.4 Confirm the existing `PreservePlanJSONIfStateAddsOptionalKeys` and
       `PreservePlanNormalizedJSONWithDefaultsIfSemanticallyEqual` passes on `BreakdownByJSON` remain
       compatible (the new pass is a superset for the omission case and a no-op when `color` is not omitted)
@@ -21,7 +23,7 @@
       `TestAlignXYLayerStateFromPlan_omittedAxisPreservesPlanConfigJSON` and
       `TestAlignXYLayerStateFromPlan_staticYColorIsNotNormalizedToAuto`, add a test where plan
       `breakdown_by` has `collapse_by` + `color` and state (simulating Kibana's response) has
-      `collapse_by` only with `color` omitted and injected `format` defaults present — assert
+      `collapse_by` and the same authored `format` with `color` omitted — assert
       state is restored to the planned JSON
 - [ ] 2.2 Add a test where plan `breakdown_by` has `color` but no `collapse_by` and state matches
       exactly — assert no change (baseline, nothing to preserve)

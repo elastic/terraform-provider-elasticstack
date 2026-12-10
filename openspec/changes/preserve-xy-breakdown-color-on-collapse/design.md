@@ -71,7 +71,10 @@ path never matches and only an omit-tolerant helper can fix it.
 Add a default-aware omission pass for `BreakdownByJSON` in `alignXYLayerStateFromPlan`. The
 existing `PreservePlanJSONIfStateOmitsOptionalKeys` helper compares with `NormalizeXYPlanComparisonJSON`
 only, so it cannot tolerate a read-back that both omits `color` and carries injected group-by
-defaults (DSL `terms` read-backs inject `size` and `rank_by`; ES|QL read-backs inject `format`).
+defaults (DSL `terms` read-backs inject `size` and `rank_by`). ES|QL breakdowns have no `operation` key,
+so no group-by defaults are injected for them and `format` is practitioner-authored, present on both
+sides; the ES|QL reproduction needs only the plain omission tolerance, and the default-aware helper is
+justified by the DSL `terms` case.
 Conversely, `PreservePlanNormalizedJSONWithDefaultsIfSemanticallyEqual` with
 `PopulateLensGroupByDefaults` rejects the missing `color`. Neither pass alone restores the plan for the
 combined case, regardless of ordering.
@@ -79,13 +82,14 @@ combined case, regardless of ordering.
 Introduce a sibling helper in `internal/kibana/dashboard/lenscommon/plan_preservation.go`:
 
 ```go
-PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults[T any](plan jsontypes.Normalized, state *jsontypes.Normalized, defaults func(T) T, optionalKeys ...string)
+PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(plan jsontypes.Normalized, state *jsontypes.Normalized, defaults func(map[string]any) map[string]any, optionalKeys ...string)
 ```
 
 It (1) deletes each named optional key from a *copy* of the plan only when state lacks that key,
 (2) applies `defaults` to both the trimmed plan copy and the state, (3) compares them with
 `NormalizeXYPlanComparisonJSON`, and (4) restores the original plan JSON into state only when they are
-equal. It is called from `alignXYLayerStateFromPlan` as:
+equal. It is deliberately non-generic: it unmarshals into `map[string]any` because it deletes
+top-level keys, and `PopulateLensGroupByDefaults` already has that shape. It is called from `alignXYLayerStateFromPlan` as:
 
 ```go
 lenscommon.PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(planLayer.DataLayer.BreakdownByJSON, &stateLayer.DataLayer.BreakdownByJSON, lenscommon.PopulateLensGroupByDefaults, "color")
@@ -101,8 +105,10 @@ The `Y[j].ConfigJSON` call is unchanged. Properties:
   nothing is deleted from the plan copy and the comparison fails; that drift still surfaces,
   consistent with `openspec/specs/kibana-dashboard/spec.md:895-899`.
 - Any other field difference remaining after default population also prevents a match, so it still
-  surfaces. Defaults injected by Kibana (`format`, `size`, `rank_by`) are tolerated because they are
-  normalized away on both sides.
+  surfaces. Defaults injected by Kibana for DSL `terms` breakdowns (`size`, `rank_by`) are tolerated
+  because `PopulateLensGroupByDefaults` populates them on both sides. An unplanned `format` key is
+  NOT tolerated: `NormalizeXYPlanComparisonJSON` only canonicalizes the value of an existing
+  `format` key and never adds or strips the key.
 
 This call site is shared by both the ES|QL and DSL data-layer shapes
 (`models.DataLayerModel`, populated from either `layer_conv.go:93-94` or `layer_conv.go:80-81`),
