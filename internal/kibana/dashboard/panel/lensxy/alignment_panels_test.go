@@ -555,15 +555,25 @@ func TestAlignXYLayerStateFromPlan_breakdownColorOmittedUnderCollapseBy(t *testi
 	t.Run("dsl terms omission plus injected defaults restored", func(t *testing.T) {
 		t.Parallel()
 		plan := `{"operation":"terms","fields":["host"],"collapse_by":"avg","color":` + color + `}`
-		state := `{"operation":"terms","fields":["host"],"collapse_by":"avg","size":5,"rank_by":{"type":"metric","metric_index":0,"direction":"desc"}}`
+		state := `{"operation":"terms","fields":["host"],"collapse_by":"avg","limit":5,"rank_by":{"type":"metric","metric_index":0,"direction":"desc"}}`
 		assert.JSONEq(t, plan, alignBreakdown(t, plan, state))
 	})
 	t.Run("no color plan with injected defaults preserved", func(t *testing.T) {
 		t.Parallel()
 		plan := `{"operation":"terms","fields":["host"],"collapse_by":"avg"}`
-		state := `{"operation":"terms","fields":["host"],"collapse_by":"avg","size":5,` +
+		state := `{"operation":"terms","fields":["host"],"collapse_by":"avg","limit":5,` +
 			`"rank_by":{"type":"metric","metric_index":0,"direction":"desc"},` +
 			`"color":{"mode":"categorical","palette":"default","mapping":[]}}`
 		assert.JSONEq(t, plan, alignBreakdown(t, plan, state))
 	})
+}
+
+func TestAlignXYLayerStateFromPlan_breakdownDefaultColorAddedWhenPlanOmitsColor(t *testing.T) {
+	t.Parallel()
+
+	// Kibana 9.4 injects a default color on read-back when the practitioner omitted it.
+	plan := `{"column":"host","collapse_by":"avg","format":{"type":"number"}}`
+	state := `{"column":"host","collapse_by":"avg","format":{"type":"number","decimals":2,"compact":false},` +
+		`"color":{"mode":"categorical","palette":"elastic_line_optimized","mapping":[]}}`
+	assert.JSONEq(t, plan, alignBreakdown(t, plan, state))
 }

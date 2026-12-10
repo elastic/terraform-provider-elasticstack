@@ -374,6 +374,46 @@ func TestAccResourceDashboardXYChart_layers(t *testing.T) {
 				},
 				PlanOnly: true,
 			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_color_empty_mapping"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				Check: checks.TestCheckResourceAttrJSONSubset(
+					"elasticstack_kibana_dashboard.test",
+					"panels.0.vis_config.by_value.xy_chart_config.layers.0.data_layer.breakdown_by_json",
+					`{"collapse_by":"avg","color":{"mode":"categorical","palette":"default","mapping":[]}}`,
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_color_empty_mapping"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				PlanOnly: true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_dsl_terms"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				Check: checks.TestCheckResourceAttrJSONSubset(
+					"elasticstack_kibana_dashboard.test",
+					"panels.0.vis_config.by_value.xy_chart_config.layers.0.data_layer.breakdown_by_json",
+					`{"operation":"terms","fields":["host.name"],"collapse_by":"avg","color":{"mode":"categorical","palette":"kibana_palette","mapping":[]}}`,
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_dsl_terms"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				PlanOnly: true,
+			},
 		},
 	})
 }

@@ -178,6 +178,17 @@ func alignXYLegendStateFromPlan(plan, state *models.XYLegendModel) {
 	lenscommon.PreserveKnownTfValueIfStateNull(plan.Alignment, &state.Alignment)
 }
 
+// populateXYBreakdownDefaults extends the group-by defaults with the `limit` Kibana injects on
+// XY DSL `terms` breakdowns (partition charts use `size` instead).
+func populateXYBreakdownDefaults(model map[string]any) map[string]any {
+	if model != nil && model["operation"] == lenscommon.OperationTerms {
+		if _, exists := model["limit"]; !exists {
+			model["limit"] = float64(5)
+		}
+	}
+	return lenscommon.PopulateLensGroupByDefaults(model)
+}
+
 func alignXYLayerStateFromPlan(planLayers, stateLayers []models.XYLayerModel) {
 	n := min(len(stateLayers), len(planLayers))
 	for i := range n {
@@ -185,9 +196,9 @@ func alignXYLayerStateFromPlan(planLayers, stateLayers []models.XYLayerModel) {
 		if planLayer.DataLayer != nil && stateLayer.DataLayer != nil {
 			lenscommon.PreservePlanJSONIfStateAddsOptionalKeys(planLayer.DataLayer.DataSourceJSON, &stateLayer.DataLayer.DataSourceJSON, "time_field", "name")
 			lenscommon.PreservePlanJSONIfStateAddsOptionalKeys(planLayer.DataLayer.XJSON, &stateLayer.DataLayer.XJSON)
-			lenscommon.PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(planLayer.DataLayer.BreakdownByJSON, &stateLayer.DataLayer.BreakdownByJSON, lenscommon.PopulateLensGroupByDefaults, "color")
-			lenscommon.PreservePlanJSONIfStateAddsOptionalKeys(planLayer.DataLayer.BreakdownByJSON, &stateLayer.DataLayer.BreakdownByJSON)
-			lenscommon.PreservePlanNormalizedJSONWithDefaultsIfSemanticallyEqual(planLayer.DataLayer.BreakdownByJSON, &stateLayer.DataLayer.BreakdownByJSON, lenscommon.PopulateLensGroupByDefaults)
+			lenscommon.PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(planLayer.DataLayer.BreakdownByJSON, &stateLayer.DataLayer.BreakdownByJSON, populateXYBreakdownDefaults, "color")
+			lenscommon.PreservePlanJSONIfStateAddsOptionalKeys(planLayer.DataLayer.BreakdownByJSON, &stateLayer.DataLayer.BreakdownByJSON, "color")
+			lenscommon.PreservePlanNormalizedJSONWithDefaultsIfSemanticallyEqual(planLayer.DataLayer.BreakdownByJSON, &stateLayer.DataLayer.BreakdownByJSON, populateXYBreakdownDefaults)
 
 			m := min(len(stateLayer.DataLayer.Y), len(planLayer.DataLayer.Y))
 			for j := range m {

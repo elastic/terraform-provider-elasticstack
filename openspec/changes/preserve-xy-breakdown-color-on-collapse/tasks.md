@@ -36,8 +36,8 @@
 - [x] 2.5 Add a test where plan `color` has an empty `mapping` array (present but empty, not
       absent) plus `collapse_by` set, and state omits `color` entirely — assert the empty-mapping
       `color` is still restored from plan
-- [x] 2.6 Add a DSL `terms` test where plan has `collapse_by` + custom `color` and no `size`/`rank_by`,
-      and state omits `color` while injecting `size` and `rank_by` defaults — assert state is
+- [x] 2.6 Add a DSL `terms` test where plan has `collapse_by` + custom `color` and no `limit`/`rank_by`,
+      and state omits `color` while injecting `limit` and `rank_by` defaults — assert state is
       restored to the planned JSON (combined omission + injected-defaults case)
 - [x] 2.7 Add a test where plan has `collapse_by` and no `color` and state has no `color` but injected
       defaults — assert the plan is preserved and no inconsistency arises
@@ -58,14 +58,14 @@
 - [x] 3.4 Add an update step that removes `color` from a previously-`color`-and-`collapse_by`
       configuration and re-applies; assert state reflects the `color`-less plan, not a
       resurrected prior `color`, followed by a no-diff plan to confirm the removal is stable
-- [ ] 3.5 Add a case with `breakdown_by_json` set to `collapse_by` only, no `color`, to confirm
+- [x] 3.5 Add a case with `breakdown_by_json` set to `collapse_by` only, no `color`, to confirm
       the preservation path is inert when there is no planned `color` to preserve
-- [ ] 3.6 Add a case with `color.mapping = []` (empty mapping, still present) plus `collapse_by`
+- [x] 3.6 Add a case with `color.mapping = []` (empty mapping, still present) plus `collapse_by`
       set, matching the issue's reported "empty mapping + collapse_by" combination
 - [x] 3.7 Run `TF_ACC=1 go test ./internal/kibana/dashboard/panel/lensxy -run TestAccResourceDashboardXYChart_layers`
       against a Kibana 9.5.7 or 9.6.0 stack to confirm the reported failure is resolved
-- [ ] 3.8 Add a DSL (non-ES|QL) `terms` breakdown case with `collapse_by` + `color` to cover omission
-      combined with injected `size`/`rank_by` defaults
+- [x] 3.8 Add a DSL (non-ES|QL) `terms` breakdown case with `collapse_by` + `color` to cover omission
+      combined with injected `limit`/`rank_by` defaults
 
 ## 4. Spec sync
 

@@ -23,7 +23,7 @@ implementation-research comment's recommendation, this change applies the same p
 approach to `BreakdownByJSON` with `"color"` as the optional key, matching the already-accepted
 `Y[j].ConfigJSON` pattern. The existing `PreservePlanJSONIfStateOmitsOptionalKeys` helper cannot be
 reused unchanged: it compares without group-by default population, so a DSL `terms` read-back that
-omits `color` and also injects `size`/`rank_by` would
+omits `color` and also injects `limit`/`rank_by` would
 not match. This change therefore adds a default-aware sibling helper,
 `PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults`, that drops the omitted key from a plan copy,
 applies `PopulateLensGroupByDefaults` to both sides, and restores the plan only on semantic
@@ -46,7 +46,7 @@ Go source, provider tests, or documentation outside this change directory.
   call site is shared by both the ES|QL and DSL data-layer shapes, the fix covers both layer kinds
   from a single change.
 - `internal/kibana/dashboard/panel/lensxy/alignment_panels_test.go`: add unit test cases covering
-  the omission-preserved case, the DSL `terms` case where `color` is omitted alongside injected `size`/`rank_by` defaults, the no-op baseline, a server-rewritten (not omitted) `color` that
+  the omission-preserved case, the DSL `terms` case where `color` is omitted alongside injected `limit`/`rank_by` defaults, the no-op baseline, a server-rewritten (not omitted) `color` that
   must still surface as drift, an omission that coincides with unrelated field drift (must still
   surface), and an empty-mapping `color` object that is present (not absent) and must still be
   preserved.
