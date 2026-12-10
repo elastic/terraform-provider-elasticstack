@@ -4,7 +4,7 @@
 
 The `input`, `transform`, `condition`, and `actions` attributes SHALL use a custom string type that performs semantic equality by populating known Elasticsearch-injected Watcher defaults on both the prior and new value before comparing them. Elasticsearch's Get Watch response injecting those defaults into JSON the practitioner omitted SHALL NOT be treated as a change.
 
-The custom type SHALL be `customtypes.JSONWithDefaultsType[map[string]any]` with a single shared populate function for all four attributes. `trigger` and `metadata` SHALL remain `jsontypes.Normalized`.
+The custom type SHALL be `customtypes.JSONWithDefaultsType[map[string]any]` with one generic populate function shared by `transform`, `condition` and `actions`, and an input-specific populate function for `input` that applies the same defaults and additionally tracks input-type position so that the `simple` input exclusion below can be applied. `trigger` and `metadata` SHALL remain `jsontypes.Normalized`.
 
 Default-population SHALL recurse into JSON objects **and** JSON arrays so Watcher `chain.inputs` (an array of named wrapper objects) and any deeper nesting are visited. The populate function SHALL copy maps (and slices when descending into arrays) before inserting keys; it SHALL NOT mutate the tree it was given.
 
