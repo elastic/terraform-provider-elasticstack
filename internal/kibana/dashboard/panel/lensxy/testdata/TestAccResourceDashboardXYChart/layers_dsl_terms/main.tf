@@ -66,12 +66,12 @@ resource "elasticstack_kibana_dashboard" "test" {
                   time_field    = "@timestamp"
                 })
                 x_json = jsonencode({
-                  operation = "date_histogram"
-                  field     = "@timestamp"
-                  suggested_interval = "auto"
+                  operation               = "date_histogram"
+                  field                   = "@timestamp"
+                  suggested_interval      = "auto"
                   use_original_time_range = true
-                  include_empty_rows = true
-                  drop_partial_intervals = false
+                  include_empty_rows      = true
+                  drop_partial_intervals  = false
                 })
                 breakdown_by_json = jsonencode({
                   operation   = "terms"
