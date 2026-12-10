@@ -113,19 +113,31 @@ Why:
 Alternatives considered:
 - Match any object with a `body` key whose `source` is an object (shape only): rejected, see the
   collision with literal payloads above.
-- Thread an ancestry flag through the recursive walk so the rule only fires directly under an action
-  or input position: not needed for the known cases and inconsistent with the existing helpers. The
-  residual risk is a literal payload that itself contains a `webhook` key, or an `http` key with a
-  `request`; this is accepted and documented under Risks.
+- Key on the parent only (`webhook` / `http.request`), with no further context: rejected, because the
+  walk is recursive and would still match a `webhook` or `http` key *inside* literal payload data
+  (for example `{"simple":{"webhook":{"body":{"source":{...}}}}}`), contradicting the exclusion in
+  REQ-031.
+- Thread a `literal` flag through the walk, set when descending into a `simple` input's value, and
+  skip the new rule while it is set: chosen. `simple` is the one place Watcher stores user-authored
+  literal data as a watch input, and the flag costs one boolean on the existing recursive helpers.
 
 ### 2. `search.request.body` and literal payloads are excluded by construction, and tested
 
-Because the rule is keyed on `webhook` and `http.request`, a `search.request.body` is never a target:
-`search.request` is reached through a `search` key and `fillSearchRequestDefaults` only touches keys
-on `request` itself. Likewise `simple`, `transform`, and other literal payloads are not targets. This
-is enforced by the rule's keying rather than by rule ordering, and the unit tests add negative cases
-for each: a `search.request.body` containing an object `source`, and a `simple` input whose payload
-has `body.source` as an object, must both be returned unchanged.
+A `search.request.body` is never a target: `search.request` is reached through a `search` key,
+`fillSearchRequestDefaults` only touches keys on `request` itself, and the new rule only looks at the
+`body` of a `webhook` object or an `http` input's `request`. Literal `simple` input payloads are
+excluded by the `literal` flag from Decision 1, including any `webhook` / `http.request` keys nested
+inside them. This is enforced by the rule's keying and the flag, not by rule ordering.
+
+The `literal` flag disables **only** the new body rule. The existing `search.request`, `script.lang`
+and `logging.level` rules keep applying inside a `simple` payload exactly as today, so this change
+does not alter any existing behavior outside the new rule.
+
+The unit tests add negative cases for: a `search.request.body` with an object `source`; a `simple`
+payload with a bare `body.source` object; a `simple` payload containing a `webhook` key; a `simple`
+payload containing an `http.request` key; and the same nested inside a `chain` input. All must be
+returned unchanged. A further test asserts that an existing default (for example `script.lang`) is
+still filled inside a `simple` payload.
 
 ### 3. `options.content_type` merges into an existing `options`, it does not replace it
 
@@ -147,10 +159,6 @@ shape regardless.
 
 ## Risks / Trade-offs
 
-- **A literal payload could itself contain a `webhook` key, or an `http` key with a `request` whose
-  `body.source` is an object, and pick up the defaults incorrectly** → Very unlikely, and far
-  narrower than a shape-only rule. If a collision is found, add ancestry tracking to the walk at that
-  point.
 - **A future Watcher action type could use a templated `body` and need the same defaults** → It would
   not be covered until its parent key is added to the rule; this fails safe (no new false equality).
 - **Unit tests alone may not catch the Elasticsearch-side injection shape drifting in a future stack

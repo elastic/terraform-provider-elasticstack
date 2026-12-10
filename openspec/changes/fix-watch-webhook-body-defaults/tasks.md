@@ -15,7 +15,10 @@
       value is an object, call the helper on that `webhook` object; (b) when it has an `http` key
       whose value is an object with a `request` object, call the helper on that `request`. In both
       cases clone and replace only the changed parent (same `ensure()`/`changed` pattern used for
-      `script` and `logging`). Do NOT key on a bare `body` key.
+      `script` and `logging`). Do NOT key on a bare `body` key. Thread a `literal bool` through
+      `walkWatcherJSONMap` / `walkWatcherJSONValue` / `walkWatcherJSONSlice`, set when descending
+      into the value of a `simple` key, and skip (a) and (b) while it is set. The existing `search`,
+      `script` and `logging` rules MUST still run while it is set.
 - [ ] 1.3 Update the doc comment on `populateWatcherJSONDefaults` (`json_defaults.go:33-44`) to
       describe the new rule alongside the three it already documents.
 
@@ -36,7 +39,10 @@
         preserving the other keys
       - a `search.request.body` with an object `source` is not affected by this rule (existing
         search-request-only fixtures continue to pass unchanged)
-      - a `simple` input whose payload has `body.source` as an object is not affected by this rule
+      - a `simple` input whose payload has `body.source` as an object, or contains a nested
+        `webhook` key, or a nested `http.request` key (also when inside a `chain` input), is not
+        affected by this rule
+      - an existing default (for example `script.lang`) is still filled inside a `simple` payload
       - the input tree is not mutated (copy-on-write)
 - [ ] 2.2 Run `go test ./internal/elasticsearch/watcher/watch/... -run 'Test_populateWatcherJSONDefaults|TestJSONWithDefaultsValue_StringSemanticEquals_watcherDefaults'`
       (and any new test funcs added for this rule) and confirm they pass.
