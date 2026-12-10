@@ -55,9 +55,9 @@ func TestCanonicalizeWatchTrigger(t *testing.T) {
 			expected: `{"schedule":{"daily":{"at":[{"hour":[0],"minute":[30]}]}}}`,
 		},
 		{
-			name:     "daily at array is parsed, sorted and de-duplicated",
+			name:     "daily at array is parsed, keeping order and duplicates",
 			config:   `{"schedule":{"daily":{"at":["17:00","noon","17:00","midnight"]}}}`,
-			expected: `{"schedule":{"daily":{"at":[{"hour":[0],"minute":[0]},{"hour":[12],"minute":[0]},{"hour":[17],"minute":[0]}]}}}`,
+			expected: `{"schedule":{"daily":{"at":[{"hour":[17],"minute":[0]},{"hour":[12],"minute":[0]},{"hour":[17],"minute":[0]},{"hour":[0],"minute":[0]}]}}}`,
 		},
 		{
 			name:     "daily at object gets hour and minute arrays",
@@ -122,7 +122,72 @@ func TestCanonicalizeWatchTrigger(t *testing.T) {
 		{
 			name:     "invalid times are kept as written",
 			config:   `{"schedule":{"daily":{"at":["25:00","Noon","1:5","12:00:00"]}}}`,
-			expected: `{"schedule":{"daily":{"at":["12:00:00","1:5","25:00","Noon"]}}}`,
+			expected: `{"schedule":{"daily":{"at":["25:00","Noon","1:5","12:00:00"]}}}`,
+		},
+		{
+			name:     "invalid weekly times are kept and sorted",
+			config:   `{"schedule":{"weekly":{"on":"friday","at":["25:00","Noon","1:5","12:00:00"]}}}`,
+			expected: `{"schedule":{"weekly":[{"on":["FRI"],"at":["12:00:00","1:5","25:00","Noon"]}]}}`,
+		},
+		{
+			name:     "hourly without minute gets minute 0",
+			config:   `{"schedule":{"hourly":{}}}`,
+			expected: `{"schedule":{"hourly":{"minute":[0]}}}`,
+		},
+		{
+			name:     "daily without at gets midnight",
+			config:   `{"schedule":{"daily":{}}}`,
+			expected: `{"schedule":{"daily":{"at":[{"hour":[0],"minute":[0]}]}}}`,
+		},
+		{
+			name:     "daily with empty at gets midnight",
+			config:   `{"schedule":{"daily":{"at":[]}}}`,
+			expected: `{"schedule":{"daily":{"at":[{"hour":[0],"minute":[0]}]}}}`,
+		},
+		{
+			name:     "weekly with only on gets midnight",
+			config:   `{"schedule":{"weekly":{"on":"friday"}}}`,
+			expected: `{"schedule":{"weekly":[{"on":["FRI"],"at":[{"hour":[0],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "weekly with only at gets MON",
+			config:   `{"schedule":{"weekly":{"at":"17:00"}}}`,
+			expected: `{"schedule":{"weekly":[{"on":["MON"],"at":[{"hour":[17],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "weekly with empty on gets MON",
+			config:   `{"schedule":{"weekly":{"on":[],"at":"17:00"}}}`,
+			expected: `{"schedule":{"weekly":[{"on":["MON"],"at":[{"hour":[17],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "monthly with only on gets midnight",
+			config:   `{"schedule":{"monthly":{"on":15}}}`,
+			expected: `{"schedule":{"monthly":[{"on":[15],"at":[{"hour":[0],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "empty monthly entry gets day 1 at midnight",
+			config:   `{"schedule":{"monthly":{}}}`,
+			expected: `{"schedule":{"monthly":[{"on":[1],"at":[{"hour":[0],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "empty yearly entry gets JAN, day 1 at midnight",
+			config:   `{"schedule":{"yearly":{}}}`,
+			expected: `{"schedule":{"yearly":[{"in":["JAN"],"on":[1],"at":[{"hour":[0],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "only whole-number strings become numbers",
+			config:   `{"schedule":{"hourly":{"minute":["10","NaN","Inf","1e1","1.5"]}}}`,
+			expected: `{"schedule":{"hourly":{"minute":[10,"1.5","1e1","Inf","NaN"]}}}`,
+		},
+		{
+			name:     "week day positions, names and keys resolve to one key",
+			config:   `{"schedule":{"weekly":{"on":["7","sat",7,"Saturday","SAT"],"at":"noon"}}}`,
+			expected: `{"schedule":{"weekly":[{"on":["SAT"],"at":[{"hour":[12],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "month aliases resolve to cron keys",
+			config:   `{"schedule":{"yearly":{"in":["last","May",5,"first"],"on":1,"at":"noon"}}}`,
+			expected: `{"schedule":{"yearly":[{"in":["JAN","MAY","DEC"],"on":[1],"at":[{"hour":[12],"minute":[0]}]}]}}`,
 		},
 	}
 
@@ -200,6 +265,78 @@ func TestWatchTriggerSemanticEquals(t *testing.T) {
 			name:   "different week day is a diff",
 			config: `{"schedule":{"weekly":{"on":"monday","at":"17:00"}}}`,
 			stored: `{"schedule":{"weekly":[{"on":["FRI"],"at":["17:00"]}]}}`,
+			equal:  false,
+		},
+		{
+			name:   "daily times match stored list in the same order",
+			config: `{"schedule":{"daily":{"at":["23:00","01:00","12:00","01:00","noon"]}}}`,
+			stored: `{"schedule":{"daily":{"at":["23:00","01:00","12:00","01:00",{"hour":[12],"minute":[0]}]}}}`,
+			equal:  true,
+		},
+		{
+			name:   "reordered daily times are a diff",
+			config: `{"schedule":{"daily":{"at":["01:00","23:00"]}}}`,
+			stored: `{"schedule":{"daily":{"at":["23:00","01:00"]}}}`,
+			equal:  false,
+		},
+		{
+			name:   "duplicated daily time is a diff",
+			config: `{"schedule":{"daily":{"at":["01:00","01:00"]}}}`,
+			stored: `{"schedule":{"daily":{"at":["01:00"]}}}`,
+			equal:  false,
+		},
+		{
+			name:   "empty daily matches stored midnight string",
+			config: `{"schedule":{"daily":{}}}`,
+			stored: `{"schedule":{"daily":{"at":["midnight"]}}}`,
+			equal:  true,
+		},
+		{
+			name:   "daily with empty at matches stored midnight object",
+			config: `{"schedule":{"daily":{"at":[]}}}`,
+			stored: `{"schedule":{"daily":{"at":[{"hour":[0],"minute":[0]}]}}}`,
+			equal:  true,
+		},
+		{
+			name:   "empty hourly matches stored minute 0",
+			config: `{"schedule":{"hourly":{}}}`,
+			stored: `{"schedule":{"hourly":{"minute":[0]}}}`,
+			equal:  true,
+		},
+		{
+			name:   "weekly with only on matches stored midnight",
+			config: `{"schedule":{"weekly":{"on":"friday"}}}`,
+			stored: `{"schedule":{"weekly":[{"on":["FRI"],"at":["midnight"]}]}}`,
+			equal:  true,
+		},
+		{
+			name:   "weekly with only at matches stored MON",
+			config: `{"schedule":{"weekly":{"at":"17:00"}}}`,
+			stored: `{"schedule":{"weekly":[{"on":["MON"],"at":["17:00"]}]}}`,
+			equal:  true,
+		},
+		{
+			name:   "monthly with only on matches stored midnight",
+			config: `{"schedule":{"monthly":{"on":15}}}`,
+			stored: `{"schedule":{"monthly":[{"on":[15],"at":[{"hour":[0],"minute":[0]}]}]}}`,
+			equal:  true,
+		},
+		{
+			name:   "empty yearly matches stored defaults",
+			config: `{"schedule":{"yearly":{}}}`,
+			stored: `{"schedule":{"yearly":[{"in":["JAN"],"on":[1],"at":["midnight"]}]}}`,
+			equal:  true,
+		},
+		{
+			name:   "NaN minute is a diff, not an error",
+			config: `{"schedule":{"hourly":{"minute":"NaN"}}}`,
+			stored: `{"schedule":{"hourly":{"minute":[0]}}}`,
+			equal:  false,
+		},
+		{
+			name:   "exponent minute is not a number",
+			config: `{"schedule":{"hourly":{"minute":"1e1"}}}`,
+			stored: `{"schedule":{"hourly":{"minute":[10]}}}`,
 			equal:  false,
 		},
 		{

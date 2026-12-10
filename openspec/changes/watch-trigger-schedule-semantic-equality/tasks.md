@@ -1,20 +1,23 @@
 ## 1. Trigger semantic equality
 
 - [x] 1.1 Add `canonicalizeWatchTrigger` in `internal/elasticsearch/watcher/watch/trigger_schedule.go`
-      (arrays, cron keys, month-day numbers, sorted sets; input never mutated).
+      (arrays, cron keys, month-day numbers, sorted sets; `daily.at` keeps order; input never mutated).
 - [x] 1.2 Switch `trigger` in `schema.go` and `models.go` to `watchTriggerType()` / `watchTriggerValue()`.
-- [x] 1.3 Extend the `trigger` attribute description.
+- [x] 1.3 Fill Elasticsearch's defaults for absent or empty schedule fields before canonicalizing.
+- [x] 1.4 Parse whole-number strings only; one `nameTable` each for week days and months.
 
 ## 2. Tests
 
-- [x] 2.1 Unit tests for the canonicalization and for `StringSemanticEquals` (equal shorthand, real
-      changes still differ).
-- [x] 2.2 Acceptance test `TestResourceWatch_triggerScheduleShorthand`: create with `daily.at` string,
-      update to a single `weekly` object with a day name, then `at = ["noon", "12:00"]` (Elasticsearch
-      stores one of them); each step fails without the matching fix with the inconsistent result error.
+- [x] 2.1 Unit tests for the canonicalization and for `StringSemanticEquals` (equal shorthand, defaults,
+      daily order kept, non-integer strings, real changes still differ).
+- [x] 2.2 Acceptance test `TestResourceWatch_triggerScheduleShorthand`: daily, weekly (single object, day
+      name, `at = ["noon", "12:00"]`), hourly, monthly and yearly shorthand; changed time, changed day and
+      reordered daily times are planned as updates.
+- [x] 2.3 Acceptance test `TestResourceWatch_triggerScheduleDefaults`: `daily = {}`, `daily.at = []`,
+      `hourly = {}`, weekly with only `on` or only `at`, monthly with only `on`, `yearly = {}`.
 
 ## 3. Validate
 
 - [x] 3.1 `go test ./internal/elasticsearch/watcher/...`
-- [x] 3.2 Watch acceptance tests against a local stack (9.5.5).
+- [ ] 3.2 Watch acceptance tests against a stack (upstream CI).
 - [x] 3.3 `make docs-generate`, `make check-openspec`.

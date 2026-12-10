@@ -51,7 +51,7 @@ output "watch" {
 
 ### Required
 
-- `trigger` (String) The trigger that defines when the watch should run. Schedule shorthand is compared with the form Elasticsearch stores: a single value or object where Elasticsearch stores an array (for example `daily.at = "00:30"`), week day and month names, and the order of days, months and times do not cause spurious diffs.
+- `trigger` (String) The trigger that defines when the watch should run.
 - `watch_id` (String) Identifier for the watch.
 
 ### Optional

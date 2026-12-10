@@ -11,9 +11,19 @@ months and times into sets (`EnumSet`, sorted `int[]`, `HashSet<DayTimes>`).
 - **Reuse `JSONWithDefaultsType`.** The type already runs a pure function on both values before the
   normalized JSON comparison, and the Framework keeps the prior value when they are equal. A
   trigger-specific function plugs into it without new type code.
-- **Canonicalize towards the stored form.** Both sides are turned into arrays, cron keys and numbers, then
-  de-duplicated and sorted. Sorting is safe because Elasticsearch treats these values as sets, and it makes
-  the comparison independent of the set iteration order Elasticsearch returns.
+- **Canonicalize towards the stored form.** Both sides are turned into arrays, cron keys and numbers. Values
+  Elasticsearch keeps as sets (hourly minutes; days, months and times of `weekly`, `monthly` and `yearly`)
+  are de-duplicated and sorted, which makes the comparison independent of the set iteration order.
+  `daily.at` is a list in Elasticsearch (order and duplicates are kept on 9.6), so it is not sorted and a
+  reorder stays a diff.
+- **Fill Elasticsearch's defaults.** An absent or empty field gets the value Elasticsearch fills in (minute
+  `0`, midnight, `MON`, day `1`, `JAN`) before canonicalizing. Because day times are resolved to
+  `{"hour":[…],"minute":[…]}`, it does not matter whether a version renders the default as `"midnight"` or
+  as an object.
+- **Whole numbers only.** Numeric strings are parsed with `strconv.Atoi`, so `NaN`, `Inf` and `1e1` stay
+  strings: they cannot break JSON encoding and do not compare equal to a number.
+- **One table per name set.** Week days and months are each a `nameTable`: the cron keys in calendar order
+  plus one map from every accepted spelling to its position, giving key lookup and sort rank in O(1).
 - **Day times compare by hour and minute.** `DayTimes.equals` compares only the hour and minute arrays, so
   `weekly`/`monthly`/`yearly` keep one of `"noon"`, `"12:00"` and `{"hour":12}` (the first one added) and drop
   the others. The function resolves every day time that parses to `{"hour":[…],"minute":[…]}` before
@@ -22,9 +32,6 @@ months and times into sets (`EnumSet`, sorted `int[]`, `HashSet<DayTimes>`).
   are kept, so Elasticsearch still rejects them.
 - **Leave unknown values alone.** Unrecognized names or shapes are passed through, so a typo is still a
   diff and Elasticsearch still rejects it.
-- **No defaults.** Filling Elasticsearch defaults for omitted schedule fields (`weekly.on` = Monday,
-  midnight times) would need the exact default rendering per version; it is left out to keep the change
-  small.
 
 ## Risks
 

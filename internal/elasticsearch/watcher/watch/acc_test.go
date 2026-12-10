@@ -795,43 +795,77 @@ func TestResourceWatch_triggerIntervalSchedule(t *testing.T) {
 	})
 }
 
+// watchTriggerStep applies trigger to the watch. The testing framework plans
+// again after every apply, so a step fails with "inconsistent result after
+// apply" or a non-empty follow-up plan if the stored form of the trigger is
+// not recognized as equal to the configured one. With expectUpdate the step
+// also asserts that the change was planned as an update.
+func watchTriggerStep(watchID, trigger string, expectUpdate bool) resource.TestStep {
+	step := resource.TestStep{
+		ProtoV6ProviderFactories: acctest.Providers,
+		ConfigDirectory:          acctest.NamedTestCaseDirectory("schedule"),
+		ConfigVariables: config.Variables{
+			"watch_id": config.StringVariable(watchID),
+			"trigger":  config.StringVariable(trigger),
+		},
+		Check: resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(watchResourceName, "watch_id", watchID),
+			resource.TestCheckResourceAttr(watchResourceName, "trigger", trigger),
+		),
+	}
+	if expectUpdate {
+		step.ConfigPlanChecks = resource.ConfigPlanChecks{
+			PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(watchResourceName, plancheck.ResourceActionUpdate),
+			},
+		}
+	}
+	return step
+}
+
 // TestResourceWatch_triggerScheduleShorthand covers schedule triggers written
 // in the shorthand form (a single value or object) that Elasticsearch stores
-// as arrays. Each step fails with "inconsistent result after apply" or a
-// non-empty follow-up plan if the stored form is not recognized as equal.
+// as arrays, for every schedule type, and checks that real schedule changes
+// are still planned.
 func TestResourceWatch_triggerScheduleShorthand(t *testing.T) {
 	watchID := sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum)
 	resource.Test(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkResourceWatchDestroy,
 		Steps: []resource.TestStep{
-			{
-				ProtoV6ProviderFactories: acctest.Providers,
-				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
-				ConfigVariables:          config.Variables{"watch_id": config.StringVariable(watchID)},
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(watchResourceName, "watch_id", watchID),
-					resource.TestCheckResourceAttr(watchResourceName, "trigger", `{"schedule":{"daily":{"at":"00:30"}}}`),
-				),
-			},
-			{
-				ProtoV6ProviderFactories: acctest.Providers,
-				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
-				ConfigVariables:          config.Variables{"watch_id": config.StringVariable(watchID)},
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(watchResourceName, "watch_id", watchID),
-					resource.TestCheckResourceAttr(watchResourceName, "trigger", `{"schedule":{"weekly":{"at":"17:00","on":"friday"}}}`),
-				),
-			},
-			{
-				ProtoV6ProviderFactories: acctest.Providers,
-				ConfigDirectory:          acctest.NamedTestCaseDirectory("duplicate_times"),
-				ConfigVariables:          config.Variables{"watch_id": config.StringVariable(watchID)},
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(watchResourceName, "watch_id", watchID),
-					resource.TestCheckResourceAttr(watchResourceName, "trigger", `{"schedule":{"weekly":{"at":["noon","12:00"],"on":"friday"}}}`),
-				),
-			},
+			watchTriggerStep(watchID, `{"schedule":{"daily":{"at":"00:30"}}}`, false),
+			watchTriggerStep(watchID, `{"schedule":{"weekly":{"at":"17:00","on":"friday"}}}`, true),
+			// A changed time and a changed day are real changes.
+			watchTriggerStep(watchID, `{"schedule":{"weekly":{"at":"18:00","on":"friday"}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"weekly":{"at":"18:00","on":"monday"}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"weekly":{"at":["noon","12:00"],"on":"friday"}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"hourly":{"minute":30}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"monthly":{"at":"noon","on":"last_day"}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"yearly":{"at":"noon","in":"march","on":10}}}`, true),
+			// Elasticsearch keeps daily times in the order written, so
+			// reordering them is a real change.
+			watchTriggerStep(watchID, `{"schedule":{"daily":{"at":["01:00","23:00"]}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"daily":{"at":["23:00","01:00"]}}}`, true),
+		},
+	})
+}
+
+// TestResourceWatch_triggerScheduleDefaults covers schedule fields left out
+// or empty, which Elasticsearch fills with its defaults (midnight, minute 0,
+// MON, day 1, JAN). Consecutive steps differ, so each one is applied.
+func TestResourceWatch_triggerScheduleDefaults(t *testing.T) {
+	watchID := sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum)
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceWatchDestroy,
+		Steps: []resource.TestStep{
+			watchTriggerStep(watchID, `{"schedule":{"daily":{}}}`, false),
+			watchTriggerStep(watchID, `{"schedule":{"hourly":{}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"daily":{"at":[]}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"weekly":{"on":"friday"}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"weekly":{"at":"17:00"}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"monthly":{"on":15}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"yearly":{}}}`, true),
 		},
 	})
 }

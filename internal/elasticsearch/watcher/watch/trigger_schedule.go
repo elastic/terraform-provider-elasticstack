@@ -27,41 +27,77 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/customtypes"
 )
 
-// Cron keys in calendar order, as Elasticsearch's DayOfWeek and Month enums
-// write them. Each key is reachable by its 1-based position, its lower-case
-// form and the names in the matching aliases entry (DayOfWeek.resolve,
-// Month.resolve).
-var (
-	watcherDayOfWeekOrder   = []string{"SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"}
-	watcherDayOfWeekAliases = [][]string{
-		{"sunday"}, {"monday"}, {"tuesday"}, {"wednesday"}, {"thursday"}, {"friday"}, {"saturday"},
-	}
-	watcherDayOfWeekKeys = watcherNameKeys(watcherDayOfWeekOrder, watcherDayOfWeekAliases)
+// nameTable maps the spellings Elasticsearch's DayOfWeek and Month enums
+// accept (DayOfWeek.resolve, Month.resolve) to their cron keys. Entries are in
+// calendar order; the first name of an entry is its cron key and the rest are
+// aliases. Every entry is also reachable by its 1-based position and the
+// lower-case form of its key.
+type nameTable struct {
+	keys  []string
+	index map[string]int
+}
 
-	watcherMonthOrder   = []string{"JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"}
-	watcherMonthAliases = [][]string{
-		{"january", "first"}, {"february"}, {"march"}, {"april"}, {}, {"june"},
-		{"july"}, {"august"}, {"september"}, {"october"}, {"november"}, {"december", "last"},
-	}
-	watcherMonthKeys = watcherNameKeys(watcherMonthOrder, watcherMonthAliases)
-)
-
-func watcherNameKeys(order []string, aliases [][]string) map[string]string {
-	keys := make(map[string]string)
-	for i, key := range order {
-		keys[strconv.Itoa(i+1)] = key
-		keys[strings.ToLower(key)] = key
-		for _, alias := range aliases[i] {
-			keys[alias] = key
+func newNameTable(entries ...[]string) nameTable {
+	t := nameTable{index: make(map[string]int)}
+	for i, names := range entries {
+		t.keys = append(t.keys, names[0])
+		t.index[strconv.Itoa(i+1)] = i
+		t.index[strings.ToLower(names[0])] = i
+		for _, alias := range names[1:] {
+			t.index[alias] = i
 		}
 	}
-	return keys
+	return t
 }
+
+// key returns the cron key for a spelling.
+func (t nameTable) key(spelling string) (string, bool) {
+	i, ok := t.index[strings.ToLower(spelling)]
+	if !ok {
+		return "", false
+	}
+	return t.keys[i], true
+}
+
+// rank returns the calendar position of a cron key; anything else sorts last.
+func (t nameTable) rank(v any) int {
+	if s, ok := v.(string); ok {
+		if i, ok := t.index[strings.ToLower(s)]; ok {
+			return i
+		}
+	}
+	return len(t.keys)
+}
+
+var (
+	watcherWeekDays = newNameTable(
+		[]string{"SUN", "sunday"}, []string{"MON", "monday"}, []string{"TUE", "tuesday"},
+		[]string{"WED", "wednesday"}, []string{"THU", "thursday"}, []string{"FRI", "friday"},
+		[]string{"SAT", "saturday"},
+	)
+	watcherMonths = newNameTable(
+		[]string{"JAN", "january", "first"}, []string{"FEB", "february"}, []string{"MAR", "march"},
+		[]string{"APR", "april"}, []string{"MAY"}, []string{"JUN", "june"},
+		[]string{"JUL", "july"}, []string{"AUG", "august"}, []string{"SEP", "september"},
+		[]string{"OCT", "october"}, []string{"NOV", "november"}, []string{"DEC", "december", "last"},
+	)
+)
 
 const (
 	watcherMonthDayFirst = "first_day"
 	watcherMonthDayLast  = "last_day"
 	watcherLastMonthDay  = 32
+)
+
+// Values Elasticsearch fills in when a schedule field is absent or an empty
+// list (HourlySchedule, DailySchedule, WeekTimes, MonthTimes, YearTimes), in
+// the shorthand form canonicalization accepts.
+const (
+	watcherDefaultMinute   = float64(0)
+	watcherDefaultTime     = "midnight"
+	watcherDefaultWeekDay  = "MON"
+	watcherDefaultMonthDay = float64(1)
+	watcherDefaultMonth    = "JAN"
 )
 
 // canonicalizeWatchTrigger returns the trigger in the form Elasticsearch
@@ -72,8 +108,12 @@ const (
 //     object becomes a one-element array.
 //   - Week days and months become their cron keys (SUN..SAT, JAN..DEC), month
 //     days become numbers (first_day = 1, last_day = 32).
-//   - Values Elasticsearch keeps as sets (minutes, days, months, times) are
-//     de-duplicated and sorted.
+//   - Values Elasticsearch keeps as sets (minutes; the days, months and times
+//     of weekly, monthly and yearly entries) are de-duplicated and sorted.
+//     Daily times are a list in Elasticsearch, so their order and duplicates
+//     are kept.
+//   - Absent or empty fields get the default Elasticsearch fills in: minute 0,
+//     midnight, MON, day 1 and JAN.
 //
 // Values the provider cannot interpret are left untouched, so Elasticsearch
 // keeps reporting configuration errors. The input is never mutated.
@@ -86,31 +126,33 @@ func canonicalizeWatchTrigger(model map[string]any) map[string]any {
 	out := maps.Clone(schedule)
 	if hourly, ok := schedule["hourly"].(map[string]any); ok {
 		newHourly := maps.Clone(hourly)
-		if minute, ok := hourly["minute"]; ok {
-			newHourly["minute"] = canonicalNumberSet(minute, nil)
-		}
+		setDefault(newHourly, "minute", watcherDefaultMinute)
+		canonicalizeKey(newHourly, "minute", func(v any) any { return canonicalNumberSet(v, nil) })
 		out["hourly"] = newHourly
 	}
 	if daily, ok := schedule["daily"].(map[string]any); ok {
 		newDaily := maps.Clone(daily)
-		if at, ok := daily["at"]; ok {
-			newDaily["at"] = canonicalDayTimes(at)
-		}
+		setDefault(newDaily, "at", watcherDefaultTime)
+		canonicalizeKey(newDaily, "at", canonicalDayTimeList)
 		out["daily"] = newDaily
 	}
 	if weekly, ok := schedule["weekly"]; ok {
 		out["weekly"] = canonicalTimesList(weekly, func(entry map[string]any) {
-			canonicalizeKey(entry, "on", func(v any) any { return canonicalNameSet(v, watcherDayOfWeekKeys, watcherDayOfWeekOrder) })
+			setDefault(entry, "on", watcherDefaultWeekDay)
+			canonicalizeKey(entry, "on", func(v any) any { return canonicalNameSet(v, watcherWeekDays) })
 		})
 	}
 	if monthly, ok := schedule["monthly"]; ok {
 		out["monthly"] = canonicalTimesList(monthly, func(entry map[string]any) {
+			setDefault(entry, "on", watcherDefaultMonthDay)
 			canonicalizeKey(entry, "on", canonicalMonthDays)
 		})
 	}
 	if yearly, ok := schedule["yearly"]; ok {
 		out["yearly"] = canonicalTimesList(yearly, func(entry map[string]any) {
-			canonicalizeKey(entry, "in", func(v any) any { return canonicalNameSet(v, watcherMonthKeys, watcherMonthOrder) })
+			setDefault(entry, "in", watcherDefaultMonth)
+			setDefault(entry, "on", watcherDefaultMonthDay)
+			canonicalizeKey(entry, "in", func(v any) any { return canonicalNameSet(v, watcherMonths) })
 			canonicalizeKey(entry, "on", canonicalMonthDays)
 		})
 	}
@@ -126,8 +168,18 @@ func canonicalizeKey(entry map[string]any, key string, fn func(any) any) {
 	}
 }
 
+// setDefault sets key to def when it is absent or an empty list, as
+// Elasticsearch does when it parses the schedule.
+func setDefault(entry map[string]any, key string, def any) {
+	v, ok := entry[key]
+	if list, isList := v.([]any); ok && (!isList || len(list) > 0) {
+		return
+	}
+	entry[key] = def
+}
+
 // canonicalTimesList handles weekly, monthly and yearly: a single object or an
-// array of objects, each with an "at" list of day times plus the fields
+// array of objects, each with an "at" set of day times plus the fields
 // canonicalized by fn.
 func canonicalTimesList(v any, fn func(map[string]any)) any {
 	items := asList(v)
@@ -139,19 +191,32 @@ func canonicalTimesList(v any, fn func(map[string]any)) any {
 			continue
 		}
 		newEntry := maps.Clone(entry)
-		canonicalizeKey(newEntry, "at", canonicalDayTimes)
+		setDefault(newEntry, "at", watcherDefaultTime)
+		canonicalizeKey(newEntry, "at", canonicalDayTimeSet)
 		fn(newEntry)
 		out = append(out, newEntry)
 	}
 	return out
 }
 
-// canonicalDayTimes canonicalizes a list of day times. Every time that parses
-// ("noon", "midnight", "17:30" or an object with hour and minute) becomes an
-// object with hour and minute as sorted number sets, the identity
-// Elasticsearch's DayTimes uses for equality, so spellings of the same time
-// collapse into one entry. Times that do not parse are kept as written.
-func canonicalDayTimes(v any) any {
+// canonicalDayTimeList canonicalizes daily times, which Elasticsearch keeps
+// in the order written, duplicates included.
+func canonicalDayTimeList(v any) any {
+	return canonicalDayTimes(v)
+}
+
+// canonicalDayTimeSet canonicalizes the times of a weekly, monthly or yearly
+// entry, which Elasticsearch keeps as a set: spellings of the same time
+// collapse into one entry and the result is sorted.
+func canonicalDayTimeSet(v any) any {
+	return sortedUnique(canonicalDayTimes(v), func(a, b any) int { return strings.Compare(jsonKey(a), jsonKey(b)) })
+}
+
+// canonicalDayTimes turns every day time that parses ("noon", "midnight",
+// "17:30" or an object with hour and minute) into an object with hour and
+// minute as sorted number sets, the identity Elasticsearch's DayTimes uses
+// for equality. Times that do not parse are kept as written.
+func canonicalDayTimes(v any) []any {
 	items := asList(v)
 	out := make([]any, 0, len(items))
 	for _, item := range items {
@@ -165,7 +230,7 @@ func canonicalDayTimes(v any) any {
 		}
 		out = append(out, item)
 	}
-	return sortedUnique(out, func(a, b any) int { return strings.Compare(jsonKey(a), jsonKey(b)) })
+	return out
 }
 
 // parseDayTimeString follows DayTimes.parse: "noon", "midnight", or "h:mm" /
@@ -222,9 +287,9 @@ func canonicalMonthDays(v any) any {
 	})
 }
 
-// canonicalNumberSet turns a number, numeric string or list of them into a
-// sorted, de-duplicated list of numbers. Unparseable entries are kept and
-// sorted after the numbers.
+// canonicalNumberSet turns a number, whole-number string or list of them into
+// a sorted, de-duplicated list of numbers. Other entries are kept and sorted
+// after the numbers.
 func canonicalNumberSet(v any, keyword func(string) (float64, bool)) any {
 	items := asList(v)
 	out := make([]any, 0, len(items))
@@ -236,8 +301,8 @@ func canonicalNumberSet(v any, keyword func(string) (float64, bool)) any {
 				}
 			}
 			if _, stillString := item.(string); stillString {
-				if n, err := strconv.ParseFloat(s, 64); err == nil {
-					item = n
+				if n, err := strconv.Atoi(s); err == nil {
+					item = float64(n)
 				}
 			}
 		}
@@ -249,32 +314,24 @@ func canonicalNumberSet(v any, keyword func(string) (float64, bool)) any {
 // canonicalNameSet maps week day or month names and numbers to their cron
 // keys and sorts them in calendar order. Unknown entries are kept and sorted
 // after the known ones.
-func canonicalNameSet(v any, keys map[string]string, order []string) any {
+func canonicalNameSet(v any, names nameTable) any {
 	items := asList(v)
 	out := make([]any, 0, len(items))
 	for _, item := range items {
 		var raw string
 		switch t := item.(type) {
 		case string:
-			raw = strings.ToLower(t)
+			raw = t
 		case float64:
 			raw = strconv.FormatFloat(t, 'f', -1, 64)
 		}
-		if key, ok := keys[raw]; ok {
+		if key, ok := names.key(raw); ok {
 			item = key
 		}
 		out = append(out, item)
 	}
-	rank := func(v any) int {
-		if s, ok := v.(string); ok {
-			if i := slices.Index(order, s); i >= 0 {
-				return i
-			}
-		}
-		return len(order)
-	}
 	return sortedUnique(out, func(a, b any) int {
-		if c := rank(a) - rank(b); c != 0 {
+		if c := names.rank(a) - names.rank(b); c != 0 {
 			return c
 		}
 		return strings.Compare(jsonKey(a), jsonKey(b))
