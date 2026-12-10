@@ -16,9 +16,10 @@ Each is checked inside `walkWatcherJSONMap` (`json_defaults.go:64`) by looking f
 (`search`, `script`, `logging`) on the current object and, if present and shaped as expected, filling
 absent sub-keys via a clone-on-change helper.
 
-Issue #5576 (reported, root-caused, and fixed by the same practitioner who triggered this proposal)
+Issue #5576 (root cause reproduced and a fix validated locally; the reporter has not yet confirmed
+that it matches their own watches, whose `actions` are redacted in the failing job log)
 identifies a fourth Elasticsearch-injected shape this function does not cover: a webhook action's
-(or `http` input/action's) `body`, when configured as an *object* whose `source` is itself an object,
+(or `http` input's `request`) `body`, when configured as an *object* whose `source` is itself an object,
 is treated by Watcher as a Mustache template. Elasticsearch's Get Watch response for such a body
 includes two fields the provider never configured:
 
@@ -36,12 +37,12 @@ raises "Provider produced inconsistent result after apply ... .actions: inconsis
 sensitive attribute" (the "sensitive" wording comes from the attribute being derived from a secret
 elsewhere in the same JSON, e.g. a header; it is not evidence of a redaction bug). The watch itself
 is still created/updated successfully in Elasticsearch — this is purely a plan/state consistency
-defect in the provider, confirmed by the reporter's repro and workaround (writing `lang` and
-`options.content_type` explicitly makes the plan empty).
+defect in the provider, reproduced with a minimal webhook action; writing `lang` and
+`options.content_type` explicitly in the config makes the plan empty.
 
-The reporter verified this is not a regression (temporarily reverting #5461 reproduces the same
-failure) and verified a fix: extend `populateWatcherJSONDefaults` with a fourth rule for this
-`body`/`source` shape, following the same absent-key-only, copy-on-write pattern as the three
+It is not a regression: temporarily reverting #5461 reproduces the same failure. The validated fix
+extends `populateWatcherJSONDefaults` with a fourth rule for this `body`/`source` shape under webhook
+and `http` input requests, following the same absent-key-only, copy-on-write pattern as the three
 existing rules.
 
 ## Goals / Non-Goals
@@ -50,14 +51,15 @@ existing rules.
 - Extend `populateWatcherJSONDefaults` so a `body` object whose `source` is itself an object gets an
   absent `lang` filled with `"mustache"` and an absent `options.content_type` filled with
   `"application/json;charset=utf-8"`, matching what Elasticsearch injects.
-- Apply the new rule wherever such a `body` appears in watch JSON — webhook actions, `http` inputs,
-  and `http` actions alike — without requiring the caller to know which action/input type it's under
-  (mirroring how `fillScriptLangDefault` and `fillLoggingLevelDefault` already key off the presence
-  of a `script` / `logging` object rather than the surrounding action type).
+- Apply the new rule to a webhook action's `body` and to an `http` input's `request.body`, keyed on
+  the `webhook` / `http.request` parent (mirroring how `fillScriptLangDefault` and
+  `fillLoggingLevelDefault` key off a specific `script` / `logging` parent rather than a bare
+  shape), so that literal payload data containing a similarly-shaped `body` is never rewritten.
 - Leave an explicitly-configured `lang` or `options.content_type` untouched, including non-default
   values, exactly as the existing three rules already do for their respective keys.
-- Leave `search.request.body` alone: a search request's `body` is an Elasticsearch Query DSL body,
-  not a Mustache template, and must continue to receive only the existing `search.request` defaults.
+- Leave `search.request.body` and literal payloads (for example a `simple` input) alone: they are
+  not Mustache request templates, and must not receive the new defaults regardless of their
+  contents. `search.request` continues to receive only its existing defaults.
 - Add unit test coverage for the new rule and its exclusions, plus one acceptance test reproducing
   the issue's repro end-to-end (apply succeeds, follow-up plan is empty).
 
@@ -70,59 +72,60 @@ existing rules.
   that; it is out of scope for this change, which fixes the one root cause they did confirm and test.
 - Any change to the `search.request`, `script.lang`, or `logging.level` default-filling rules or
   their existing scenarios.
-- A general-purpose "any Mustache template anywhere" rule. The fix is scoped to the specific
-  `body`/`source`-is-an-object shape Elasticsearch actually injects defaults for, matching the
+- A general-purpose "any object that looks like a Mustache body" rule. The fix is scoped to the specific
+  `body`/`source`-is-an-object shape under the request templates Elasticsearch actually injects defaults for, matching the
   precedent of the three existing rules (each keyed to a specific, narrow shape rather than a
   heuristic).
 
 ## Decisions
 
-### 1. Key the new rule off `body` + object `source`, not off action/input type
+### 1. Scope the new rule to webhook actions and `http` input requests, keyed on the parent object
 
-Add a fourth helper, e.g. `fillWebhookBodyDefaults(body map[string]any) (map[string]any, bool)`,
-called from `walkWatcherJSONMap` alongside the existing `search` / `script` / `logging` checks:
-whenever the current object has a `body` key whose value is a `map[string]any` that itself has a
-`source` key whose value is also a `map[string]any`, fill absent `lang` with `"mustache"` and absent
+Add a fourth helper, e.g. `fillHTTPRequestBodyDefaults(request map[string]any) (map[string]any, bool)`,
+called from `walkWatcherJSONMap` alongside the existing `search` / `script` / `logging` checks, in two
+places:
+
+- when the current object has a `webhook` key whose value is an object, apply the helper to that
+  `webhook` object (the helper looks at its `body`);
+- when the current object has an `http` key whose value is an object with a `request` object, apply
+  the helper to that `request` object.
+
+The helper fires only when the target's `body` is a `map[string]any` whose `source` is also a
+`map[string]any`. It then fills an absent `lang` with `"mustache"` and an absent
 `options.content_type` with `"application/json;charset=utf-8"` (synthesizing `options` as
-`{"content_type": "application/json;charset=utf-8"}` when `options` is entirely absent; when
-`options` is present but lacks `content_type`, add only `content_type` to the existing `options`
-clone, preserving any other keys already in `options`).
+`{"content_type": "application/json;charset=utf-8"}` when `options` is entirely absent; when `options`
+is present but lacks `content_type`, add only `content_type` to a clone of `options`, preserving any
+other keys). It never descends into `body`, so literal data inside a body is not inspected.
 
 Why:
-- Matches the existing pattern exactly: `script`/`logging` rules don't care whether they're under an
-  action, a condition, or a transform — they fire on shape, not position. Keying on shape means the
-  new rule automatically covers webhook actions, `http` inputs, and `http` actions (and any future
-  action type with the same `body`/`source` shape) without the walk needing to special-case any of
-  them by name.
-- Avoids a combinatorial "is this under `actions.*.webhook` or `input.http` or `actions.*.http`"
-  check, which would need to track ancestry the copy-on-write walk doesn't otherwise need.
+- A bare `body`-plus-object-`source` shape is **not** unambiguous. `walkWatcherJSONMap` visits every
+  child object before applying its own helpers, so a rule keyed only on the shape of `body` would also
+  fire on literal data such as a `simple` input payload (`{"simple":{"body":{"source":{"x":1}}}}`,
+  which Elasticsearch returns untouched) and on any nested payload that happens to contain a `body`
+  key. That would make adding or removing `lang` / `options` in such data compare equal and hide real
+  remote changes from Terraform. The `script` and `logging` rules key on a specific parent key for the
+  same reason (`script.lang`, `logging.level` are only filled under their own key); this rule follows
+  that precedent by keying on the specific parents Elasticsearch injects the defaults for.
+- Elasticsearch injects these defaults only into HTTP request templates: a webhook action and an
+  `http` input's `request`. (Watcher has no `http` action type; `PUT _watcher/watch` with one fails
+  with `unknown action type [http]`. Other `body`-bearing objects are not request templates.)
 
 Alternatives considered:
-- Match only inside an object that also has a `webhook` or `http` sibling key: rejected as more
-  fragile and unnecessary — a `body` object with an object `source` is unambiguous on its own (a
-  Query DSL search body does not have this shape in practice, and even if some future action type
-  introduced a similarly-shaped non-templated `body`, the narrower rule would need updating anyway;
-  shape-matching is simplest and matches precedent).
+- Match any object with a `body` key whose `source` is an object (shape only): rejected, see the
+  collision with literal payloads above.
+- Thread an ancestry flag through the recursive walk so the rule only fires directly under an action
+  or input position: not needed for the known cases and inconsistent with the existing helpers. The
+  residual risk is a literal payload that itself contains a `webhook` key, or an `http` key with a
+  `request`; this is accepted and documented under Risks.
 
-### 2. Exclude `search.request.body` explicitly, by rule ordering and shape, not by a special case
+### 2. `search.request.body` and literal payloads are excluded by construction, and tested
 
-Since `fillSearchRequestDefaults` only ever touches keys directly on the `request` object
-(`rest_total_hits_as_int`, `search_type`, `indices`) and never descends into `request.body`, and the
-new `body`/`source` rule only fires when `body.source` is an object, a `search.request.body` whose
-`query` DSL happens to have a `source`-named sub-key (unlikely in practice, but the walk doesn't know
-Query DSL semantics) would need to not match. Rather than threading an "am I under a `search` key"
-flag through the recursive walk, document and test this as a shape-level non-concern: real
-Elasticsearch Query DSL does not use a top-level `source` key with object-shaped content inside
-`search.request.body`, so the new rule's shape check (`body.source` is an object) does not
-practically collide with search bodies, and existing search-body test fixtures (none of which use a
-`source` key inside `body`) confirm no regression. If review surfaces a concrete Query DSL shape that
-would collide, narrow the rule at that point; no speculative guard is added now.
-
-Why:
-- The existing three rules already rely on similar shape-based disambiguation (e.g. `logging.level`
-  doesn't check that it isn't somehow inside a `script`); adding an ancestry-tracking mechanism only
-  for this one rule would be inconsistent with the rest of the file and is not justified by a
-  concrete collision.
+Because the rule is keyed on `webhook` and `http.request`, a `search.request.body` is never a target:
+`search.request` is reached through a `search` key and `fillSearchRequestDefaults` only touches keys
+on `request` itself. Likewise `simple`, `transform`, and other literal payloads are not targets. This
+is enforced by the rule's keying rather than by rule ordering, and the unit tests add negative cases
+for each: a `search.request.body` containing an object `source`, and a `simple` input whose payload
+has `body.source` as an object, must both be returned unchanged.
 
 ### 3. `options.content_type` merges into an existing `options`, it does not replace it
 
@@ -138,16 +141,18 @@ Why:
 
 ## Open questions
 
-None. This proposal follows the issue reporter's own tested root-cause analysis and fix, and the
-human direction on the issue ("implement the proposed fixed") takes precedence over further
-exploration of alternative approaches.
+One: whether the reporter's failing watches actually contain a webhook object `body`. The `actions`
+in the failing job log are redacted, so this is unconfirmed; the fix is correct for the reproduced
+shape regardless.
 
 ## Risks / Trade-offs
 
-- **A future Watcher action type could use a `body`/`source`-shaped object for a non-templated
-  purpose, picking up this default incorrectly** → Scoped narrowly to the exact shape Elasticsearch
-  is confirmed to inject for today; if a collision is found, the rule can be narrowed by action-type
-  ancestry at that point without changing its external behavior for the webhook/http case.
+- **A literal payload could itself contain a `webhook` key, or an `http` key with a `request` whose
+  `body.source` is an object, and pick up the defaults incorrectly** → Very unlikely, and far
+  narrower than a shape-only rule. If a collision is found, add ancestry tracking to the walk at that
+  point.
+- **A future Watcher action type could use a templated `body` and need the same defaults** → It would
+  not be covered until its parent key is added to the rule; this fails safe (no new false equality).
 - **Unit tests alone may not catch the Elasticsearch-side injection shape drifting in a future stack
   version** → Mitigated by the new acceptance test, which runs apply + plan against a real cluster
   and would fail if Elasticsearch's injected shape changes.

@@ -1,17 +1,21 @@
 ## 1. Implement the new default-filling rule
 
 - [ ] 1.1 In `internal/elasticsearch/watcher/watch/json_defaults.go`, add
-      `fillWebhookBodyDefaults(body map[string]any) (map[string]any, bool)`: when `body["source"]` is
-      a `map[string]any`, fill an absent `lang` with `"mustache"`; fill an absent
-      `options.content_type` with `"application/json;charset=utf-8"` (create `options` as
+      `fillHTTPRequestBodyDefaults(request map[string]any) (map[string]any, bool)`: when
+      `request["body"]` is a `map[string]any` whose `source` is a `map[string]any`, fill an absent
+      `lang` with `"mustache"`; fill an absent `options.content_type` with
+      `"application/json;charset=utf-8"` (create `options` as
       `{"content_type": "application/json;charset=utf-8"}` when `options` is entirely absent; when
       `options` is present but is a `map[string]any` lacking `content_type`, clone it and add only
-      `content_type`). Leave `body` unchanged (return `body, false`) when `source` is absent or not an
-      object, or when both `lang` and `options.content_type` are already present.
-- [ ] 1.2 Wire the new helper into `walkWatcherJSONMap`, alongside the existing `search` / `script` /
-      `logging` checks: when the current object has a `body` key whose value is a `map[string]any`,
-      call `fillWebhookBodyDefaults` and, if changed, clone the current object's `body` key with the
-      result (same `ensure()`/`changed` pattern already used for `script` and `logging`).
+      `content_type`). Return `request, false` when `body` is absent or not an object, `source` is
+      absent or not an object, or both `lang` and `options.content_type` are already present. The
+      helper SHALL NOT descend into `body`.
+- [ ] 1.2 Wire the helper into `walkWatcherJSONMap`, alongside the existing `search` / `script` /
+      `logging` checks, keyed on the parent: (a) when the current object has a `webhook` key whose
+      value is an object, call the helper on that `webhook` object; (b) when it has an `http` key
+      whose value is an object with a `request` object, call the helper on that `request`. In both
+      cases clone and replace only the changed parent (same `ensure()`/`changed` pattern used for
+      `script` and `logging`). Do NOT key on a bare `body` key.
 - [ ] 1.3 Update the doc comment on `populateWatcherJSONDefaults` (`json_defaults.go:33-44`) to
       describe the new rule alongside the three it already documents.
 
@@ -30,10 +34,12 @@
         keys are present alongside it
       - `options` present with unrelated keys and no `content_type` gets `content_type` added while
         preserving the other keys
-      - a `search.request.body` is not affected by this rule (existing search-request-only fixtures
-        continue to pass unchanged)
-- [ ] 2.2 Run `go test ./internal/elasticsearch/watcher/watch/... -run Test_populateWatcherJSONDefaults`
-      (and any other renamed/related unit test funcs in that file) and confirm they pass.
+      - a `search.request.body` with an object `source` is not affected by this rule (existing
+        search-request-only fixtures continue to pass unchanged)
+      - a `simple` input whose payload has `body.source` as an object is not affected by this rule
+      - the input tree is not mutated (copy-on-write)
+- [ ] 2.2 Run `go test ./internal/elasticsearch/watcher/watch/... -run 'Test_populateWatcherJSONDefaults|TestJSONWithDefaultsValue_StringSemanticEquals_watcherDefaults'`
+      (and any new test funcs added for this rule) and confirm they pass.
 
 ## 3. Acceptance test
 
@@ -45,9 +51,8 @@
       `TestAccResourceWatch_watcherJSONDefaultsOmitted` style tests for structure and `testdata/`
       conventions).
 - [ ] 3.2 Assert the test's `terraform apply` step succeeds without a "Provider produced inconsistent
-      result after apply" error, and that a subsequent `terraform plan` step (`PlanOnly: true` /
-      `ExpectNonEmptyPlan: false`, matching this file's existing idempotency-check pattern) reports no
-      changes.
+      result after apply" error, and that a subsequent `terraform plan` step reports no changes. The acceptance framework already fails an apply step that leaves a non-empty
+      plan; add an explicit `PlanOnly` step only if a later update step needs it.
 
 ## 4. Specs and validation
 

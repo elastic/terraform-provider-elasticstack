@@ -21,40 +21,43 @@ reverting #5461 does not change the behavior, so this is a long-standing gap in
 a recent change. A practitioner can work around it today by writing `lang` and `options.content_type`
 explicitly in their `body`, but that requires knowing the exact injected shape, which is undocumented.
 
-Per the issue reporter's own investigation and explicit direction ("implement the proposed fixed"),
-this change implements the fix they already validated: extend `populateWatcherJSONDefaults` to also
-fill `lang: "mustache"` and `options.content_type: "application/json;charset=utf-8"` on a `body`
-object whose `source` value is itself an object, anywhere such a `body` appears in the watch JSON
-(webhook actions and `http` input/action requests alike) — mirroring the existing `script.lang` and
-`logging.level` default-filling pattern already present in that file and specified by REQ-031.
+This change implements a fix that was reproduced and validated locally: extend
+`populateWatcherJSONDefaults` to also fill `lang: "mustache"` and
+`options.content_type: "application/json;charset=utf-8"` on the `body` of a webhook action and of an
+`http` input's `request`, when that `body` is an object whose `source` is itself an object —
+mirroring the existing `script.lang` and `logging.level` default-filling pattern, which also keys on a
+specific parent. The reporter has not yet confirmed that the failing watches in their job log use this
+shape (their `actions` are redacted there).
 
 ## What Changes
 
 - Extend `populateWatcherJSONDefaults` (`internal/elasticsearch/watcher/watch/json_defaults.go`) with
-  a new default-filling rule: wherever a JSON object has a `body` key whose value is an object
-  containing a `source` key whose value is itself an object, fill an absent `lang` with `"mustache"`
+  a new default-filling rule: wherever a JSON object has a `webhook` key, or an `http` key with a
+  `request` object, and the `body` of that webhook / request is an object containing a `source` key
+  whose value is itself an object, fill an absent `lang` with `"mustache"`
   and fill an absent `options.content_type` with `"application/json;charset=utf-8"` (creating
   `options` as `{"content_type": "application/json;charset=utf-8"}` when `options` itself is absent).
   This follows the same copy-on-write, absent-key-only semantics the function already uses for
   `search.request`, `script.lang`, and `logging.level`.
 - Explicitly do **not** apply this default when: `body` is a string (not an object); `body.source` is
   a string (not an object); `lang` or `options.content_type` is already present (an explicit value is
-  always preserved, even if it differs from the default); or the object is a `search.request.body` /
-  `transform`'s search request body reached via a `search` key (search request bodies are not
-  Mustache-templated by Watcher and must keep using the existing `search.request` default rule only).
+  always preserved, even if it differs from the default); or the `body` is not directly under a
+  `webhook` object or an `http` input's `request` — in particular a `search.request.body` and literal
+  payload data such as a `simple` input are never touched, regardless of their contents.
 - Add unit tests to `internal/elasticsearch/watcher/watch/json_defaults_test.go` covering: a webhook
   action body with an absent `lang`/`options`, an `http` input request body with the same shape, a
   string `body` (unaffected), a string `body.source` (unaffected), an explicit non-default `lang` or
   `options.content_type` (preserved), and a `search.request.body` whose own `source`-shaped content
-  must not receive the new defaults.
+  must not receive the new defaults, and a `simple` input payload with a `body.source` object
+  (unaffected).
 - Add an acceptance test `TestAccResourceWatch_webhookObjectBody` (or equivalent name) to
   `internal/elasticsearch/watcher/watch/acc_test.go` reproducing the issue's minimal webhook example
   and asserting both that `terraform apply` succeeds without a "Provider produced inconsistent
   result" error and that the follow-up `terraform plan` is empty.
 - Add scenarios to the `elasticsearch-watch` capability's existing `Requirement: Semantic equality for
   Watcher-injected JSON defaults (REQ-031)` stating the new `body.lang` / `body.options.content_type`
-  default-filling rule, its scope (webhook actions and `http` input/action requests; not
-  `search.request.body`), and the absent-key-only / explicit-value-preserved behavior — without
+  default-filling rule, its scope (webhook actions and `http` input requests; not
+  `search.request.body` or literal payloads), and the absent-key-only / explicit-value-preserved behavior — without
   altering any of that requirement's existing scenarios or the `search.request` / `script.lang` /
   `logging.level` behavior it already specifies.
 
