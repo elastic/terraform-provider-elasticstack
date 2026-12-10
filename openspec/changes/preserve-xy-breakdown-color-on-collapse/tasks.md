@@ -52,10 +52,10 @@
       `breakdown_by_json` in state still contains the authored `color`
 - [x] 3.2 Add a second step with no configuration changes (`terraform plan` expecting no diff) to
       confirm idempotency once `color` is preserved
-- [ ] 3.3 Add an update step that changes the `color` mapping and re-applies, asserting the new
+- [x] 3.3 Add an update step that changes the `color` mapping and re-applies, asserting the new
       `color` lands in state (the preservation only triggers on omission, not on legitimate
       updates)
-- [ ] 3.4 Add an update step that removes `color` from a previously-`color`-and-`collapse_by`
+- [x] 3.4 Add an update step that removes `color` from a previously-`color`-and-`collapse_by`
       configuration and re-applies; assert state reflects the `color`-less plan, not a
       resurrected prior `color`, followed by a no-diff plan to confirm the removal is stable
 - [ ] 3.5 Add a case with `breakdown_by_json` set to `collapse_by` only, no `color`, to confirm
