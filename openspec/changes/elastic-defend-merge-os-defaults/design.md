@@ -193,6 +193,9 @@ cannot coexist with a known-map Read.
 This reaches the stored subtree through the same `defaults` map as Decision 2, so no extra request is
 made.
 
+"Null" here includes unknown: `advancedSettingsMapFromTerraform` already treats an unknown map as nil, and
+all values are known at apply time.
+
 ### 3. Sticky-null Read: force an OS attribute null when it was null in the model passed into `populateModelFromAPI`, unless the whole `policy` object is absent (import)
 
 `populateModelFromAPI(ctx, model, policy)` is called with `model` being the plan model (create,

@@ -101,9 +101,6 @@
 - [ ] 6.3a Add a configure-then-remove acceptance step: apply with `policy.windows.device_control`
       set, then remove it and assert it is null in state, absent from the stored policy (direct Fleet
       GET), and the following plan is empty.
-- [ ] 6.3e Add a whole-OS removal acceptance step: apply with `policy.mac` set to non-default values, then
-      remove `policy.mac` and assert via direct GET that the stored `mac` block is unchanged and that
-      `policy.mac` is null in state with an empty following plan.
 - [ ] 6.3b Add a legacy-truncated-policy upgrade test. Create the resource, use the acceptance Fleet
       client to `PUT` a windows-only policy directly to produce the truncated server state, then apply
       a config change that produces an update and assert via direct GET that `mac` and `linux` are
@@ -129,6 +126,9 @@
       windows-only configuration, apply, and assert via direct GET that `mac` and `linux` protection
       modes are unchanged and the following plan is empty.
 
+- [ ] 6.3e Add a whole-OS removal acceptance step: apply with `policy.mac` set to non-default values, then
+      remove `policy.mac` and assert via direct GET that the stored `mac` block is unchanged and that
+      `policy.mac` is null in state with an empty following plan.
 - [ ] 6.4 Add a new acceptance test (or a step) covering a linux-only configuration (`policy.linux`
       set, `policy.windows`/`policy.mac` unconfigured), as the symmetric case where `windows` — not
       `mac`/`linux` — is the omitted block, confirming the merge logic isn't accidentally

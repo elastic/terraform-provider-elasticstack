@@ -144,11 +144,13 @@ _None — this fixes the request/state handling of the existing Defend policy ca
     and for sticky-null mapping (import-shaped null `policy` vs.
     refresh-shaped model with some OS attributes null).
   - Unit test asserting the finalize/update payload always contains all three OS blocks, each with
-    `memory_protection` and `behavior_protection` present.
+    `memory_protection` and `behavior_protection` present, and one for the update failure path (a failed
+    or empty pre-update fetch sends no PUT).
   - Acceptance test updates to `TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace`, a
     linux-only case, a configure-then-remove case, and a legacy-truncated-policy upgrade case that
     runs only on Stack versions that still accept a truncated PUT (< 9.6), per the delta spec scenarios.
 - **Docs**: schema reference docs for `policy.windows`/`policy.mac`/`policy.linux` gain a note on the
-  sticky-null/import asymmetry; no schema shape change.
+  sticky-null/import asymmetry, and the `advanced_settings` description states the removal, `{}` and
+  whole-map-ownership behavior; no schema shape change.
 - **Out of scope**: any `Computed`+`Default` schema change to `policy.windows`/`policy.mac`/
   `policy.linux` (Approach B, explicitly rejected); any Kibana-side fix to the validation crash itself.
