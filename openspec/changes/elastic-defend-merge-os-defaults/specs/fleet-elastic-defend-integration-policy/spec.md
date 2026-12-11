@@ -182,8 +182,7 @@ stored policy, the provider SHALL carry the stored `policy.{os}.advanced` subtre
 create-finalize and update payloads so that those settings survive; this also applies when
 `advanced_settings` was set in prior state and has just been removed from configuration, which leaves the
 stored values in place rather than clearing them (REQ-019). When `advanced_settings` is
-configured (including an empty map), the provider SHALL send only the configured keys on
-create/update and SHALL treat absent keys as unmanaged within the advanced-settings surface.
+configured (including an empty map), the map SHALL own the advanced settings of every operating system: the provider SHALL send only the configured keys on create/update and SHALL NOT carry any stored `advanced` subtree, so an advanced setting that exists on the server but is absent from the map, for any OS, SHALL be removed by the update. This is a consequence of the typed update replacing the stored policy and is the existing behavior; only a null `advanced_settings` leaves server-only advanced settings in place.
 
 #### Scenario: Air-gapped artifact base URL
 
@@ -222,6 +221,16 @@ create/update and SHALL treat absent keys as unmanaged within the advanced-setti
 - THEN the provider SHALL send advanced settings as empty for each OS that had previously managed
   advanced keys in state
 - AND keys previously managed by Terraform SHALL be removed from the Defend policy
+- AND advanced settings that exist only on the server, for any OS, SHALL also be removed
+
+#### Scenario: A configured map owns every OS's advanced settings
+
+- GIVEN a Defend package policy with `windows.advanced.kernel.connect` set out of band
+- AND a Terraform configuration whose `advanced_settings` contains only a `linux` key
+- WHEN update runs
+- THEN the update payload SHALL NOT include `windows.advanced`
+- AND the stored `windows.advanced` setting SHALL be removed by the update
+- AND `advanced_settings` in state SHALL equal the configured map
 
 ## ADDED Requirements
 

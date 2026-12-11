@@ -166,9 +166,12 @@ the planned map is known, and then flattens every advanced setting the server re
 (`common.go:212-218`). Carrying server-only keys into the request while the map is configured would put
 those keys into state and fail with "inconsistent result after apply", for example when a server-only
 `windows` key exists and the practitioner configures `advanced_settings = {}`. When the map is null it is
-not mapped into state at all, so carried keys are invisible to Terraform. The existing behavior for a
-non-null map, where server-only advanced settings on OSes it does not reference are not sent, is
-unchanged and out of scope here.
+not mapped into state at all, so carried keys are invisible to Terraform. A non-null map therefore
+owns the advanced settings of every OS, which is the existing behavior: only its keys are sent, so a
+server-only advanced setting on any OS is removed by the replace-style PUT. REQ-015 previously described
+absent keys as "unmanaged within the advanced-settings surface", which was never true on the wire; the
+modified REQ-015 now states whole-map ownership explicitly instead of promising preservation that
+cannot coexist with a known-map Read.
 
 This reaches the stored subtree through the same `defaults` map as Decision 2, so no extra request is
 made.

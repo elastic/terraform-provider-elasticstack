@@ -75,6 +75,9 @@ explicitly rejected for this change.
 Behavior change to note: removing `advanced_settings` from configuration after it was set used to clear
 the server values as a side effect of the replace-style PUT, contrary to REQ-015. It now leaves them in
 place, as REQ-015 already specified. A practitioner who wants to clear them sets `advanced_settings = {}`.
+REQ-015's sentence that absent keys are "unmanaged" when the map is configured is corrected to whole-map
+ownership, which is what the provider already does: a configured map, including `{}`, removes any advanced
+setting not in it, for every OS.
 
 Review note: the issue's direction worded the merge as a recursive "deep-merge". That was narrowed to
 filling absent top-level OS blocks only, because the PUT replaces the stored policy and a recursive
