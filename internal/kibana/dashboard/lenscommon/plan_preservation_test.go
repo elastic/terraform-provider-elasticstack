@@ -239,3 +239,66 @@ func TestPreservePlanJSONIfStateAddsOptionalKeys(t *testing.T) {
 		})
 	}
 }
+
+func TestPreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		plan      string
+		state     string
+		wantPlan  bool
+		wantState string
+	}{
+		{
+			name:     "omitted key restored",
+			plan:     `{"column":"host","collapse_by":"avg","color":{"mode":"categorical","palette":"default","mapping":[]}}`,
+			state:    `{"column":"host","collapse_by":"avg"}`,
+			wantPlan: true,
+		},
+		{
+			name:     "omission plus injected defaults restored",
+			plan:     `{"operation":"terms","fields":["host"],"collapse_by":"avg","color":{"mode":"categorical","palette":"kibana_palette","mapping":[]}}`,
+			state:    `{"operation":"terms","fields":["host"],"collapse_by":"avg","size":5,"rank_by":{"type":"metric","metric_index":0,"direction":"desc"}}`,
+			wantPlan: true,
+		},
+		{
+			name:      "rewritten key not restored",
+			plan:      `{"column":"host","color":{"mode":"categorical","palette":"a","mapping":[]}}`,
+			state:     `{"column":"host","color":{"mode":"categorical","palette":"b","mapping":[]}}`,
+			wantState: `{"column":"host","color":{"mode":"categorical","palette":"b","mapping":[]}}`,
+		},
+		{
+			name:      "present key equal to injected default is not overwritten",
+			plan:      `{"operation":"terms","fields":["host"],"color":{"mode":"categorical","palette":"other","mapping":[]}}`,
+			state:     `{"operation":"terms","fields":["host"],"color":{"mode":"categorical","palette":"default","mapping":[]}}`,
+			wantState: `{"operation":"terms","fields":["host"],"color":{"mode":"categorical","palette":"default","mapping":[]}}`,
+		},
+		{
+			name:     "key absent from plan is inert",
+			plan:     `{"column":"host"}`,
+			state:    `{"column":"host"}`,
+			wantPlan: true,
+		},
+		{
+			name:      "unrelated drift not restored",
+			plan:      `{"column":"host","color":{"mode":"categorical","palette":"default","mapping":[]}}`,
+			state:     `{"column":"other"}`,
+			wantState: `{"column":"other"}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			plan := jsontypes.NewNormalizedValue(tt.plan)
+			state := jsontypes.NewNormalizedValue(tt.state)
+			PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(plan, &state, PopulateLensGroupByDefaults, "color")
+			if tt.wantPlan {
+				assert.Equal(t, tt.plan, state.ValueString())
+			} else {
+				assert.Equal(t, tt.wantState, state.ValueString())
+			}
+		})
+	}
+}

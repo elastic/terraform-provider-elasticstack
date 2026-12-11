@@ -49,24 +49,22 @@ func updateSlo(
 
 	oapi := client.GetKibanaOapiClient()
 
-	indicator, convErr := kibanaoapi.ResponseIndicatorToUpdateIndicator(apiModel.Indicator)
-	if convErr != nil {
-		diags.AddError("Failed to convert indicator", convErr.Error())
-		return entitycore.KibanaWriteResult[tfModel]{}, diags
-	}
-
 	groupBy := kibanaoapi.TransformGroupBy(apiModel.GroupBy, supportsMultipleGroupBy)
-	reqModel := kbapi.SLOsUpdateSloRequest{
+	reqModel := kbapi.UpdateSloOpJSONRequestBody{
 		Name:            &apiModel.Name,
 		Description:     &apiModel.Description,
-		Indicator:       &indicator,
+		Indicator:       &apiModel.Indicator,
 		TimeWindow:      &apiModel.TimeWindow,
 		BudgetingMethod: &apiModel.BudgetingMethod,
 		Objective:       &apiModel.Objective,
-		Settings:        apiModel.Settings,
 		GroupBy:         groupBy,
 		Tags:            typeutils.SliceRef(apiModel.Tags),
 		Artifacts:       apiModel.Artifacts,
+	}
+
+	if err := setRequestSettings(&reqModel.Settings, apiModel.Settings); err != nil {
+		diags.AddError("Failed to convert settings", err.Error())
+		return entitycore.KibanaWriteResult[tfModel]{}, diags
 	}
 
 	desiredEnabled := planModel.Enabled

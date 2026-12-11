@@ -48,16 +48,16 @@ func TestApmAvailabilityIndicator_ToAPI(t *testing.T) {
 		require.True(t, ok)
 		require.False(t, diags.HasError())
 
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmAvailability()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability()
 		require.NoError(t, err)
-		assert.Equal(t, indicatorAddressToType["apm_availability_indicator"], apiInd.Type)
-		assert.Equal(t, "svc", apiInd.Params.Service)
-		assert.Equal(t, "prod", apiInd.Params.Environment)
-		assert.Equal(t, "request", apiInd.Params.TransactionType)
-		assert.Equal(t, "GET /", apiInd.Params.TransactionName)
+		assert.Equal(t, indicatorAddressToType["apm_availability_indicator"], string(apiInd.Type))
+		assert.Equal(t, "svc", unionString(apiInd.Params.Service))
+		assert.Equal(t, "prod", unionString(apiInd.Params.Environment))
+		assert.Equal(t, "request", unionString(apiInd.Params.TransactionType))
+		assert.Equal(t, "GET /", unionString(apiInd.Params.TransactionName))
 		assert.Equal(t, "apm-*", apiInd.Params.Index)
 		require.NotNil(t, apiInd.Params.Filter)
-		assert.Equal(t, "service.name:foo", *apiInd.Params.Filter)
+		assert.Equal(t, "service.name:foo", unionString(*apiInd.Params.Filter))
 	})
 
 	t.Run("omits filter when unknown", func(t *testing.T) {
@@ -73,7 +73,7 @@ func TestApmAvailabilityIndicator_ToAPI(t *testing.T) {
 		ok, ind, diags := m.apmAvailabilityIndicatorToAPI()
 		require.True(t, ok)
 		require.False(t, diags.HasError())
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmAvailability()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability()
 		require.NoError(t, err)
 		assert.Nil(t, apiInd.Params.Filter)
 	})
@@ -91,7 +91,7 @@ func TestApmAvailabilityIndicator_ToAPI(t *testing.T) {
 		ok, ind, diags := m.apmAvailabilityIndicatorToAPI()
 		require.True(t, ok)
 		require.False(t, diags.HasError())
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmAvailability()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability()
 		require.NoError(t, err)
 		assert.Nil(t, apiInd.Params.Filter)
 	})
@@ -100,23 +100,13 @@ func TestApmAvailabilityIndicator_ToAPI(t *testing.T) {
 func TestApmAvailabilityIndicator_PopulateFromAPI(t *testing.T) {
 	t.Run("maps all fields with optional filter", func(t *testing.T) {
 		filter := "service.name:foo"
-		api := kbapi.SLOsIndicatorPropertiesApmAvailability{
-			Params: struct {
-				Environment     string  `json:"environment"`
-				Filter          *string `json:"filter,omitempty"`
-				Index           string  `json:"index"`
-				Service         string  `json:"service"`
-				TransactionName string  `json:"transactionName"`
-				TransactionType string  `json:"transactionType"`
-			}{
-				Service:         "svc",
-				Environment:     "prod",
-				TransactionType: "request",
-				TransactionName: "GET /",
-				Index:           "apm-*",
-				Filter:          &filter,
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability
+		api.Params.Service = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Service](t, "svc")
+		api.Params.Environment = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Environment](t, "prod")
+		api.Params.TransactionType = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionType](t, "request")
+		api.Params.TransactionName = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionName](t, "GET /")
+		api.Params.Index = "apm-*"
+		api.Params.Filter = ptrUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Filter](t, filter)
 
 		var m tfModel
 		diags := m.populateFromApmAvailabilityIndicator(api)
@@ -133,23 +123,12 @@ func TestApmAvailabilityIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("sets filter to null when not present", func(t *testing.T) {
-		api := kbapi.SLOsIndicatorPropertiesApmAvailability{
-			Params: struct {
-				Environment     string  `json:"environment"`
-				Filter          *string `json:"filter,omitempty"`
-				Index           string  `json:"index"`
-				Service         string  `json:"service"`
-				TransactionName string  `json:"transactionName"`
-				TransactionType string  `json:"transactionType"`
-			}{
-				Service:         "svc",
-				Environment:     "prod",
-				TransactionType: "request",
-				TransactionName: "GET /",
-				Index:           "apm-*",
-				Filter:          nil,
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability
+		api.Params.Service = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Service](t, "svc")
+		api.Params.Environment = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_Environment](t, "prod")
+		api.Params.TransactionType = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionType](t, "request")
+		api.Params.TransactionName = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability_Params_TransactionName](t, "GET /")
+		api.Params.Index = "apm-*"
 
 		var m tfModel
 		diags := m.populateFromApmAvailabilityIndicator(api)

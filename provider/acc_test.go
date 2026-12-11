@@ -25,6 +25,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 
@@ -76,7 +77,7 @@ func TestKibanaConfiguration_withHeaders(t *testing.T) {
 	})
 }
 
-func TestFleetConfiguration_excludesKibanaHeaders(t *testing.T) {
+func TestFleetConfiguration_explicitEndpointStopsKibanaHeaderInheritance(t *testing.T) {
 	acctest.SkipIfNotAcceptanceTest(t)
 
 	receivedHeaders := make(chan http.Header, 1)
@@ -123,6 +124,120 @@ func TestFleetConfiguration_excludesKibanaHeaders(t *testing.T) {
 					},
 				),
 			},
+		},
+	})
+}
+
+type recordedFleetRequest struct {
+	path   string
+	header http.Header
+}
+
+type fleetHeaderRecorder struct {
+	mu       sync.Mutex
+	requests []recordedFleetRequest
+}
+
+func (r *fleetHeaderRecorder) reset() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.requests = nil
+}
+
+// values returns the named header on each recorded Fleet (or Kibana) request, and whether any such request was seen.
+func (r *fleetHeaderRecorder) values(fleet bool, name string) (values []string, seen bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, req := range r.requests {
+		if strings.HasPrefix(req.path, "/api/fleet/") != fleet {
+			continue
+		}
+		seen = true
+		values = append(values, req.header.Get(name))
+	}
+	return values, seen
+}
+
+func TestFleetConfiguration_headers(t *testing.T) {
+	acctest.SkipIfNotAcceptanceTest(t)
+
+	recorder := &fleetHeaderRecorder{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		recorder.mu.Lock()
+		recorder.requests = append(recorder.requests, recordedFleetRequest{path: r.URL.Path, header: r.Header.Clone()})
+		recorder.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/api/fleet/enrollment_api_keys":
+			_, _ = w.Write([]byte(`{"items":[],"list":[],"page":1,"perPage":20,"total":0}`))
+		case "/api/spaces/space":
+			_, _ = w.Write([]byte(`[]`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv(config.PreferConfiguredKibanaEndpointEnvVar, "true")
+	t.Setenv("FLEET_ENDPOINT", "")
+	if err := os.Unsetenv("FLEET_ENDPOINT"); err != nil {
+		t.Fatal(err)
+	}
+
+	// expectHeaders asserts the exact value (empty means absent) of each header on every
+	// Fleet request and on every Kibana request recorded for the step.
+	expectHeaders := func(fleetWant, kibanaWant map[string]string) resource.TestCheckFunc {
+		return func(_ *terraform.State) error {
+			defer recorder.reset()
+			for _, tc := range []struct {
+				fleet bool
+				want  map[string]string
+			}{{true, fleetWant}, {false, kibanaWant}} {
+				for name, want := range tc.want {
+					values, seen := recorder.values(tc.fleet, name)
+					if !seen {
+						return fmt.Errorf("fleet=%t endpoint received no request", tc.fleet)
+					}
+					for _, got := range values {
+						if got != want {
+							return fmt.Errorf("fleet=%t request header %s = %q, want %q", tc.fleet, name, got, want)
+						}
+					}
+				}
+			}
+			return nil
+		}
+	}
+	step := func(fleetHeaders map[string]tfconfig.Variable, check resource.TestCheckFunc) resource.TestStep {
+		vars := tfconfig.Variables{"endpoint": tfconfig.StringVariable(server.URL)}
+		if fleetHeaders != nil {
+			vars["fleet_headers"] = tfconfig.MapVariable(fleetHeaders)
+		}
+		return resource.TestStep{
+			PreConfig:                recorder.reset,
+			ProtoV6ProviderFactories: acctest.Providers,
+			ConfigDirectory:          acctest.NamedTestCaseDirectory("read"),
+			ConfigVariables:          vars,
+			Check:                    check,
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		Steps: []resource.TestStep{
+			// Null fleet.headers: Fleet inherits the Kibana header.
+			step(nil, expectHeaders(
+				map[string]string{"cf-access-token": "xyz"},
+				map[string]string{"cf-access-token": "xyz"},
+			)),
+			// Configured fleet.headers replaces the inherited set and never reaches Kibana.
+			step(map[string]tfconfig.Variable{"x-fleet-only": tfconfig.StringVariable("f")}, expectHeaders(
+				map[string]string{"cf-access-token": "", "x-fleet-only": "f"},
+				map[string]string{"cf-access-token": "xyz", "x-fleet-only": ""},
+			)),
+			// Empty map sends no custom headers on Fleet.
+			step(map[string]tfconfig.Variable{}, expectHeaders(
+				map[string]string{"cf-access-token": ""},
+				map[string]string{"cf-access-token": "xyz"},
+			)),
 		},
 	})
 }

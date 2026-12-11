@@ -126,6 +126,7 @@ func createAccMarkdownLibrarySavedObject(t *testing.T) string {
 	require.NoError(t, err)
 	oapi := client.GetKibanaOapiClient()
 
+	//nolint:staticcheck // deprecated upstream; the non-deprecated saved objects import endpoint is multipart and not worth the complexity for seeding a test fixture
 	body := kbapi.PostSavedObjectsTypeJSONRequestBody{
 		Attributes: map[string]*any{
 			"title":   ptrSavedObjectAttr(title),
@@ -164,6 +165,7 @@ func deleteAccMarkdownLibrarySavedObject(t *testing.T, id string) {
 		return
 	}
 	oapi := client.GetKibanaOapiClient()
+	//nolint:staticcheck // deprecated upstream; cleanup for the fixture created via the deprecated create call above
 	resp, err := oapi.API.DeleteSavedObjectsTypeIdWithResponse(
 		context.Background(),
 		"markdown",

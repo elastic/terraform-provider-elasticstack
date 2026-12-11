@@ -146,18 +146,21 @@ HTTPS-to-HTTP redirect, before sending a request to the redirect destination.
 - **THEN** the client SHALL return a redirect error
 - **AND** the HTTP destination SHALL NOT receive any request
 
-### Requirement: Fleet client excludes Kibana-only headers
+### Requirement: Fleet client inherits Kibana headers by default
 
-The Fleet client SHALL exclude custom headers configured on the Kibana connection. This exclusion
-SHALL apply regardless of whether the Fleet block configures other connection fields. Fleet does not
-gain its own `headers` attribute as part of this requirement.
+The Fleet client derived from the Kibana connection SHALL inherit the custom headers configured on that
+Kibana connection by default. Inheritance SHALL stop when the Fleet connection has an explicitly configured
+endpoint (`fleet.endpoint`, or the `FLEET_ENDPOINT` environment variable), and a configured `fleet.headers`
+value SHALL replace the inherited set. These rules, the `fleet.headers` attribute, and its validation are
+defined by the `provider-fleet-connection` capability (change `fleet-connection-custom-headers`), which
+supersedes the earlier requirement that Fleet excludes Kibana-only headers.
 
-#### Scenario: Fleet requests omit Kibana's custom headers
+#### Scenario: Fleet requests carry Kibana's custom headers by default
 
-- **GIVEN** a provider-level `kibana { headers = { "cf-access-token" = "xyz" } }` block and no
-  `headers`-equivalent configuration on the `fleet` block
+- **GIVEN** a provider-level `kibana { headers = { "cf-access-token" = "xyz" } }` block, no `fleet.headers`,
+  and no explicit Fleet endpoint
 - **WHEN** the provider sends a Fleet API request
-- **THEN** outgoing Fleet API requests SHALL NOT include `cf-access-token`
+- **THEN** outgoing Fleet API requests SHALL include `cf-access-token: xyz`
 
 ### Requirement: Accepted Kibana connection headers are not gated by a minimum Stack version
 

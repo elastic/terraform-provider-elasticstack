@@ -470,7 +470,7 @@ func (model outputModel) toAPIUpdateKafkaModel(ctx context.Context) (kbapi.Updat
 		requiredAcks = &val
 	}
 
-	outputType := kbapi.Kafka
+	outputType := kbapi.KibanaHTTPAPIsUpdateOutputKafkaTypeKafka
 	body := kbapi.KibanaHTTPAPIsUpdateOutputKafka{
 		Type:                 &outputType,
 		CaSha256:             model.CaSha256.ValueStringPointer(),
