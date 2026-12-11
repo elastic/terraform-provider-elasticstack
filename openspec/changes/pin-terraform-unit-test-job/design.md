@@ -2,21 +2,26 @@
 
 `.github/workflows/provider.yml`'s `unit-test` job (lines 53-79) runs
 `go test ./... -count=1 -parallel=4 -timeout=10m -skip '^TestAcc'` without first installing a
-Terraform CLI. Six packages exercise `resource.UnitTest` from `terraform-plugin-testing` in that run:
+Terraform CLI. Several packages exercise `resource.UnitTest` from `terraform-plugin-testing` in that
+run, including:
 `internal/schema/connection_ca_fingerprint_test.go`,
 `internal/fleet/managedintegration/validate_test.go`,
 `internal/fleet/agentpolicy/validate_test.go`,
 `internal/elasticsearch/index/ilm/validate_test.go`,
 `internal/elasticsearch/security/role/allow_restricted_indices_unit_test.go`, and
 `internal/kibana/alerting_v2/rule/validation_test.go`.
+This list is illustrative, not exhaustive; the fix does not depend on enumerating the packages.
 
 When neither `TF_ACC_TERRAFORM_PATH` nor `TF_ACC_TERRAFORM_VERSION` is set, `terraform-plugin-testing`
 looks for `terraform` on `PATH`. If none is found, it downloads the latest release into a per-process
-`os.MkdirTemp("", "plugintest-terraform")` directory and execs that freshly written binary. Running
-several such packages as part of one `go test ./...` invocation means several processes take this
-download-then-exec path concurrently, and the fork/exec of a binary that is still being written races
-and surfaces as `ETXTBSY` ("text file busy") — exactly the error in the linked CI run
+`os.MkdirTemp("", "plugintest-terraform")` directory and execs that freshly written binary. Each
+process uses its own temp directory, so two processes do not write the same file; the likely mechanism
+is the known Go/Linux race where a `fork` (from another goroutine running `os/exec` during parallel
+tests) inherits the still-open write descriptor of the just-downloaded binary, so the subsequent exec
+fails with `ETXTBSY` ("text file busy") — consistent with the error in the linked CI run
 (https://github.com/elastic/terraform-provider-elasticstack/actions/runs/48802984545/job/150046029389).
+The exact trigger is inferred, not proven from CI logs. The fix below does not depend on it: with a
+binary on `PATH` the download-then-exec path is never taken.
 
 Two other jobs in the same workflow already install a pinned Terraform binary before running anything
 that could invoke `terraform-plugin-testing`, which puts a binary on `PATH` and means the harness's
@@ -49,7 +54,7 @@ than reversing it.
 
 - Put a pinned Terraform CLI on `PATH` in the `unit-test` job before `go test` runs, so
   `terraform-plugin-testing`'s `PATH` lookup succeeds and its own per-process download/install branch
-  is never entered for any of the six packages using `resource.UnitTest`.
+  is never entered for any package using `resource.UnitTest`.
 - Reuse the exact `hashicorp/setup-terraform` + `.terraform-version` pinning pattern already used
   twice in this same workflow file (`lint`, acceptance `test`), rather than introducing a new
   mechanism.
@@ -75,7 +80,7 @@ than reversing it.
 and adds it directly to `PATH` (no wrapper script in between). This is exactly the setup the `lint`
 job already uses, and `terraform-plugin-testing`'s own `PATH` lookup is the first thing it tries
 before falling back to downloading — once a `terraform` binary is resolvable via `PATH`, the
-download/install branch that races is never reached. Setting `TF_ACC_TERRAFORM_PATH` in addition would
+download/install branch is never reached. Setting `TF_ACC_TERRAFORM_PATH` in addition would
 be redundant with what `PATH` discovery already achieves once a binary is installed, and the human
 direction explicitly calls for the simplified approach without it.
 
@@ -108,13 +113,13 @@ where a future reader will look for it.
 
 ## Risks / Trade-offs
 
-- **Unverified until observed in a real CI run.** This research pass could not independently confirm
-  from `terraform-plugin-testing`'s source that `PATH` discovery suppresses the per-process download
-  for `resource.UnitTest` specifically (as opposed to only `resource.Test` acceptance runs). This is
-  accepted per explicit human direction to proceed with Approach 1 regardless; the task list below
-  requires confirming the `setup-terraform` step appears in the Unit Test job log and tracks the fix
-  behaviorally (no ETXTBSY, no `/tmp/plugintest-terraform*` directory) rather than only by inspecting
-  YAML.
+- **Mechanism verified in source; effect still to be observed in CI.** In `terraform-plugin-testing`
+  v1.16.0 (`internal/plugintest/config.go`, `DiscoverConfig`), when neither `TF_ACC_TERRAFORM_PATH` nor
+  `TF_ACC_TERRAFORM_VERSION` is set the harness tries a `PATH` lookup first and only falls back to the
+  checkpoint download if none is found; this path is shared by `resource.UnitTest` and `resource.Test`.
+  The remaining uncertainty is behavioral: the flake is probabilistic, so a few green runs are a smoke
+  check, not proof. The task list requires confirming the `setup-terraform` step runs before `go test`
+  and that no `/tmp/plugintest-terraform*` download occurs.
 - **One more network dependency in the unit-test job.** `hashicorp/setup-terraform` downloads a
   release during job setup, which is a new external call this job did not previously make. Accepted:
   the same dependency already exists in `lint` and in the acceptance matrix `test` job, so this does
@@ -122,20 +127,10 @@ where a future reader will look for it.
 
 ## Open questions
 
-Copied verbatim from the issue's implementation-research comment:
-
-- **(Blocking in the research pass, resolved by human direction for this change)** Does
-  `terraform-plugin-testing` v1.16.0 skip its own download/install when `TF_ACC_TERRAFORM_PATH` is set
-  for `resource.UnitTest` (not just `resource.Test`/acceptance tests)? The repo's own docs
-  (`dev-docs/high-level/testing.md:51-61`) describe the variable but not this specific distinction, and
-  the module was not available in the local Go module cache to read directly in the research pass.
-  This change does not set `TF_ACC_TERRAFORM_PATH` at all (per human direction), so this question does
-  not block implementation here, but it remains relevant if `PATH` discovery alone is later found
-  insufficient.
-- Is the ETXTBSY failure actually caused by the harness's own per-process binary install racing itself
-  (as the issue frames it), or could a second process (e.g. a leftover `terraform` child from a prior
-  run) be holding the file open instead? Not confirmed from CI logs beyond the single linked run.
-- Does `command -v terraform` reliably resolve to the binary `hashicorp/setup-terraform` just installed
-  in the same job step (given `terraform_wrapper: false`), or does the action expose a more direct
-  output for the resolved path? Not relevant to this change, since no step resolves or exports an
-  explicit path — `PATH` discovery alone is used.
+- Resolved: whether the harness skips its own download when a binary is discoverable. It does (see
+  Risks). `TF_ACC_TERRAFORM_PATH` is not set by this change and is not needed.
+- The exact trigger of the `ETXTBSY` (in-process fork inheriting the write descriptor, per Context,
+  versus another process holding the file open) is not confirmed beyond the single linked run. It does
+  not affect this change, since the download path is removed entirely.
+- Not applicable: whether `command -v terraform` resolves the `setup-terraform` binary, since no step
+  resolves or exports an explicit path — `PATH` discovery alone is used.

@@ -40,4 +40,5 @@
       `hashicorp/setup-terraform` step) appear and succeed before the "Unit tests" step runs.
 - [ ] 3.3 At implementation time, re-run the `Unit Test` job a handful of times (e.g. via
       `workflow_dispatch` or repeated pushes) and confirm no `fork/exec ... text file busy` failure
-      recurs. This is a behavioral check, not something `openspec validate` can confirm.
+      recurs. This is a smoke check on a probabilistic flake, not proof, and not
+      something `openspec validate` can confirm.

@@ -11,13 +11,14 @@ cannot run Terraform provider tests: error calling terraform version command: fo
 before running `go test`. `terraform-plugin-testing` does a `PATH` lookup for `terraform` and, when it
 finds none, downloads the latest release into a fresh `os.MkdirTemp("", "plugintest-terraform")`
 directory and execs it. Because the job runs `go test ./... -count=1 -parallel=4 -timeout=10m -skip
-'^TestAcc'` with multiple packages exercising `resource.UnitTest` concurrently, each test process
-independently takes this download-then-exec path, and concurrent writes/execs of freshly downloaded
-binaries race and produce `ETXTBSY` ("text file busy"). The `lint` job (`provider.yml:94-106`) and the
+'^TestAcc'` with several packages exercising `resource.UnitTest`, each test process independently takes
+this download-then-exec path. Executing a freshly written binary while a concurrent fork may still hold
+its write descriptor open is the likely source of `ETXTBSY` ("text file busy"); the exact trigger is
+inferred, not proven (see `design.md`). The `lint` job (`provider.yml:94-106`) and the
 acceptance matrix's `test` job (`provider.yml:204-212`) already install a pinned Terraform via
 `hashicorp/setup-terraform` before running anything, which puts a binary on `PATH` and means
 `terraform-plugin-testing`'s `PATH` lookup always succeeds — those jobs never enter the download
-branch and never hit this race. `unit-test` is the only job missing that step.
+branch and never hit this failure. `unit-test` is the only job missing that step.
 
 This causes unrelated unit-test failures on `main` and on PRs, requiring manual re-runs, and blocks
 the `gate` job because `unit-test` is a required dependency.
