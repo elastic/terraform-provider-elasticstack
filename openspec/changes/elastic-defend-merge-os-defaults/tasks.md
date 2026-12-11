@@ -1,0 +1,104 @@
+## 1. Shared policy-data extraction and deep-merge helpers
+
+- [ ] 1.1 In `internal/fleet/elastic_defend_integration_policy/common.go`, extract the inline typed-input
+      `policy` map extraction currently duplicated inside `populateModelFromAPI` (`common.go:156-199`,
+      specifically the `policyData` extraction from the `endpoint` input's `config["policy"]` entry)
+      into a reusable helper, e.g. `extractPolicyDataFromResponse(policy *kbapi.PackagePolicy)
+      map[string]any`. Update `populateModelFromAPI` to call it.
+- [ ] 1.2 Add a pure, unit-testable deep-merge helper, e.g. `mergePolicyDefaults(defaults, configured
+      map[string]any) map[string]any`, that recursively overlays `configured` onto `defaults`:
+      recurse when both sides hold a `map[string]any` at a key; otherwise `configured`'s value wins;
+      keys present only in `defaults` pass through unchanged. Handle `nil`/empty inputs on either side
+      without panicking.
+
+## 2. Create: merge bootstrap response defaults into the finalize payload
+
+- [ ] 2.1 In `create.go`, after the bootstrap call at `create.go:62`, extract `bootstrapPolicy`'s policy
+      data with the helper from 1.1.
+- [ ] 2.2 Thread a `defaults map[string]any` parameter through `buildFinalizeRequest` →
+      `buildFinalizeInputConfig` → `buildPolicyPayload` (`common.go:583-728`), and in
+      `buildPolicyPayload`, deep-merge (1.2) the configured policy map onto `defaults` before returning
+      it, so `policy.windows`/`policy.mac`/`policy.linux` are always present in the result.
+- [ ] 2.3 Pass the bootstrap-extracted defaults from `create.go:93`'s `buildFinalizeRequest` call.
+
+## 3. Update: fetch current policy and merge before the PUT
+
+- [ ] 3.1 In `update.go`, before calling `buildFinalizeRequest` (`update.go:81`), add a
+      `fleetclient.GetDefendPackagePolicy(ctx, fleetClient, policyID, spaceID)` call and handle a `nil`
+      result the same way `read.go`/`create.go` do (a not-found diagnostic, since the resource must
+      exist during update).
+- [ ] 3.2 Extract that response's policy data with the helper from 1.1 and pass it as the `defaults`
+      parameter added in 2.2.
+
+## 4. Read: sticky-null mapping for unconfigured OS attributes
+
+- [ ] 4.1 In `populateModelFromAPI` (`common.go:45-221`), before calling `mapPolicyFromAPI`, capture
+      whether `model.Policy` is itself known and non-null, and if so, capture the nullness of
+      `model.Policy`'s `windows`/`mac`/`linux` sub-attributes.
+- [ ] 4.2 Change `mapPolicyFromAPI`'s signature to accept that prior-nullness information (or the prior
+      `policy` object directly) and, for each OS attribute that was null in the prior model (when the
+      prior `policy` object itself was known/non-null), force the resulting attribute to
+      `types.ObjectNull(...)` regardless of what `policyData` contains for that OS. When the prior
+      `policy` object is null or unknown (fresh import), map every OS block normally with no
+      suppression.
+- [ ] 4.3 Verify `create.go`'s and `update.go`'s calls to `populateModelFromAPI` pass the plan model
+      (already the case) so the sticky-null rule sees the user's configuration, not a blank model.
+
+## 5. Unit tests
+
+- [ ] 5.1 Unit tests for `mergePolicyDefaults`: configured key present at top level (OS block) wins
+      over defaults; nested leaf only in defaults passes through; nested leaf in both recurses; `nil`
+      defaults with non-nil configured; non-nil defaults with `nil`/empty configured.
+- [ ] 5.2 Unit test asserting that `buildPolicyPayload` (or the finalize/update payload built around
+      it), given a configuration that sets only `policy.windows` and a `defaults` map modeling a
+      bootstrap/GET response with all three OS blocks populated, produces a `policy` map containing
+      `windows`, `mac`, and `linux`, with `mac`/`linux` each containing `memory_protection` and
+      `behavior_protection`.
+- [ ] 5.3 Unit tests for the sticky-null mapping in `mapPolicyFromAPI`/`populateModelFromAPI`:
+      (a) prior model has `policy.mac` null and API response has a populated `mac` object → result
+      stays null; (b) prior model's `policy` object itself is null/unknown (import-shaped) and API
+      response has a populated `mac` object → result is mapped from the API; (c) prior model has
+      `policy.windows` non-null and API response updates a leaf within it → result reflects the new
+      leaf value (unaffected by the sticky-null rule, which only applies to top-level OS attributes).
+
+## 6. Acceptance tests
+
+- [ ] 6.1 Extend `TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace`
+      (`acc_test.go:735-818`), whose `create`/`explicit_policy_id` fixtures configure only
+      `policy.windows`, with `ImportStateVerifyIgnore` entries for `policy.mac`/`policy.linux` on its
+      existing `ImportState` step (`acc_test.go:786-796`), per REQ-020. Confirm the test applies
+      cleanly on 9.6.0 (the failure in #5586) and continues to pass on the oldest supported stack
+      version the acceptance matrix covers.
+- [ ] 6.2 Add a step, or a new test, asserting that after the initial create in
+      `TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace` (or a dedicated test), a `GET`
+      against the Fleet API directly (via the acceptance-test Fleet client, following the pattern used
+      elsewhere in this package for server-side assertions) shows `mac` and `linux` present in the
+      stored policy, while Terraform state keeps `policy.mac` and `policy.linux` null.
+- [ ] 6.3 Add a follow-up step with no configuration changes and assert `PlanOnly: true` produces an
+      empty plan, then a step that changes `policy.windows.malware.mode` and applies cleanly.
+- [ ] 6.4 Add a new acceptance test (or a step) covering a linux-only configuration (`policy.linux`
+      set, `policy.windows`/`policy.mac` unconfigured), as the symmetric case where `windows` — not
+      `mac`/`linux` — is the omitted block, confirming the merge logic isn't accidentally
+      windows-specific.
+- [ ] 6.5 Add new testdata config files as needed under
+      `internal/fleet/elastic_defend_integration_policy/testdata/<TestName>/<step>/`, following the
+      existing per-step `ConfigDirectory` layout used by `policyIDReplace`.
+
+## 7. Documentation
+
+- [ ] 7.1 Update the `policy.windows`/`policy.mac`/`policy.linux` attribute descriptions in
+      `schema.go` to note that leaving an OS unconfigured keeps it null in state even though Kibana
+      stores a real default object for it server-side, and that `terraform import` populates whatever
+      OS blocks the server has (no sticky-null suppression on import). Regenerate provider docs per
+      `dev-docs/high-level/documentation.md` if the description change affects generated docs.
+
+## 8. Validation
+
+- [ ] 8.1 Run `go vet ./internal/fleet/elastic_defend_integration_policy/...` and the package's unit
+      tests (`go test ./internal/fleet/elastic_defend_integration_policy/...`, excluding `TestAcc*`).
+- [ ] 8.2 Run the new/extended acceptance tests (`TF_ACC=1 go test
+      ./internal/fleet/elastic_defend_integration_policy/... -run
+      TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace`, plus the new linux-only test)
+      against both a 9.6.0 and an older supported stack version, per the project's acceptance testing
+      docs.
+- [ ] 8.3 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate elastic-defend-merge-os-defaults --type change`.

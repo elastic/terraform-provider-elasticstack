@@ -1,0 +1,114 @@
+## Why
+
+`TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace` fails on Elastic Stack 9.6.0 at its
+initial create step, before any `policy_id` replace happens
+([#5586](https://github.com/elastic/terraform-provider-elasticstack/issues/5586)):
+
+```
+Error: Unexpected status code from server: got HTTP 400
+{"statusCode":400,"error":"Bad Request","message":"Invalid Elastic Defend policy configuration: Cannot read properties of undefined (reading 'memory_protection')"}
+```
+
+The failing fixture configures only `policy.windows`; `policy.mac` and `policy.linux` are left unset.
+`buildPolicyPayload` (`internal/fleet/elastic_defend_integration_policy/common.go:686-728`) includes a
+top-level OS key only when its builder returns non-nil, and each builder
+(`windows.go:112-116`, `mac.go:79-83`, `linux.go:76-80`) returns `nil` for a null plan object — so
+`policy.mac` and `policy.linux` are entirely absent from the finalize/update request whenever they are
+not configured. Kibana's `validatePolicyAgainstLicense` reads `policy.<os>.memory_protection.*`
+unconditionally for all three OS keys and throws when one is missing.
+
+On Elastic Stack 9.5 and earlier, Fleet swallows that server-side error and persists the truncated
+payload anyway — silently dropping `mac`, `linux`, `meta`, and the `global_*` keys from the stored
+policy. On 9.6.0, Kibana wraps the same validation failure into an HTTP 400, which is what this test
+now surfaces. Replaying the finalize request confirms that each of `windows`, `mac`, and `linux` must
+be present with `memory_protection` and `behavior_protection`; everything else is optional, and
+sending the full server-returned policy succeeds on both versions. This is not specific to
+`policy_id` replace, and it is not caused by the simplified-PUT `inputs[].config` theory in the
+original bug report.
+
+## What Changes
+
+Adopts **Approach A** from the issue's implementation-research comment (synthesizing missing OS
+blocks from Kibana's own data at request-build time), per explicit human direction on the issue.
+Approach B (parent-level `Computed` + `Default` schema objects for `windows`/`mac`/`linux`) is
+explicitly rejected for this change.
+
+- **Create**: capture the bootstrap POST response's policy data (currently discarded after the
+  bootstrap call in `create.go:93`). Deep-merge the user's configured `policy` payload onto it, so any
+  OS block the plan leaves unconfigured is filled with Kibana's own bootstrap default for that block.
+  Send the merged policy in the finalize PUT.
+- **Update**: apply the same deep-merge, using a `GET` of the current policy (performed before the
+  `PUT`) as the defaults base instead of a bootstrap response.
+- **Read and state**: no schema change. `policy.windows`/`policy.mac`/`policy.linux` remain
+  Optional-only with no default. When a top-level OS attribute is null in the model passed into
+  `populateModelFromAPI` (the plan model on create/update, the prior state model on a refresh read),
+  the corresponding block returned by the API is **not** mapped into state — the attribute stays null
+  ("sticky null"), even though Kibana's stored policy now has a real object there. This prevents the
+  synthesized defaults from showing up as spurious plan diffs on every subsequent read.
+- **Import**: import has no prior state to stick to, so the import-triggered read populates whatever
+  OS blocks the server actually has. This creates a deliberate asymmetry versus a freshly-created
+  resource with the same config (which keeps unconfigured OS attributes null): `ImportStateVerify`
+  must ignore the OS attributes a test's create fixture leaves unconfigured. This mirrors the existing
+  `ImportStateVerifyIgnore` entries for `force`/`description` in
+  `acc_test.go:792-796` and is documented in the delta spec rather than left implicit.
+- **Versioning**: the fix applies unconditionally on all supported Stack versions — the payload gap is
+  a pre-existing provider bug, not a 9.6.0-specific behavior change, and 9.6.0 only started surfacing
+  it as an error instead of silently truncating the stored policy. `integration_version` (the Defend
+  endpoint package version, e.g. `"8.14.0"`) remains unrelated to and distinct from the Kibana/Stack
+  version used for `EnforceVersionRequirements` gating.
+- **Compatibility**: no state upgrader. Existing policies created or last updated on Stack <= 9.5 may
+  already have truncated `mac`/`linux` server-side (the silent-drop bug above). The next `apply` after
+  upgrading the provider restores Kibana's defaults for those blocks server-side; Terraform state for
+  those attributes does not change, because they were — and remain — null in configuration and state.
+
+Not breaking: no schema change, no new version gate, and no plan diff for configurations that already
+apply cleanly today. Configurations that configure only a subset of `policy.{windows,mac,linux}` start
+applying successfully on 9.6.0 (and continue to apply successfully on earlier versions) instead of
+failing or silently losing server-side data.
+
+## Capabilities
+
+### New Capabilities
+
+_None — this fixes the request/state handling of the existing Defend policy capability._
+
+### Modified Capabilities
+
+- `fleet-elastic-defend-integration-policy`:
+  - REQ-009 (create finalize) and REQ-010 (update) now deep-merge Kibana-sourced defaults for any
+    unconfigured top-level OS block before sending the finalize/update request.
+  - REQ-011 (read/import mapping) now keeps an unconfigured top-level OS attribute null in state
+    ("sticky null") instead of mapping the server's synthesized default object back, except on import,
+    which has no prior state to stick to.
+  - New requirements cover the payload-completeness guarantee (all three OS blocks always present with
+    `memory_protection` and `behavior_protection`), the import/refresh state asymmetry and its test
+    handling, the unconditional version-gating decision, and upgrade compatibility for existing
+    truncated policies.
+
+## Impact
+
+- **Changed code**:
+  - `internal/fleet/elastic_defend_integration_policy/common.go`: extract the typed-input `policy` map
+    from a `*kbapi.PackagePolicy` response into a reusable helper (shared with the existing extraction
+    inline in `populateModelFromAPI`); add a deep-merge helper that overlays a configured policy map
+    onto a Kibana-sourced defaults map; thread a `defaults map[string]any` parameter through
+    `buildFinalizeInputConfig`/`buildPolicyPayload`; change `mapPolicyFromAPI` to accept the prior
+    `policy` object and apply the sticky-null rule per OS attribute.
+  - `internal/fleet/elastic_defend_integration_policy/create.go`: extract policy data from
+    `bootstrapPolicy` and pass it as the merge defaults base for the finalize request.
+  - `internal/fleet/elastic_defend_integration_policy/update.go`: add a `GetDefendPackagePolicy` call
+    before building the update request; pass its policy data as the merge defaults base.
+  - `internal/fleet/elastic_defend_integration_policy/read.go`: no behavioral change beyond what
+    `populateModelFromAPI`'s new sticky-null handling already provides; the import-vs-refresh
+    distinction is based on whether the incoming model's `policy` object is itself known/non-null.
+- **New/changed tests**:
+  - Unit tests for the deep-merge helper and for sticky-null mapping (import-shaped null `policy` vs.
+    refresh-shaped model with some OS attributes null).
+  - Unit test asserting the finalize/update payload always contains all three OS blocks, each with
+    `memory_protection` and `behavior_protection` present.
+  - Acceptance test updates to `TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace` and a
+    new windows-only/linux-only coverage case, per the delta spec scenarios.
+- **Docs**: schema reference docs for `policy.windows`/`policy.mac`/`policy.linux` gain a note on the
+  sticky-null/import asymmetry; no schema shape change.
+- **Out of scope**: any `Computed`+`Default` schema change to `policy.windows`/`policy.mac`/
+  `policy.linux` (Approach B, explicitly rejected); any Kibana-side fix to the validation crash itself.

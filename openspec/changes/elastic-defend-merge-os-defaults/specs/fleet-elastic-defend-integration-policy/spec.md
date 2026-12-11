@@ -1,0 +1,152 @@
+## MODIFIED Requirements
+
+### Requirement: Create finalizes the modeled policy after bootstrap (REQ-009)
+
+After the bootstrap create succeeds, the resource SHALL submit a Defend-specific update request that applies the configured typed `policy` settings and any configured `advanced_settings` to the new package policy. The finalized request SHALL include the provider-modeled Defend `policy` payload (including advanced settings merged into `policy.{os}.advanced`), the configured `preset` mapped under `config.integration_config.value.endpointConfig.preset`, and the top-level package policy `version`. The `artifact_manifest` SHALL NOT be included — Kibana manages it server-side and rejects it when present in typed input config. Before building the finalize `policy` payload, the resource SHALL deep-merge the user-configured policy onto the policy data captured from the bootstrap response, so that any top-level OS block (`windows`, `mac`, `linux`) left unconfigured is filled with Kibana's own bootstrap-assigned default for that block, per REQ-019.
+
+#### Scenario: Create applies modeled policy settings after bootstrap
+
+- GIVEN a Defend resource configuration with non-default policy settings
+- WHEN create completes
+- THEN the provider SHALL apply those settings through a follow-up Defend package policy update
+- AND Terraform users SHALL NOT need to supply server-managed Defend payloads directly
+
+#### Scenario: Create applies advanced settings after bootstrap
+
+- GIVEN a Defend resource configuration with `advanced_settings` containing
+  `linux.advanced.artifacts.global.base_url`
+- WHEN create completes
+- THEN the finalize update SHALL include that value under `policy.linux.advanced` in the typed
+  Defend config payload
+
+#### Scenario: Create synthesizes unconfigured OS blocks from the bootstrap response
+
+- **GIVEN** a Defend resource configuration that sets only `policy.windows`, leaving `policy.mac` and
+  `policy.linux` unconfigured
+- **WHEN** the resource builds the finalize request after the bootstrap create
+- **THEN** the finalize `policy` payload SHALL include `mac` and `linux` blocks sourced from the
+  bootstrap response, each containing at minimum `memory_protection` and `behavior_protection`
+- **AND** the finalize PUT SHALL succeed on Elastic Stack 9.6.0 and on 9.5.x
+
+### Requirement: Update preserves opaque server-managed Defend payloads (REQ-010)
+
+On update, the resource SHALL send the Defend-specific typed package policy shape required by Kibana, including the latest provider-modeled `preset`, `policy`, and `advanced_settings` values. The provider SHALL preserve and resend the top-level package policy `version` (for optimistic concurrency control) without exposing it in the public Terraform schema. The `artifact_manifest` SHALL NOT be included in update requests — Kibana manages it server-side and rejects it when present. The provider captures `artifact_manifest` from API responses into private state but does not send it on update. Before building the update `policy` payload, the resource SHALL fetch the current package policy from the API and deep-merge the user-configured policy onto that response's policy data, so that any top-level OS block left unconfigured is filled with Kibana's current stored value for that block, per REQ-019.
+
+#### Scenario: Update succeeds without exposing artifact manifest
+
+- GIVEN an existing Defend resource that was previously created or imported
+- WHEN a user changes a modeled policy setting
+- THEN the provider SHALL include the package policy `version` token in the update request for optimistic concurrency control
+- AND the Terraform schema SHALL not expose `artifact_manifest` as a configurable field
+- AND the provider SHALL NOT send `artifact_manifest` in the update request body
+
+#### Scenario: Update synthesizes unconfigured OS blocks from a pre-update GET
+
+- **GIVEN** an existing Defend resource whose configuration sets only `policy.windows`, with
+  `policy.mac` and `policy.linux` unconfigured
+- **WHEN** the practitioner changes `policy.windows.malware.mode` and runs `terraform apply`
+- **THEN** the resource SHALL fetch the current package policy before building the update request
+- **AND** the update `policy` payload SHALL include `mac` and `linux` blocks sourced from that fetch,
+  each containing at minimum `memory_protection` and `behavior_protection`
+- **AND** the update SHALL succeed on Elastic Stack 9.6.0 and on 9.5.x
+
+### Requirement: Read and import map only modeled fields to state (REQ-011)
+
+On read and import, the resource SHALL parse the Defend-specific package policy response and populate only the modeled Terraform schema fields. The provider SHALL map `preset` from the Defend `integration_config` payload, SHALL map the typed `policy` payload into the corresponding operating-system nested attributes, and SHALL map `policy.{os}.advanced` nested objects into `advanced_settings` when that attribute is managed in configuration. The provider SHALL ignore unmodeled server-managed Defend payloads in Terraform state, except for preserving any opaque values required for future updates in internal provider-managed state. When mapping the typed `policy` payload into the `windows`/`mac`/`linux` nested attributes, and the model being populated has a known, non-null `policy` object (i.e. this is not a fresh import), the resource SHALL keep a top-level OS attribute null in state when that attribute was null in the model being populated — even when the API response contains a populated object for that OS — rather than mapping the API's (possibly Kibana-synthesized, per REQ-019) object into state. When the model being populated has a null or unknown `policy` object (a fresh import, which has no prior configuration to compare against), the resource SHALL map every OS block present in the API response normally, with no sticky-null suppression.
+
+#### Scenario: Read ignores unmodeled server-managed Defend fields
+
+- GIVEN a Defend package policy response that includes `artifact_manifest` and other server-managed Defend data
+- WHEN the resource reads or imports that package policy
+- THEN Terraform state SHALL include only the modeled schema fields
+- AND the provider SHALL preserve any required opaque update data internally
+
+#### Scenario: Read maps advanced settings when configured
+
+- GIVEN a Defend package policy whose API payload includes `policy.linux.advanced.artifacts.global.base_url`
+- AND Terraform configuration that sets `advanced_settings`
+- WHEN the resource reads state
+- THEN `advanced_settings` SHALL include
+  `linux.advanced.artifacts.global.base_url` with the API value
+
+#### Scenario: Refresh keeps an unconfigured OS attribute sticky-null
+
+- **GIVEN** a Defend resource in state, created from a configuration that sets only
+  `policy.windows`, with `policy.mac` and `policy.linux` null in state
+- **AND** the server's stored policy now has real `mac` and `linux` objects (populated via REQ-009 or
+  REQ-010's merge)
+- **WHEN** the resource refreshes (read, or the read that follows create/update)
+- **THEN** `policy.mac` and `policy.linux` SHALL remain null in state
+- **AND** a subsequent `terraform plan` SHALL show no diff for `policy.mac` or `policy.linux`
+
+#### Scenario: Import populates all OS blocks present on the server
+
+- **GIVEN** an existing Defend package policy on the server with real `windows`, `mac`, and `linux`
+  policy objects
+- **WHEN** that policy is imported into `elasticstack_fleet_elastic_defend_integration_policy` with no
+  prior state
+- **THEN** `policy.windows`, `policy.mac`, and `policy.linux` SHALL all be populated in state from the
+  API response, including OS blocks the eventual configuration may not set
+
+## ADDED Requirements
+
+### Requirement: Defend policy payloads always include all three OS blocks (REQ-019)
+
+Every finalize (create) and update request body built by the resource SHALL include a `policy.windows`, `policy.mac`, and `policy.linux` key, regardless of which of those are configured in Terraform. For each OS block omitted from the Terraform configuration, the resource SHALL source that block's payload from Kibana's own response data — the bootstrap response for the create finalize request (REQ-009), or a pre-update GET response for the update request (REQ-010) — by deep-merging the user-configured policy map onto that response's policy map, so that configured values always take precedence over Kibana-sourced defaults at every level, and any key present only in the Kibana-sourced defaults passes through unchanged. Each of the three OS blocks in the outbound payload SHALL contain at minimum a `memory_protection` and a `behavior_protection` object, since Kibana's policy validation reads those paths unconditionally for all three OS keys.
+
+This requirement applies unconditionally — it is not gated by a minimum Elastic Stack or Kibana version (see REQ-021).
+
+#### Scenario: Finalize and update payloads are never missing an OS block
+
+- **GIVEN** any Defend resource configuration, whether it sets zero, one, two, or three of
+  `policy.windows`, `policy.mac`, `policy.linux`
+- **WHEN** the resource builds a create-finalize or update request
+- **THEN** the request's `policy` payload SHALL contain all three of `windows`, `mac`, and `linux`
+- **AND** each of those three objects SHALL contain a `memory_protection` object and a
+  `behavior_protection` object
+
+#### Scenario: Configured values win over Kibana-sourced defaults
+
+- **GIVEN** a Defend resource configuration that sets `policy.windows.malware.mode = "prevent"`
+- **AND** the bootstrap or pre-update GET response's `policy.windows.malware.mode` is a different value
+- **WHEN** the resource builds the finalize or update request
+- **THEN** the outbound `policy.windows.malware.mode` SHALL be `"prevent"`, the configured value, not
+  the value from the Kibana-sourced defaults
+
+### Requirement: Import and refresh state asymmetry for unconfigured OS blocks (REQ-020)
+
+Because `terraform import` has no prior Terraform configuration to compare against, and the resource's state-mapping behavior for unconfigured OS attributes depends on prior configuration (REQ-011), importing a Defend package policy whose configuration will set only a subset of `policy.{windows,mac,linux}` SHALL produce a different initial `policy.{windows,mac,linux}` shape than creating the same resource from that configuration does: import populates every OS block present on the server, while create/update keep an unconfigured OS attribute null. Acceptance tests covering `ImportStateVerify` for a configuration that leaves one or more top-level OS attributes unconfigured SHALL set `ImportStateVerifyIgnore` for those attributes, consistent with this documented asymmetry.
+
+#### Scenario: ImportStateVerify ignores unconfigured OS attributes
+
+- **GIVEN** an acceptance test whose configuration sets only `policy.windows`
+- **WHEN** the test imports that resource and runs `ImportStateVerify`
+- **THEN** the test SHALL list `policy.mac` and `policy.linux` in `ImportStateVerifyIgnore`
+- **AND** the import SHALL otherwise verify successfully
+
+### Requirement: OS block defaulting applies unconditionally across supported Stack versions (REQ-021)
+
+The OS-block-defaulting behavior in REQ-009, REQ-010, and REQ-019 SHALL apply on every Elastic Stack version the resource supports, with no minimum-version gate and no use of `EnforceVersionRequirements` or similar version-conditional logic. The `integration_version` attribute (the Defend `endpoint` package version, e.g. `"8.14.0"`) SHALL remain distinct from, and unrelated to, the Kibana/Elastic Stack version used elsewhere in the resource for version-gated features such as `agent_policy_ids` (REQ-014) or `additional_datastreams_permissions` (REQ-018).
+
+#### Scenario: Fix applies the same way on 9.5.x and 9.6.0
+
+- **GIVEN** the same Defend resource configuration that sets only `policy.windows`
+- **WHEN** that configuration is applied against Elastic Stack 9.5.x and, separately, against 9.6.0
+- **THEN** both applies SHALL succeed with no version-conditional branching in the resource's code
+- **AND** the outbound finalize/update payload SHALL contain all three OS blocks in both cases
+
+### Requirement: Upgrade compatibility for previously truncated Defend policies (REQ-022)
+
+No Terraform state upgrader is introduced by this change. A Defend package policy created or last updated by a provider version that predates this change may already have a truncated server-side policy (missing `mac`, `linux`, `meta`, or `global_*` keys), per the silent-drop behavior Elastic Stack <= 9.5 exhibits for the validation failure this change fixes. After upgrading to a provider version that includes this change, the next `terraform apply` for such a resource — even one with no configuration or state changes — SHALL restore Kibana's default values for any OS block the resource's own update request synthesizes (per REQ-010/REQ-019), with no Terraform plan diff for attributes that remain unconfigured, since those attributes were, and remain, null per REQ-011's sticky-null behavior.
+
+#### Scenario: Upgrading the provider repairs a previously truncated policy with no plan diff
+
+- **GIVEN** a Defend resource in state whose configuration sets only `policy.windows`, last applied by
+  a provider version that predates this change, and whose server-side policy is missing `mac` and
+  `linux` entirely
+- **WHEN** the practitioner upgrades to a provider version that includes this change and runs
+  `terraform apply` with unchanged configuration
+- **THEN** apply SHALL succeed, the update request SHALL include synthesized `mac` and `linux` blocks
+  per REQ-010/REQ-019, and the server-side policy SHALL have those blocks afterward
+- **AND** `terraform plan` immediately following SHALL show no diff, with `policy.mac` and
+  `policy.linux` remaining null in state
