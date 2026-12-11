@@ -18,7 +18,9 @@
 package fleet
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
@@ -41,11 +43,16 @@ func GetPackagePolicy(ctx context.Context, client *Client, id string, spaceID st
 	return kibanaoapi.HandleGetTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.PackagePolicy { return &resp.JSON200.Item })
 }
 
-// GetDefendPackagePolicy reads a specific Elastic Defend package policy from
-// the Fleet API without requesting the simplified format. This preserves the
-// typed input shape, input config payloads, and the top-level version token
-// required for subsequent update operations.
+// GetDefendPackagePolicy reads a specific Elastic Defend package policy. See
+// GetPackagePolicyTyped.
 func GetDefendPackagePolicy(ctx context.Context, client *Client, id string, spaceID string) (*kbapi.PackagePolicy, diag.Diagnostics) {
+	return GetPackagePolicyTyped(ctx, client, id, spaceID)
+}
+
+// GetPackagePolicyTyped reads a specific package policy from the Fleet API
+// without requesting the simplified format. This preserves the typed input
+// shape, input and stream config payloads, and the top-level version token.
+func GetPackagePolicyTyped(ctx context.Context, client *Client, id string, spaceID string) (*kbapi.PackagePolicy, diag.Diagnostics) {
 	resp, err := client.API.GetFleetPackagePoliciesPackagepolicyidWithResponse(ctx, id, nil, kibanautil.SpaceAwarePathRequestEditor(spaceID))
 	if err != nil {
 		return nil, diagutil.FrameworkDiagFromError(err)
@@ -118,18 +125,38 @@ func UpdatePackagePolicy(ctx context.Context, client *Client, id string, spaceID
 	})
 }
 
-// UpdateDefendPackagePolicy updates an existing Elastic Defend package policy
-// using the typed-input request body without requesting the simplified format.
-// The request body must include the top-level "version" token from the last
-// successful read so Kibana can perform optimistic concurrency control.
+// UpdateDefendPackagePolicy updates an existing Elastic Defend package policy.
+// See UpdatePackagePolicyTyped.
 func UpdateDefendPackagePolicy(ctx context.Context, client *Client, id string, spaceID string, req kbapi.PackagePolicyUpdateRequestTypedInputs) (*kbapi.PackagePolicy, diag.Diagnostics) {
+	return UpdatePackagePolicyTyped(ctx, client, id, spaceID, req)
+}
+
+// UpdatePackagePolicyTyped updates an existing package policy using the
+// typed-input request body without requesting the simplified format. Kibana
+// merges the body over the stored policy, so fields left unset are kept. A
+// body that carries the top-level "version" token makes the update
+// conditional: Kibana 9.6.0 answers 409 when the policy has been written since
+// the token was read. Omit the token for last-write-wins.
+func UpdatePackagePolicyTyped(ctx context.Context, client *Client, id string, spaceID string, req kbapi.PackagePolicyUpdateRequestTypedInputs) (*kbapi.PackagePolicy, diag.Diagnostics) {
 	var unionReq kbapi.PackagePolicyUpdateRequest
 	if err := unionReq.FromPackagePolicyUpdateRequestTypedInputs(req); err != nil {
 		return nil, diagutil.FrameworkDiagFromError(err)
 	}
+	body, err := json.Marshal(unionReq)
+	if err != nil {
+		return nil, diagutil.FrameworkDiagFromError(err)
+	}
+	return UpdatePackagePolicyTypedJSON(ctx, client, id, spaceID, body)
+}
 
+// UpdatePackagePolicyTypedJSON is UpdatePackagePolicyTyped with the request
+// body given as JSON. Use it when the body must carry fields that the generated
+// request types do not model, since encoding through those types drops them.
+func UpdatePackagePolicyTypedJSON(ctx context.Context, client *Client, id string, spaceID string, body []byte) (*kbapi.PackagePolicy, diag.Diagnostics) {
 	return kibanautil.ConflictRetry(ctx, kibanautil.ConflictMaxAttempts, func() (*kbapi.PackagePolicy, int, diag.Diagnostics) {
-		resp, err := client.API.PutFleetPackagePoliciesPackagepolicyidWithResponse(ctx, id, nil, unionReq, kibanautil.SpaceAwarePathRequestEditor(spaceID))
+		resp, err := client.API.PutFleetPackagePoliciesPackagepolicyidWithBodyWithResponse(
+			ctx, id, nil, "application/json", bytes.NewReader(body), kibanautil.SpaceAwarePathRequestEditor(spaceID),
+		)
 		if err != nil {
 			return nil, 0, diagutil.FrameworkDiagFromError(err)
 		}
