@@ -123,8 +123,9 @@ attributes, all Optional:
 These fields are sent in the `logExtraction` body of both `POST /api/security/entity_store/install`
 and `PUT /api/security/entity_store`.
 
-On Read, the provider SHALL populate `log_extraction` from the first engine's extraction settings
-returned by `GET /api/security/entity_store/status`.
+On Read, the provider SHALL populate `log_extraction` from the extraction settings of the engine with
+the lexicographically smallest `type` returned by `GET /api/security/entity_store/status`, so the
+result does not depend on the API's arbitrary engine ordering.
 
 #### Scenario: Update log_extraction without replacement
 

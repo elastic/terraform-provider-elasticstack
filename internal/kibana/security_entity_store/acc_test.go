@@ -28,6 +28,7 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	securityentitystore "github.com/elastic/terraform-provider-elasticstack/internal/kibana/security_entity_store"
 	"github.com/elastic/terraform-provider-elasticstack/internal/versionutils"
+	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -310,8 +311,34 @@ var entityStoreEngineTypePattern = regexp.MustCompile(`^(user|host|service|gener
 
 const statusDS = "data.elasticstack_kibana_security_entity_store_status.test"
 
+// entityStoreFrequencyDefaultsMinVersion is the first Elastic Stack version
+// where the service and generic engines report non-1m default frequencies.
+var entityStoreFrequencyDefaultsMinVersion = version.Must(version.NewVersion("9.6.0"))
+
+// expectedServiceGenericFrequency returns the server-side default `frequency`
+// reported for the service and generic engines on the connected stack. host
+// and user always default to 1m. It fails the test if the server version
+// cannot be determined.
+func expectedServiceGenericFrequency(t *testing.T) (service, generic string) {
+	t.Helper()
+	client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+	if err != nil {
+		t.Fatalf("failed to create acceptance testing client: %v", err)
+	}
+	serverVersion, isServerless, diags := clients.AcceptanceServerInfo(context.Background(), client)
+	if diags.HasError() {
+		t.Fatalf("failed to determine server version: %v", diags)
+	}
+	if isServerless || serverVersion.Core().GreaterThanOrEqual(entityStoreFrequencyDefaultsMinVersion) {
+		return "10m", "30m"
+	}
+	return "1m", "1m"
+}
+
 func TestAccDataSourceKibanaSecurityEntityStoreStatus_basic(t *testing.T) {
+	acctest.SkipIfNotAcceptanceTest(t)
 	skipIfUnsupported(t)
+	serviceFrequency, genericFrequency := expectedServiceGenericFrequency(t)
 	spaceID := sdkacctest.RandStringFromCharSet(12, accTestKibanaSpaceIDCharset)
 	vars := config.Variables{"space_id": config.StringVariable(spaceID)}
 	t.Cleanup(func() { acctest.CleanupEntityStore(t, spaceID) })
@@ -335,7 +362,10 @@ func TestAccDataSourceKibanaSecurityEntityStoreStatus_basic(t *testing.T) {
 					resource.TestCheckResourceAttr(statusDS, "engines.0.index_pattern", ""),
 					resource.TestCheckResourceAttr(statusDS, "engines.0.field_history_length", "10"),
 					resource.TestCheckResourceAttr(statusDS, "engines.0.delay", "1m"),
-					resource.TestCheckResourceAttr(statusDS, "engines.0.frequency", "1m"),
+					resource.TestCheckTypeSetElemNestedAttrs(statusDS, "engines.*", map[string]string{"type": "host", "frequency": "1m"}),
+					resource.TestCheckTypeSetElemNestedAttrs(statusDS, "engines.*", map[string]string{"type": "user", "frequency": "1m"}),
+					resource.TestCheckTypeSetElemNestedAttrs(statusDS, "engines.*", map[string]string{"type": "service", "frequency": serviceFrequency}),
+					resource.TestCheckTypeSetElemNestedAttrs(statusDS, "engines.*", map[string]string{"type": "generic", "frequency": genericFrequency}),
 					resource.TestCheckResourceAttr(statusDS, "engines.0.lookback_period", "3h"),
 					resource.TestCheckNoResourceAttr(statusDS, "engines.0.error_action"),
 					resource.TestCheckNoResourceAttr(statusDS, "engines.0.error_message"),
