@@ -11,7 +11,7 @@
 - [x] 1.9 Plan a replacement, in `ModifyPlan`, for a removed `service_settings` or `task_settings` key (a `null` value counts as removed), removed `chunking_settings`, a changed or added service setting that is not updated in place, `chunking_settings` that change before 9.5.0, and a value that is not known yet where the known value could need one; record in `PostRead` when state takes `service_settings` from Elasticsearch, so that the settings it reports are not counted as removed after an import
 - [x] 1.10 Report a known settings value that is not a JSON object as an error in `ModifyPlan` when the settings change, before a replacement could delete the endpoint (`service_settings` must not be JSON `null` either)
 - [x] 1.11 Count `task_settings` and `chunking_settings` that are JSON `null` as no settings when planning
-- [x] 1.12 Drop the import record from the planned private state when the planned `service_settings` equal those in state; keep `task_settings` that are JSON `null` on read
+- [x] 1.12 Drop the import record from the planned private state when state holds other settings or the planned `service_settings` equal those in state; keep `task_settings` that are JSON `null` on read
 - [x] 1.13 Read the version during planning through the connection in state while the planned `elasticsearch_connection` is not fully known
 
 ## 2. Tests
@@ -26,7 +26,7 @@
 - [x] 2.8 Unit test that a rejected update returns the API error; confirm on Elasticsearch 9.5.6 that an update cannot remove a stored `task_settings` key
 - [x] 2.9 Unit tests for the changes planned as a replacement (`TestSettingsRequiringReplace`), the settings updated in place per service and version (`TestUpdatesInPlace`), the request shape per service and version (`TestChangedServiceSettingsOnly`), the version read (`TestReadUpdateSupport`) and the import record (`TestPostReadInferenceEndpoint`); acceptance tests with plan checks: `TestAccResourceInferenceEndpointSettingsReplacement`, `TestAccResourceInferenceEndpointImportedSettings`, and the removal steps of the task settings and chunking settings tests
 - [x] 2.10 Acceptance test `TestAccResourceInferenceEndpointUpdateReachesServiceValidation` (9.5.0 and later, no real key): the endpoint `url` points at a closed local port; rotating `api_key` and changing `task_settings` must fail at the validation call, not with settings unknown to the service, and a plan-only step after the rejected rotation must be empty; confirm it fails before the change
-- [x] 2.11 Unit tests `TestValidatePlannedSettings`, JSON `null` `task_settings` and `chunking_settings` in `TestSettingsRequiringReplace`, `TestDropImportRecord`, `TestFromAPIModel_TaskSettingsJSONNull` and `TestPlanningConnection`
+- [x] 2.11 Unit tests `TestValidatePlannedSettings`, JSON `null` `task_settings` and `chunking_settings` in `TestSettingsRequiringReplace`, `TestImportRecord`, `TestFromAPIModel_TaskSettingsJSONNull` and `TestPlanningConnection`
 
 ## 3. Documentation and validation
 

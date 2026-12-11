@@ -144,7 +144,8 @@ func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	resp.Diagnostics.Append(dropImportRecord(ctx, state, plan, resp.Private)...)
+	imported, diags := importRecord(ctx, state, plan, resp.Private)
+	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -158,13 +159,6 @@ func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
-
-	fingerprint, diags := req.Private.GetKey(ctx, importedSettingsPrivateStateKey)
-	resp.Diagnostics.Append(diags...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	imported := len(fingerprint) > 0 && string(fingerprint) == string(settingsFingerprint(state.ServiceSettings))
 
 	client, diags := r.Client().GetElasticsearchClient(ctx, planningConnection(ctx, plan.ElasticsearchConnection, state.ElasticsearchConnection))
 	resp.Diagnostics.Append(diags...)
@@ -182,16 +176,24 @@ func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource
 	resp.RequiresReplace = append(resp.RequiresReplace, paths...)
 }
 
-// dropImportRecord drops the record of an import from the planned private
-// state when the configuration lists exactly the service_settings in state: a
-// key it removes later is then a removal, not a default that Elasticsearch
-// added. Terraform keeps the planned private state once the plan is applied,
-// also when the read after the update fails and state keeps its prior value.
-func dropImportRecord(ctx context.Context, state, plan Data, private entitycore.PrivateStateStorage) diag.Diagnostics {
-	if !plan.ServiceSettings.Equal(state.ServiceSettings) {
-		return nil
+// importRecord reports whether state holds the service_settings that an
+// import took from Elasticsearch, as recorded by postReadInferenceEndpoint. It
+// drops the record from the planned private state once state holds other
+// settings, and once the configuration lists exactly the settings in state: a
+// key the configuration removes later is then a removal, not a default that
+// Elasticsearch added. Terraform keeps the planned private state when the plan
+// is applied, also when the read after the update fails and state keeps its
+// prior value.
+func importRecord(ctx context.Context, state, plan Data, private entitycore.PrivateStateStorage) (bool, diag.Diagnostics) {
+	fingerprint, diags := private.GetKey(ctx, importedSettingsPrivateStateKey)
+	if diags.HasError() || len(fingerprint) == 0 {
+		return false, diags
 	}
-	return private.SetKey(ctx, importedSettingsPrivateStateKey, nil)
+	imported := string(fingerprint) == string(settingsFingerprint(state.ServiceSettings))
+	if !imported || plan.ServiceSettings.Equal(state.ServiceSettings) {
+		diags.Append(private.SetKey(ctx, importedSettingsPrivateStateKey, nil)...)
+	}
+	return imported, diags
 }
 
 // planningConnection returns the elasticsearch_connection to read the

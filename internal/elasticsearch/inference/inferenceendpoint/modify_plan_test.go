@@ -506,40 +506,84 @@ func TestValidatePlannedSettings(t *testing.T) {
 	}
 }
 
-// TestDropImportRecord verifies that planning drops the record of an import
-// once the configuration lists exactly the service_settings in state.
-func TestDropImportRecord(t *testing.T) {
+// TestImportRecord verifies when state holds the settings an import took, and
+// when planning drops the record of the import.
+func TestImportRecord(t *testing.T) {
 	t.Parallel()
 
-	const reported = `{"model_id":"gpt-4o","url":"http://localhost/v1","rate_limit":{"requests_per_minute":500}}`
-	state := testInferenceEndpointModel(reported, "", "")
+	const (
+		reported = `{"model_id":"gpt-4o","url":"http://localhost/v1","rate_limit":{"requests_per_minute":500}}`
+		written  = `{"model_id":"gpt-4o","url":"http://localhost/v1","rate_limit":{"requests_per_minute":600}}`
+	)
+	record := settingsFingerprint(jsontypes.NewNormalizedValue(reported))
 
 	tests := []struct {
-		name       string
-		plan       Data
-		wantRecord bool
+		name         string
+		record       []byte
+		state        Data
+		plan         Data
+		wantImported bool
+		wantRecord   bool
 	}{
-		{name: "configured settings equal to the ones in state", plan: testInferenceEndpointModel(reported, "", "")},
-		{name: "configured settings with a credential", plan: testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", ""), wantRecord: true},
 		{
-			name:       "configured settings in another key order",
-			plan:       testInferenceEndpointModel(`{"model_id":"gpt-4o","rate_limit":{"requests_per_minute":500},"url":"http://localhost/v1"}`, "", ""),
-			wantRecord: true,
+			name:  "no record",
+			state: testInferenceEndpointModel(reported, "", ""),
+			plan:  testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", ""),
 		},
-		{name: "settings not known yet", plan: withUnknownServiceSettings(testInferenceEndpointModel("", "", "")), wantRecord: true},
+		{
+			name:         "configured settings with a credential",
+			record:       record,
+			state:        testInferenceEndpointModel(reported, "", ""),
+			plan:         testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", ""),
+			wantImported: true,
+			wantRecord:   true,
+		},
+		{
+			name:         "configured settings in another key order",
+			record:       record,
+			state:        testInferenceEndpointModel(reported, "", ""),
+			plan:         testInferenceEndpointModel(`{"model_id":"gpt-4o","rate_limit":{"requests_per_minute":500},"url":"http://localhost/v1"}`, "", ""),
+			wantImported: true,
+			wantRecord:   true,
+		},
+		{
+			name:         "settings not known yet",
+			record:       record,
+			state:        testInferenceEndpointModel(reported, "", ""),
+			plan:         withUnknownServiceSettings(testInferenceEndpointModel("", "", "")),
+			wantImported: true,
+			wantRecord:   true,
+		},
+		{
+			name:         "configured settings equal to the ones in state",
+			record:       record,
+			state:        testInferenceEndpointModel(reported, "", ""),
+			plan:         testInferenceEndpointModel(reported, "", ""),
+			wantImported: true,
+		},
+		{
+			name:   "an update wrote other settings, and the configuration goes back to the reported ones",
+			record: record,
+			state:  testInferenceEndpointModel(written, "", ""),
+			plan:   testInferenceEndpointModel(reported, "", ""),
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			private := testPrivateState{importedSettingsPrivateStateKey: settingsFingerprint(state.ServiceSettings)}
+			private := testPrivateState{}
+			if tt.record != nil {
+				private[importedSettingsPrivateStateKey] = tt.record
+			}
 
-			diags := dropImportRecord(context.Background(), state, tt.plan, private)
+			imported, diags := importRecord(context.Background(), tt.state, tt.plan, private)
 
 			require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
+			assert.Equal(t, tt.wantImported, imported, "imported")
 			_, kept := private[importedSettingsPrivateStateKey]
-			assert.Equal(t, tt.wantRecord, kept)
+			assert.Equal(t, tt.wantRecord, kept, "record kept")
 		})
 	}
 }
