@@ -25,6 +25,7 @@ import (
 	"regexp"
 	"testing"
 
+	estypes "github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	esclient "github.com/elastic/terraform-provider-elasticstack/internal/clients/elasticsearch"
@@ -35,6 +36,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
 const (
@@ -241,13 +243,26 @@ func TestAccResourceInferenceEndpointTaskSettingsNoDrift(t *testing.T) {
 				PlanOnly:                 true,
 				ExpectNonEmptyPlan:       false,
 			},
-			// Update to remove task_settings entirely — must not drift either.
+			// Remove task_settings entirely. The Update API cannot remove task
+			// settings, so this replaces the endpoint. It must not drift either.
 			{
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("without_task_settings"),
 				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
-				SkipFunc:                 skipIfUsingFakeAPIKey,
-				Check:                    resource.TestCheckNoResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "task_settings"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("elasticstack_elasticsearch_inference_endpoint.test", plancheck.ResourceActionReplace),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckNoResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "task_settings"),
+					checkInferenceEndpoint(inferenceID, func(endpoint inferenceEndpointSettings) error {
+						if _, ok := endpoint.taskSettings["user"]; ok {
+							return fmt.Errorf("the endpoint still has the removed task setting user: %v", endpoint.taskSettings)
+						}
+						return nil
+					}),
+				),
 			},
 			// Re-plan after removing task_settings — still no drift.
 			{
@@ -340,8 +355,9 @@ func TestAccResourceInferenceEndpointTaskSettingsDrift(t *testing.T) {
 }
 
 // TestAccResourceInferenceEndpointChunkingSettings verifies that chunking_settings
-// can be configured, does not drift after the server echoes defaults, and can be
-// removed cleanly.
+// can be configured, does not drift after the server echoes defaults, is
+// updated in place where Elasticsearch can do that, and is removed by replacing
+// the endpoint.
 func TestAccResourceInferenceEndpointChunkingSettings(t *testing.T) {
 	skipFunc := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinSupportedVersion)
 	if skip, err := skipFunc(); err != nil {
@@ -379,14 +395,41 @@ func TestAccResourceInferenceEndpointChunkingSettings(t *testing.T) {
 				PlanOnly:                 true,
 				ExpectNonEmptyPlan:       false,
 			},
-			// Step 3: remove chunking_settings — must apply cleanly and leave no trace
-			// in state. The endpoint itself keeps its chunking settings.
+			// Step 3: changed chunking_settings are planned as an update from
+			// 9.5.0, and as a replacement before, where the Update API rejects
+			// them.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("changed_chunking"),
+				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("elasticstack_elasticsearch_inference_endpoint.test", updateFrom950(t)),
+					},
+				},
+			},
+			// Step 4: an update that leaves chunking_settings out keeps the
+			// stored ones, so removing them replaces the endpoint.
 			{
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("without_chunking"),
 				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
-				SkipFunc:                 skipIfUsingFakeAPIKey,
-				Check:                    resource.TestCheckNoResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "chunking_settings"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("elasticstack_elasticsearch_inference_endpoint.test", plancheck.ResourceActionReplace),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckNoResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "chunking_settings"),
+					checkInferenceEndpoint(inferenceID, func(endpoint inferenceEndpointSettings) error {
+						if endpoint.chunkingSettings["max_chunk_size"] == float64(100) {
+							return fmt.Errorf("the endpoint still has the removed chunking settings: %v", endpoint.chunkingSettings)
+						}
+						return nil
+					}),
+				),
 			},
 		},
 	})
@@ -450,6 +493,223 @@ func TestAccResourceInferenceEndpointUpdateWithoutSettingsChange(t *testing.T) {
 			},
 		},
 	})
+}
+
+// TestAccResourceInferenceEndpointSettingsReplacement verifies which changes of
+// service_settings and task_settings are planned as an update in place and
+// which as a replacement of the endpoint, and that a replacement removes the
+// settings the Update API cannot remove. The plan-only steps and the
+// replacements need no real API key.
+func TestAccResourceInferenceEndpointSettingsReplacement(t *testing.T) {
+	skipFunc := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinSupportedVersion)
+	if skip, err := skipFunc(); err != nil {
+		t.Fatalf("failed to check version: %v", err)
+	} else if skip {
+		t.Skipf("Test requires Elasticsearch v%s or higher", inferenceendpoint.MinSupportedVersion)
+	}
+
+	inferenceID := fmt.Sprintf("test-inference-%s", sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum))
+	const (
+		created          = `{"api_key":"fake-key-1","model_id":"gpt-4o","rate_limit":{"requests_per_minute":100}}`
+		rotatedKey       = `{"api_key":"fake-key-2","model_id":"gpt-4o","rate_limit":{"requests_per_minute":100}}`
+		changedRateLimit = `{"api_key":"fake-key-1","model_id":"gpt-4o","rate_limit":{"requests_per_minute":200}}`
+		changedModel     = `{"api_key":"fake-key-1","model_id":"gpt-4o-mini","rate_limit":{"requests_per_minute":100}}`
+		withoutRateLimit = `{"api_key":"fake-key-1","model_id":"gpt-4o"}`
+	)
+	vars := func(serviceSettings, taskSettings string) config.Variables {
+		return config.Variables{
+			"inference_id":     config.StringVariable(inferenceID),
+			"service_settings": config.StringVariable(serviceSettings),
+			"task_settings":    config.StringVariable(taskSettings),
+		}
+	}
+	planOnly := func(serviceSettings string, action plancheck.ResourceActionType) resource.TestStep {
+		return resource.TestStep{
+			ProtoV6ProviderFactories: acctest.Providers,
+			ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+			ConfigVariables:          vars(serviceSettings, `{"user":"a"}`),
+			PlanOnly:                 true,
+			ExpectNonEmptyPlan:       true,
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PostApplyPreRefresh: []plancheck.PlanCheck{plancheck.ExpectResourceAction("elasticstack_elasticsearch_inference_endpoint.test", action)},
+			},
+		}
+	}
+	replaced := resource.ConfigPlanChecks{
+		PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction("elasticstack_elasticsearch_inference_endpoint.test", plancheck.ResourceActionReplace)},
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t); skipValidateAndStart(t) },
+		CheckDestroy: checkInferenceEndpointDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          vars(created, `{"user":"a"}`),
+				Check:                    checkInferenceEndpointRateLimit(inferenceID, 100),
+			},
+			// Credentials are updated in place on every version.
+			planOnly(rotatedKey, plancheck.ResourceActionUpdate),
+			// rate_limit is updated in place from 9.5.0 and ignored before.
+			planOnly(changedRateLimit, updateFrom950(t)),
+			// model_id is not updated in place on any version.
+			planOnly(changedModel, plancheck.ResourceActionReplace),
+			// The Update API merges the settings it is sent into the stored
+			// ones, so a setting can only be removed by replacing the endpoint.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          vars(withoutRateLimit, `{"user":"a"}`),
+				ConfigPlanChecks:         replaced,
+				Check: checkInferenceEndpoint(inferenceID, func(endpoint inferenceEndpointSettings) error {
+					if got := endpoint.requestsPerMinute(); got == float64(100) {
+						return fmt.Errorf("the endpoint still has the removed rate_limit: %v", got)
+					}
+					return nil
+				}),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          vars(withoutRateLimit, `{}`),
+				ConfigPlanChecks:         replaced,
+				Check: checkInferenceEndpoint(inferenceID, func(endpoint inferenceEndpointSettings) error {
+					if _, ok := endpoint.taskSettings["user"]; ok {
+						return fmt.Errorf("the endpoint still has the removed task setting user: %v", endpoint.taskSettings)
+					}
+					return nil
+				}),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          vars(withoutRateLimit, `{}`),
+				PlanOnly:                 true,
+			},
+		},
+	})
+}
+
+// TestAccResourceInferenceEndpointImportedSettings verifies that an imported
+// endpoint is not replaced. After an import, state holds the service settings
+// Elasticsearch reports, with the defaults it added and without the
+// credentials, so the settings missing from the configuration were not removed
+// from it.
+func TestAccResourceInferenceEndpointImportedSettings(t *testing.T) {
+	skipFunc := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinSupportedVersion)
+	if skip, err := skipFunc(); err != nil {
+		t.Fatalf("failed to check version: %v", err)
+	} else if skip {
+		t.Skipf("Test requires Elasticsearch v%s or higher", inferenceendpoint.MinSupportedVersion)
+	}
+
+	inferenceID := fmt.Sprintf("test-inference-%s", sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum))
+	apiKey, _ := inferenceEndpointTestAPIKey()
+	var importID string
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			skipValidateAndStart(t)
+			importID = createInferenceEndpointOutOfBand(t, inferenceID, apiKey)
+		},
+		CheckDestroy: checkInferenceEndpointDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
+				ResourceName:             "elasticstack_elasticsearch_inference_endpoint.test",
+				ImportState:              true,
+				ImportStatePersist:       true,
+				ImportStateIdFunc:        func(*terraform.State) (string, error) { return importID, nil },
+			},
+			// The configuration adds the credentials to the imported settings:
+			// an update in place.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       true,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("elasticstack_elasticsearch_inference_endpoint.test", plancheck.ResourceActionUpdate),
+					},
+				},
+			},
+		},
+	})
+}
+
+// TestAccResourceInferenceEndpointUnknownSettings verifies that service_settings
+// which are not known during planning plan a replacement. Terraform plans again
+// once they are known, and rejects a plan that then turns an update into a
+// replacement.
+func TestAccResourceInferenceEndpointUnknownSettings(t *testing.T) {
+	skipFunc := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinSupportedVersion)
+	if skip, err := skipFunc(); err != nil {
+		t.Fatalf("failed to check version: %v", err)
+	} else if skip {
+		t.Skipf("Test requires Elasticsearch v%s or higher", inferenceendpoint.MinSupportedVersion)
+	}
+
+	inferenceID := fmt.Sprintf("test-inference-%s", sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum))
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t); skipValidateAndStart(t) },
+		CheckDestroy: checkInferenceEndpointDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, "fake-key-1"),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, "fake-key-2"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectUnknownValue("elasticstack_elasticsearch_inference_endpoint.test", tfjsonpath.New("service_settings")),
+						plancheck.ExpectResourceAction("elasticstack_elasticsearch_inference_endpoint.test", plancheck.ResourceActionReplace),
+					},
+				},
+			},
+		},
+	})
+}
+
+// createInferenceEndpointOutOfBand creates the endpoint of the "endpoint" test
+// configuration through the Elasticsearch API and returns its import ID.
+func createInferenceEndpointOutOfBand(t *testing.T, inferenceID, apiKey string) string {
+	t.Helper()
+
+	client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+	if err != nil {
+		t.Fatalf("failed to create acceptance testing client: %v", err)
+	}
+	ctx := context.Background()
+	serviceSettings, err := json.Marshal(map[string]any{"api_key": apiKey, "model_id": "gpt-4o"})
+	if err != nil {
+		t.Fatalf("failed to encode service_settings: %v", err)
+	}
+	endpoint := &estypes.InferenceEndpoint{Service: "openai", ServiceSettings: serviceSettings}
+	if diags := esclient.PutInferenceEndpoint(ctx, client, inferenceID, "completion", endpoint); diags.HasError() {
+		t.Fatalf("failed to create inference endpoint %s: %v", inferenceID, diags)
+	}
+	t.Cleanup(func() {
+		if diags := esclient.DeleteInferenceEndpoint(ctx, client, inferenceID); diags.HasError() {
+			t.Errorf("failed to delete inference endpoint %s: %v", inferenceID, diags)
+		}
+	})
+
+	id, diags := client.ID(ctx, inferenceID)
+	if diags.HasError() {
+		t.Fatalf("failed to build the import ID of %s: %v", inferenceID, diags)
+	}
+	return id.String()
 }
 
 // updateReachedServiceValidation matches the error Elasticsearch returns when
@@ -521,21 +781,28 @@ func TestAccResourceInferenceEndpointUpdateReachesServiceValidation(t *testing.T
 	})
 }
 
-// checkInferenceEndpointRateLimit asserts the requests-per-minute rate limit
-// stored on the endpoint. Elasticsearch applies a rate limit change in place
-// from 9.5.0; earlier versions ignore it, so the check is skipped there.
-func checkInferenceEndpointRateLimit(inferenceID string, want int) resource.TestCheckFunc {
-	return func(_ *terraform.State) error {
-		unsupported, err := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinVersionPartialServiceSettingsUpdate)()
-		if err != nil || unsupported {
-			return err
-		}
+// inferenceEndpointSettings are the settings Elasticsearch stores for an
+// inference endpoint.
+type inferenceEndpointSettings struct {
+	serviceSettings  map[string]any
+	taskSettings     map[string]any
+	chunkingSettings map[string]any
+}
 
+// requestsPerMinute returns the stored rate limit, or nil when there is none.
+func (e inferenceEndpointSettings) requestsPerMinute() any {
+	rateLimit, _ := e.serviceSettings["rate_limit"].(map[string]any)
+	return rateLimit["requests_per_minute"]
+}
+
+// checkInferenceEndpoint reads the inference endpoint from Elasticsearch and
+// passes its settings to check.
+func checkInferenceEndpoint(inferenceID string, check func(inferenceEndpointSettings) error) resource.TestCheckFunc {
+	return func(_ *terraform.State) error {
 		client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
 		if err != nil {
 			return err
 		}
-
 		res, err := client.GetESClient().Inference.Get().InferenceId(inferenceID).Do(context.Background())
 		if err != nil {
 			return err
@@ -544,19 +811,52 @@ func checkInferenceEndpointRateLimit(inferenceID string, want int) resource.Test
 			return fmt.Errorf("expected one inference endpoint (%s), got %d", inferenceID, len(res.Endpoints))
 		}
 
-		var settings struct {
-			RateLimit struct {
-				RequestsPerMinute int `json:"requests_per_minute"`
-			} `json:"rate_limit"`
-		}
-		if err := json.Unmarshal(res.Endpoints[0].ServiceSettings, &settings); err != nil {
+		var settings inferenceEndpointSettings
+		if err := json.Unmarshal(res.Endpoints[0].ServiceSettings, &settings.serviceSettings); err != nil {
 			return err
 		}
-		if settings.RateLimit.RequestsPerMinute != want {
-			return fmt.Errorf("expected rate_limit.requests_per_minute=%d, got %d", want, settings.RateLimit.RequestsPerMinute)
+		if len(res.Endpoints[0].TaskSettings) > 0 {
+			if err := json.Unmarshal(res.Endpoints[0].TaskSettings, &settings.taskSettings); err != nil {
+				return err
+			}
+		}
+		if res.Endpoints[0].ChunkingSettings != nil {
+			chunkingSettings, err := json.Marshal(res.Endpoints[0].ChunkingSettings)
+			if err != nil {
+				return err
+			}
+			if err := json.Unmarshal(chunkingSettings, &settings.chunkingSettings); err != nil {
+				return err
+			}
+		}
+		return check(settings)
+	}
+}
+
+// checkInferenceEndpointRateLimit asserts the requests-per-minute rate limit
+// stored on the endpoint.
+func checkInferenceEndpointRateLimit(inferenceID string, want int) resource.TestCheckFunc {
+	return checkInferenceEndpoint(inferenceID, func(endpoint inferenceEndpointSettings) error {
+		if got := endpoint.requestsPerMinute(); got != float64(want) {
+			return fmt.Errorf("expected rate_limit.requests_per_minute=%d, got %v", want, got)
 		}
 		return nil
+	})
+}
+
+// updateFrom950 returns the plan action of a change that Elasticsearch applies
+// in place from 9.5.0 and that needs a replacement before.
+func updateFrom950(t *testing.T) plancheck.ResourceActionType {
+	t.Helper()
+
+	before950, err := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinVersionPartialServiceSettingsUpdate)()
+	if err != nil {
+		t.Fatalf("failed to check version: %v", err)
 	}
+	if before950 {
+		return plancheck.ResourceActionReplace
+	}
+	return plancheck.ResourceActionUpdate
 }
 
 func checkInferenceEndpointDestroy(s *terraform.State) error {

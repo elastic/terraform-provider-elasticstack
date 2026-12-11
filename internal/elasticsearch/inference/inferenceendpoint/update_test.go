@@ -32,6 +32,7 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/customtypes"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -57,6 +58,7 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 		name          string
 		serverVersion string
 		buildFlavor   string
+		service       string
 		prior         Data
 		plan          Data
 		// wantBody is the expected Update API request body. Empty means no
@@ -112,6 +114,14 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			wantBody:      "",
 		},
 		{
+			name:          "before 9.5.0 chunking_settings is left out",
+			serverVersion: versionBeforeCheck,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, "", `{"strategy":"word","max_chunk_size":100,"overlap":10}`),
+			plan:          testInferenceEndpointModel(settingsKey2, "", `{"strategy":"word","max_chunk_size":100,"overlap":10}`),
+			wantBody:      `{"service_settings":` + settingsKey2 + `}`,
+		},
+		{
 			name:          "chunking_settings is still sent when service_settings is unchanged",
 			serverVersion: versionPartial,
 			buildFlavor:   flavorDefault,
@@ -136,14 +146,6 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			wantBody:      "",
 		},
 		{
-			name:          "before 9.5.0 all planned service settings are sent when the prior value is null",
-			serverVersion: versionBeforeCheck,
-			buildFlavor:   flavorDefault,
-			prior:         testInferenceEndpointModel("", "", ""),
-			plan:          testInferenceEndpointModel(settingsKey2, "", ""),
-			wantBody:      `{"service_settings":` + settingsKey2 + `}`,
-		},
-		{
 			name:          "a key that is null in the plan and absent from prior is not sent",
 			serverVersion: versionPartial,
 			buildFlavor:   flavorDefault,
@@ -160,12 +162,39 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			wantBody:      "",
 		},
 		{
-			name:          "a key that is set in prior and null in the plan is sent as null",
+			name:          "a key that is set in prior and null in the plan is not sent",
 			serverVersion: versionPartial,
 			buildFlavor:   flavorDefault,
 			prior:         testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","rate_limit":{"requests_per_minute":100}}`, "", ""),
-			plan:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","rate_limit":null}`, "", ""),
-			wantBody:      `{"service_settings":{"rate_limit":null}}`,
+			plan:          testInferenceEndpointModel(`{"api_key":"key-2","model_id":"gpt-4o","rate_limit":null}`, "", ""),
+			wantBody:      `{"service_settings":{"api_key":"key-2"}}`,
+		},
+		{
+			name:          "an in-cluster endpoint sends only the changed service settings from 9.2.2",
+			serverVersion: "9.2.2",
+			buildFlavor:   flavorDefault,
+			service:       "elasticsearch",
+			prior:         testInferenceEndpointModel(`{"model_id":".elser_model_2","num_allocations":1,"num_threads":1}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"model_id":".elser_model_2","num_allocations":2,"num_threads":1}`, "", ""),
+			wantBody:      `{"service_settings":{"num_allocations":2}}`,
+		},
+		{
+			name:          "an in-cluster endpoint sends no service settings from 9.2.2 when none changed",
+			serverVersion: versionBeforeCheck,
+			buildFlavor:   flavorDefault,
+			service:       "elasticsearch",
+			prior:         testInferenceEndpointModel(`{"model_id":".rerank-v1","num_allocations":1,"num_threads":1}`, `{"return_documents":true}`, ""),
+			plan:          testInferenceEndpointModel(`{"model_id":".rerank-v1","num_allocations":1,"num_threads":1}`, `{"return_documents":false}`, ""),
+			wantBody:      `{"task_settings":{"return_documents":false}}`,
+		},
+		{
+			name:          "an in-cluster endpoint sends all service settings before 9.2.2",
+			serverVersion: "9.2.1",
+			buildFlavor:   flavorDefault,
+			service:       "elasticsearch",
+			prior:         testInferenceEndpointModel(`{"model_id":".elser_model_2","num_allocations":1,"num_threads":1}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"model_id":".elser_model_2","num_allocations":2,"num_threads":1}`, "", ""),
+			wantBody:      `{"service_settings":{"model_id":".elser_model_2","num_allocations":2,"num_threads":1}}`,
 		},
 		{
 			name:          "AWS credentials are sent as a pair when the secret key changes",
@@ -189,6 +218,14 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			buildFlavor:   flavorDefault,
 			prior:         testInferenceEndpointModel(`{"access_key":"access-1","secret_key":"secret-1","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
 			plan:          testInferenceEndpointModel(`{"secret_key":"secret-2","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
+			wantBody:      `{"service_settings":{"secret_key":"secret-2"}}`,
+		},
+		{
+			name:          "an AWS credential that is null in the plan is not added to the pair",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(`{"access_key":"access-1","secret_key":"secret-1","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"access_key":null,"secret_key":"secret-2","region":"us-east-1","provider":"amazontitan","model":"m"}`, "", ""),
 			wantBody:      `{"service_settings":{"secret_key":"secret-2"}}`,
 		},
 		{
@@ -229,6 +266,10 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
+			if tt.service != "" {
+				tt.prior.Service = types.StringValue(tt.service)
+				tt.plan.Service = types.StringValue(tt.service)
+			}
 			server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
 				serverVersion: tt.serverVersion,
 				buildFlavor:   tt.buildFlavor,
@@ -296,170 +337,9 @@ func TestUpdateInferenceEndpoint_RejectedUpdate(t *testing.T) {
 	})
 
 	require.True(t, diags.HasError())
-	assert.Empty(t, diags.Warnings())
 	bodies := server.updateBodies()
 	require.Len(t, bodies, 1)
 	assert.JSONEq(t, `{"service_settings":{"model_id":"gpt-4o-mini"}}`, bodies[0])
-}
-
-// TestUpdateInferenceEndpoint_PriorServiceSettingsMissing verifies that on
-// 9.5.0 and later, where only the changed service settings may be sent, an
-// update without prior service_settings to compare with fails before the
-// Update API is called instead of sending the complete object.
-func TestUpdateInferenceEndpoint_PriorServiceSettingsMissing(t *testing.T) {
-	t.Parallel()
-
-	for name, prior := range map[string]Data{
-		"null":    testInferenceEndpointModel("", "", ""),
-		"unknown": withUnknownServiceSettings(testInferenceEndpointModel("", "", "")),
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-
-			server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
-				serverVersion: versionPartial,
-				buildFlavor:   flavorDefault,
-			})
-
-			_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
-				Plan:    testInferenceEndpointModel(`{"api_key":"key-2","model_id":"gpt-4o"}`, "", ""),
-				Prior:   &prior,
-				WriteID: testInferenceID,
-			})
-
-			require.True(t, diags.HasError())
-			assert.Equal(t, "Unable to determine the changed service_settings", diags.Errors()[0].Summary())
-			assert.Contains(t, diags.Errors()[0].Detail(), "Refresh the state")
-			assert.Empty(t, server.updateBodies(), "no Update API request expected")
-		})
-	}
-}
-
-// TestUpdateInferenceEndpoint_RemovedSettingsWarning verifies the warning for
-// settings removed from the configuration, which the Update API cannot remove
-// from the endpoint.
-func TestUpdateInferenceEndpoint_RemovedSettingsWarning(t *testing.T) {
-	t.Parallel()
-
-	const settings = `{"api_key":"key-1","model_id":"gpt-4o"}`
-
-	tests := []struct {
-		name          string
-		serverVersion string
-		prior         Data
-		plan          Data
-		updateStatus  int
-		// wantWarning lists fragments of the expected warning detail. Empty
-		// means no warning is expected.
-		wantWarning []string
-		// wantImportNote is whether the detail mentions imported defaults.
-		wantImportNote bool
-	}{
-		{
-			name:           "service_settings key removed",
-			serverVersion:  versionPartial,
-			prior:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","organization_id":"org-1","rate_limit":{"requests_per_minute":100}}`, "", ""),
-			plan:           testInferenceEndpointModel(settings, "", ""),
-			wantWarning:    []string{"service_settings keys `organization_id`, `rate_limit`", `"test-endpoint"`, "Replace the resource"},
-			wantImportNote: true,
-		},
-		{
-			name:          "task_settings key removed while another one changes",
-			serverVersion: versionPartial,
-			prior:         testInferenceEndpointModel(settings, `{"user":"a","temperature":0.5}`, ""),
-			plan:          testInferenceEndpointModel(settings, `{"user":"b"}`, ""),
-			wantWarning:   []string{"task_settings keys `temperature`"},
-		},
-		{
-			name:          "task_settings removed",
-			serverVersion: versionPartial,
-			prior:         testInferenceEndpointModel(settings, `{"user":"a"}`, ""),
-			plan:          testInferenceEndpointModel(settings, "", ""),
-			wantWarning:   []string{"task_settings keys `user`"},
-		},
-		{
-			name:          "chunking_settings removed",
-			serverVersion: versionPartial,
-			prior:         testInferenceEndpointModel(settings, "", `{"strategy":"word","max_chunk_size":100,"overlap":10}`),
-			plan:          testInferenceEndpointModel(settings, "", ""),
-			wantWarning:   []string{"chunking_settings"},
-		},
-		{
-			name:          "chunking_settings held as an empty object removed",
-			serverVersion: versionPartial,
-			prior:         testInferenceEndpointModel(settings, "", `{}`),
-			plan:          testInferenceEndpointModel(settings, "", ""),
-			wantWarning:   []string{"chunking_settings"},
-		},
-		{
-			name:           "before 9.5.0 a removed key is reported as well",
-			serverVersion:  versionBeforeCheck,
-			prior:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","organization_id":"org-1"}`, "", ""),
-			plan:           testInferenceEndpointModel(settings, "", ""),
-			wantWarning:    []string{"service_settings keys `organization_id`"},
-			wantImportNote: true,
-		},
-		{
-			name:          "a key whose prior value is null is not reported",
-			serverVersion: versionPartial,
-			prior:         testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","organization_id":null}`, "", ""),
-			plan:          testInferenceEndpointModel(settings, "", ""),
-		},
-		{
-			name:          "a key removed from chunking_settings is not reported",
-			serverVersion: versionPartial,
-			prior:         testInferenceEndpointModel(settings, "", `{"strategy":"sentence","max_chunk_size":100,"sentence_overlap":1}`),
-			plan:          testInferenceEndpointModel(settings, "", `{"strategy":"sentence","max_chunk_size":100}`),
-		},
-		{
-			name:          "nothing removed",
-			serverVersion: versionPartial,
-			prior:         testInferenceEndpointModel(settings, `{"user":"a"}`, ""),
-			plan:          testInferenceEndpointModel(`{"api_key":"key-2","model_id":"gpt-4o"}`, `{"user":"a"}`, ""),
-		},
-		{
-			name:          "a rejected update carries no warning",
-			serverVersion: versionPartial,
-			prior:         testInferenceEndpointModel(settings, `{"user":"a","temperature":0.5}`, ""),
-			plan:          testInferenceEndpointModel(settings, `{"user":"b"}`, ""),
-			updateStatus:  http.StatusBadRequest,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-
-			server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
-				serverVersion: tt.serverVersion,
-				buildFlavor:   flavorDefault,
-				updateStatus:  tt.updateStatus,
-			})
-
-			_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
-				Plan:    tt.plan,
-				Prior:   &tt.prior,
-				WriteID: testInferenceID,
-			})
-
-			require.Equal(t, tt.updateStatus != 0, diags.HasError(), "unexpected diagnostics: %s", diags)
-			if len(tt.wantWarning) == 0 {
-				assert.Empty(t, diags.Warnings())
-				return
-			}
-			require.Len(t, diags.Warnings(), 1, "%s", diags)
-			assert.Equal(t, "Removed settings are kept by the inference endpoint", diags.Warnings()[0].Summary())
-			detail := diags.Warnings()[0].Detail()
-			for _, fragment := range tt.wantWarning {
-				assert.Contains(t, detail, fragment)
-			}
-			if tt.wantImportNote {
-				assert.Contains(t, detail, "If the endpoint was imported")
-			} else {
-				assert.NotContains(t, detail, "If the endpoint was imported")
-			}
-		})
-	}
 }
 
 // TestUpdateInferenceEndpoint_InvalidSettingsSendNoUpdate verifies that
@@ -560,6 +440,22 @@ func TestToAPIModel_SettingsMustBeObjects(t *testing.T) {
 func withUnknownServiceSettings(model Data) Data {
 	model.ServiceSettings = jsontypes.NewNormalizedUnknown()
 	return model
+}
+
+// testPrivateState is an in-memory resource private state.
+type testPrivateState map[string][]byte
+
+func (p testPrivateState) GetKey(_ context.Context, key string) ([]byte, diag.Diagnostics) {
+	return p[key], nil
+}
+
+func (p testPrivateState) SetKey(_ context.Context, key string, value []byte) diag.Diagnostics {
+	if value == nil {
+		delete(p, key)
+	} else {
+		p[key] = value
+	}
+	return nil
 }
 
 func testInferenceEndpointModel(serviceSettings, taskSettings, chunkingSettings string) Data {

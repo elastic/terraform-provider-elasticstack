@@ -31,37 +31,24 @@ func updateInferenceEndpoint(ctx context.Context, client *clients.ElasticsearchS
 	plan := req.Plan
 	resourceID := req.WriteID
 
-	// From 9.5.0 Elasticsearch rejects an update that carries service settings
-	// it cannot update in place, so only the changed ones are sent. Earlier
-	// versions need the complete object: they require the service's secret
-	// whenever service_settings is present.
-	onlyChangedServiceSettings, versionDiags := client.EnforceMinVersion(ctx, MinVersionPartialServiceSettingsUpdate)
+	support, versionDiags := readUpdateSupport(ctx, client)
 	diags.Append(versionDiags...)
 	if diags.HasError() {
 		return entitycore.WriteResult[Data]{Model: plan}, diags
 	}
 
-	update, modelDiags := plan.toUpdateModel(ctx, req.Prior, onlyChangedServiceSettings)
+	update, modelDiags := plan.toUpdateModel(ctx, req.Prior, support)
 	diags.Append(modelDiags...)
 	if diags.HasError() {
 		return entitycore.WriteResult[Data]{Model: plan}, diags
 	}
 
-	// The Update API cannot remove settings, so settings removed from the
-	// configuration stay on the endpoint while state drops them.
-	removed := removedSettingsWarning(req.Prior, plan)
-
+	// The Update API rejects an empty request. Without anything to send, such
+	// as when only timeouts changed, there is nothing to update.
 	if len(update.ServiceSettings) == 0 && len(update.TaskSettings) == 0 && update.ChunkingSettings == nil {
-		// Nothing the Update API can change, and it rejects an empty request.
-		diags.Append(removed...)
 		return entitycore.WriteResult[Data]{Model: plan}, diags
 	}
 
 	diags.Append(elasticsearch.UpdateInferenceEndpoint(ctx, client, resourceID, plan.TaskType.ValueString(), update)...)
-	if diags.HasError() {
-		return entitycore.WriteResult[Data]{Model: plan}, diags
-	}
-
-	diags.Append(removed...)
 	return entitycore.WriteResult[Data]{Model: plan}, diags
 }
