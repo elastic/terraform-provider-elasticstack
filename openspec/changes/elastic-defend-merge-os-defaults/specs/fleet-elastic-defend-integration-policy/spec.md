@@ -51,6 +51,14 @@ On update, the resource SHALL send the Defend-specific typed package policy shap
   each containing at minimum `memory_protection` and `behavior_protection`
 - **AND** the update SHALL succeed on Elastic Stack 9.6.0 and on 9.5.x
 
+#### Scenario: Update fails without a PUT when the pre-update fetch fails
+
+- **GIVEN** an existing Defend resource
+- **WHEN** the practitioner applies a change and the pre-update fetch of the package policy returns an
+  error or reports the policy as not found
+- **THEN** apply SHALL fail with an error diagnostic
+- **AND** the provider SHALL NOT send an update request or remove the resource from state
+
 #### Scenario: Update falls back to a minimal block when the stored policy is truncated
 
 - **GIVEN** an existing Defend resource whose configuration sets only `policy.windows`, and whose
@@ -58,7 +66,7 @@ On update, the resource SHALL send the Defend-specific typed package policy shap
 - **WHEN** the practitioner changes `policy.windows.malware.mode` and runs `terraform apply`
 - **THEN** the update `policy` payload SHALL include `mac` and `linux` blocks, each containing exactly
   `memory_protection` and `behavior_protection` built from the schema defaults
-- **AND** the update SHALL succeed on Elastic Stack 9.6.0 and on 9.5.x
+- **AND** the update SHALL succeed on every stack where such a stored policy can exist (Stack <= 9.5, or a policy created there and since upgraded)
 - **AND** the server-side policy SHALL contain `mac` and `linux` afterwards
 
 #### Scenario: Removing a nested optional object from configuration removes it from the server
@@ -232,6 +240,65 @@ configured (including an empty map), the map SHALL own the advanced settings of 
 - AND the stored `windows.advanced` setting SHALL be removed by the update
 - AND `advanced_settings` in state SHALL equal the configured map
 
+### Requirement: Typed Defend configuration schema (REQ-006)
+
+The resource SHALL model Defend-owned configuration through typed Terraform attributes and nested attributes. The `preset` attribute SHALL map to `config.integration_config.value.endpointConfig.preset` in read/update payloads. The `policy` attribute SHALL contain optional `windows`, `mac`, and `linux` nested attributes, each with a distinct schema containing only the fields applicable to that operating system. Structurally invalid combinations (such as `policy.linux.ransomware`) SHALL be impossible at plan time without requiring custom validation. The typed schema SHALL also model the provider-known Defend defaults for popup entries, protection mode objects, behavior protection, Windows antivirus registration, and Windows attack surface reduction credential hardening so omitted or empty nested blocks plan with the same effective values the Defend policy uses.
+The `policy.{windows,mac}.device_control` object SHALL NOT have an object-level default, so it remains null (and, in a policy block built from configuration, is omitted from the request payload) unless configured. A `device_control` object that already exists in the stored policy of an unconfigured OS block is sent back as stored, per REQ-019.
+
+#### Scenario: Policy settings are modeled as typed attributes
+
+- GIVEN a configuration that enables or disables Defend protections and event collection
+- WHEN Terraform validates the configuration
+- THEN those settings SHALL be represented by typed resource attributes and nested attributes
+- AND the configuration SHALL NOT require users to provide raw `policy` JSON
+
+#### Scenario: Linux event settings include documented Linux-specific leaves
+
+- GIVEN a configuration for Linux event collection on the Defend resource
+- WHEN Terraform maps the `policy.linux.events` schema to and from the API
+- THEN the typed schema SHALL include the documented Linux-specific event flags
+- AND those flags SHALL include `session_data` and `tty_io`
+
+#### Scenario: Device control, macOS ransomware, and custom YARA settings are modeled
+
+- GIVEN a configuration that sets `policy.{windows,mac}.device_control`, `policy.mac.ransomware`, `policy.{windows,mac}.popup.device_control`, `policy.mac.popup.ransomware`, or `policy.{windows,mac,linux}.memory_protection.custom_yara_signatures`
+- WHEN the provider builds the finalize or update request
+- THEN those values SHALL be written to the matching keys under the Defend `policy` payload
+- AND `device_control.usb_storage` SHALL accept only `"audit"`, `"read_only"`, `"no_execute"`, or `"deny_all"`
+- AND reading the policy SHALL map those keys back into the same attributes
+
+#### Scenario: Event and malware flags cover documented per-OS leaves
+
+- GIVEN a configuration for Defend event collection or malware protection
+- WHEN Terraform maps the policy schema to and from the API
+- THEN `policy.windows.events` SHALL include `credential_access`
+- AND `policy.mac.events` SHALL include `dns` and `security`
+- AND `policy.linux.events` SHALL include `dns`
+- AND `policy.linux.malware` SHALL include `on_write_scan`
+
+#### Scenario: Omitted nested policy settings use modeled defaults
+
+- GIVEN a configuration that omits or leaves empty a popup item, protection-mode object, behavior-protection object, Windows antivirus registration object, or Windows attack-surface-reduction credential hardening object
+- WHEN Terraform plans the Defend resource
+- THEN the omitted or empty nested object SHALL use the modeled defaults
+- AND `policy.windows.popup` SHALL default to an object whose `malware`, `ransomware`, `memory_protection`, `behavior_protection`, and `device_control` entries each use the popup-item defaults
+- AND popup items SHALL default to `{ message = "", enabled = false }`
+- AND protection-mode objects SHALL default to `{ mode = "off", supported = true }`
+- AND behavior-protection objects SHALL default to `{ mode = "off", supported = true, reputation_service = false }`
+- AND `policy.windows.antivirus_registration` SHALL default to `{ mode = "disabled", enabled = false }`
+- AND `policy.windows.attack_surface_reduction.credential_hardening` SHALL default to `{ enabled = false }`
+
+### Requirement: Provider-managed internal state for update prerequisites (REQ-012)
+
+The resource SHALL maintain internal provider-managed state for opaque Defend data that must survive between operations but does not belong in the public schema. This internal state SHALL include the latest package policy `version` (sent only on the create-finalize request; update requests send no `version`) and the latest `artifact_manifest` (echoed back under `config.artifact_manifest` on create-finalize and update requests, because Kibana requires it). Both SHALL be refreshed from successful create, read, update, and import responses.
+
+#### Scenario: Import captures opaque update prerequisites
+
+- GIVEN a Defend package policy imported into Terraform
+- WHEN the import-triggered read runs
+- THEN the provider SHALL capture the current opaque Defend update prerequisites from the API response
+- AND a subsequent update SHALL be able to reuse them without additional user input
+
 ## ADDED Requirements
 
 ### Requirement: Defend policy payloads always include all three OS blocks (REQ-019)
@@ -248,7 +315,7 @@ The resource SHALL NOT treat an OS attribute that is non-null in prior state and
 
 Each of the three OS blocks in the outbound payload SHALL contain at minimum a `memory_protection` and a `behavior_protection` object, since Kibana's policy validation reads those paths unconditionally for all three OS keys.
 
-This requirement applies unconditionally — it is not gated by a minimum Elastic Stack or Kibana version (see REQ-021).
+Version gating is covered by REQ-021.
 
 #### Scenario: Finalize and update payloads are never missing an OS block
 
@@ -302,7 +369,7 @@ Because `terraform import` has no prior Terraform configuration to compare again
 
 ### Requirement: OS block defaulting applies unconditionally across supported Stack versions (REQ-021)
 
-The OS-block-defaulting behavior in REQ-009, REQ-010, and REQ-019 SHALL apply on every Elastic Stack version the resource supports, with no minimum-version gate. It was verified against Stack 9.5.5 and 9.6.0; no older version was probed. The `integration_version` attribute (the Defend `endpoint` package version, e.g. `"8.14.0"`) SHALL remain distinct from, and unrelated to, the Kibana/Elastic Stack version used elsewhere in the resource for version-gated features such as `agent_policy_ids` (REQ-014) or `additional_datastreams_permissions` (REQ-018).
+The OS-block-defaulting behavior in REQ-009, REQ-010, and REQ-019 SHALL apply on every Elastic Stack version the resource supports, with no minimum-version gate. It was verified against Stack 9.5.5 and 9.6.0; no older version was probed.
 
 #### Scenario: Fix applies the same way on 9.5.x and 9.6.0
 
@@ -333,5 +400,5 @@ Repair SHALL NOT occur on an apply whose plan is empty, because Terraform does n
 
 - **GIVEN** the same legacy resource and provider upgrade as above
 - **WHEN** the practitioner runs `terraform apply` with unchanged configuration
-- **THEN** Terraform SHALL report no changes and the provider SHALL send no request to Kibana
+- **THEN** the provider SHALL NOT send any request to Kibana
 - **AND** the server-side policy SHALL remain truncated until the next apply that performs an update

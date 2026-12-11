@@ -61,8 +61,8 @@ explicitly rejected for this change.
   `ImportStateVerifyIgnore` entries for `force`/`description` in
   the import step of `acc_test.go` and is documented in the delta spec rather than left implicit.
 - **Versioning**: the fix applies unconditionally on all supported Stack versions — the payload gap is
-  a pre-existing provider bug, not a 9.6.0-specific behavior change, and 9.6.0 only started surfacing
-  it as an error instead of silently truncating the stored policy. `integration_version` (the Defend
+  also present on 9.5.x (verified on 9.5.5, where the policy is silently truncated), and 9.6.0 only started
+  surfacing it as an error. `integration_version` (the Defend
   endpoint package version, e.g. `"8.14.0"`) remains unrelated to and distinct from the Kibana/Stack
   version used for `EnforceVersionRequirements` gating.
 - **Compatibility**: no state upgrader. Existing policies created or last updated on Stack <= 9.5 may
@@ -82,8 +82,8 @@ setting not in it, for every OS.
 
 Spec corrections: the main spec's REQ-009 and REQ-010 say `artifact_manifest` SHALL NOT be sent and that
 `version` is resent on update. The code does the opposite (`common.go` echoes `artifact_manifest`, which
-Kibana requires; `update.go` sets `Version = nil`). Because this change restates those requirements in
-full, they are corrected to match shipped behavior. No code change is implied.
+Kibana requires; `update.go` sets `Version = nil`). REQ-012 repeats the same claims. Because this change restates
+those requirements in full, they are corrected to match shipped behavior. No code change is implied.
 
 Review note: the issue's direction worded the merge as a recursive "deep-merge". That was narrowed to
 filling absent top-level OS blocks only, because the PUT replaces the stored policy and a recursive
@@ -109,6 +109,8 @@ _None — this fixes the request/state handling of the existing Defend policy ca
 - `fleet-elastic-defend-integration-policy`:
   - REQ-009 (create finalize) and REQ-010 (update) now fill any unconfigured top-level OS block from
     Kibana-sourced data (or a minimal fallback) before sending the finalize/update request.
+  - REQ-006 and REQ-012 are modified for consistency only: REQ-006 notes that a stored `device_control` in a
+    copied OS block is sent as stored; REQ-012 states how `version` and `artifact_manifest` are used.
   - REQ-011 (read/import mapping) now keeps an unconfigured top-level OS attribute null in state
     ("sticky null") instead of mapping the server's synthesized default object back, except on import,
     which has no prior state to stick to.

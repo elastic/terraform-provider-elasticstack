@@ -35,9 +35,9 @@
 ## 3. Update: fetch current policy and fill absent blocks before the PUT
 
 - [ ] 3.1 In `update.go`, before calling `buildFinalizeRequest` (`update.go:81`), add a
-      `fleetclient.GetDefendPackagePolicy(ctx, fleetClient, policyID, spaceID)` call and handle a `nil`
-      result the same way `read.go`/`create.go` do (a not-found diagnostic, since the resource must
-      exist during update).
+      `fleetclient.GetDefendPackagePolicy(ctx, fleetClient, policyID, spaceID)` call and if it returns an
+      error, or a `nil` result, add an error diagnostic and return without sending the PUT. Do not copy
+      `read.go`, which removes the resource from state on `nil`.
 - [ ] 3.2 Extract that response's policy data with the helper from 1.1 and pass it as the `defaults`
       parameter added in 2.2.
 
@@ -79,6 +79,10 @@
       `policy.windows` non-null and API response updates a leaf within it → result reflects the new
       leaf value (unaffected by the sticky-null rule, which only applies to top-level OS attributes).
 
+- [ ] 5.4 Unit test for the update failure path: with a stub Fleet client whose pre-update fetch returns an
+      error, and another returning `nil`, assert an error diagnostic is produced, no update request is
+      sent, and the resource is not removed from state.
+
 ## 6. Acceptance tests
 
 - [ ] 6.1 Extend `TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace`
@@ -118,7 +122,9 @@
       GET that the server-only `windows.advanced` value was removed, and add a case with a `linux`-only map
       asserting the same for `windows.advanced` (REQ-015 whole-map ownership). Any out-of-band `PUT` used to
       set these values must itself contain all three OS blocks with `memory_protection` and
-      `behavior_protection`, or Kibana 9.6 rejects it; follow the out-of-band precedent in `acc_test.go`.
+      `behavior_protection`, or Kibana 9.6 rejects it; the precedent `setDefendAdditionalDatastreamsPermissionsOutOfBand` in `acc_test.go` sends no
+      `inputs`, so build the typed `endpoint` input explicitly and echo the policy's `artifact_manifest`
+      from a prior GET under `config.artifact_manifest`, which Kibana requires.
 - [ ] 6.3d Add an import-then-apply acceptance step: import a policy with full OS blocks into a
       windows-only configuration, apply, and assert via direct GET that `mac` and `linux` protection
       modes are unchanged and the following plan is empty.
