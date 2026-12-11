@@ -460,6 +460,9 @@ func TestRestorePreservedInputConfig_RequestBody(t *testing.T) {
 	policyID := "agent-policy-1"
 	after.PolicyId = &policyID
 	after.PolicyIds = &[]string{policyID}
+	// Kibana before 9.0.0 clears an omitted output_id.
+	outputID := "custom-output"
+	after.OutputId = &outputID
 	afterJSON, err := json.Marshal(map[string]any{"item": after})
 	require.NoError(t, err)
 
@@ -487,10 +490,11 @@ func TestRestorePreservedInputConfig_RequestBody(t *testing.T) {
 	for k := range putBody {
 		keys = append(keys, k)
 	}
-	require.ElementsMatch(t, []string{"version", "inputs", "policy_id", "policy_ids"}, keys)
+	require.ElementsMatch(t, []string{"version", "inputs", "policy_id", "policy_ids", "output_id"}, keys)
 	require.Equal(t, "WzIsMV0=", putBody["version"])
 	require.Equal(t, policyID, putBody["policy_id"])
 	require.Equal(t, []any{policyID}, putBody["policy_ids"])
+	require.Equal(t, outputID, putBody["output_id"])
 	require.Empty(t, putQuery, "the restoring update must use the typed format")
 	require.Equal(t, "application/json", putContentType)
 

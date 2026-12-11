@@ -272,6 +272,7 @@ type restoringRequest struct {
 	Version   *string          `json:"version,omitempty"`
 	PolicyID  *string          `json:"policy_id,omitempty"`
 	PolicyIDs *[]string        `json:"policy_ids,omitempty"`
+	OutputID  *string          `json:"output_id,omitempty"`
 	Inputs    []map[string]any `json:"inputs"`
 }
 
@@ -299,10 +300,10 @@ func readInputConfigSnapshot(ctx context.Context, client *fleet.Client, policyID
 
 // restorePreservedInputConfig writes back any input or stream config that the
 // simplified update removed. The restoring request carries only the version,
-// the agent policy assignment and the inputs. It issues no request when the
-// snapshot is empty, and no update when nothing was removed. When the policy
-// was also written by someone else since the snapshot, it adds a warning and
-// still restores the config.
+// the agent policy assignment, the output and the inputs. It issues no request
+// when the snapshot is empty, and no update when nothing was removed. When the
+// policy was also written by someone else since the snapshot, it adds a
+// warning and still restores the config.
 func restorePreservedInputConfig(ctx context.Context, client *fleet.Client, policyID, spaceID string, snapshot inputConfigSnapshot) diag.Diagnostics {
 	if snapshot.isEmpty() {
 		return nil
@@ -336,8 +337,12 @@ func restorePreservedInputConfig(ctx context.Context, client *fleet.Client, poli
 	// snapshot may hold config removed on purpose in the meantime (for example
 	// an Osquery pack). One revision per update is not a documented contract,
 	// so this is a warning and the config is restored anyway: failing here
-	// would lose the config the simplified update removed. The version token of
-	// the restoring request still guards the restoring read -> write window.
+	// would lose the config the simplified update removed.
+	//
+	// The restoring request carries the version token of the restoring read,
+	// but Kibana does not enforce it on package policy updates (checked on
+	// 8.19.23 and 9.4.2), so a write between the restoring read and the
+	// restoring write is not detected either.
 	if policy.Revision != snapshot.revision+1 {
 		diags.AddWarning(
 			"Integration policy modified during update",
@@ -350,12 +355,14 @@ func restorePreservedInputConfig(ctx context.Context, client *fleet.Client, poli
 		)
 	}
 
-	// Send the agent policy assignment back as read: Kibana 8.x clears
-	// policy_id on a typed update that omits policy_ids.
+	// Send the agent policy assignment and the output back as read: Kibana 8.x
+	// clears policy_id on a typed update that omits policy_ids, and Kibana
+	// before 9.0.0 clears an omitted output_id.
 	body, err := json.Marshal(restoringRequest{
 		Version:   policy.Version,
 		PolicyID:  policy.PolicyId,
 		PolicyIDs: policy.PolicyIds,
+		OutputID:  policy.OutputId,
 		Inputs:    inputs,
 	})
 	if err != nil {

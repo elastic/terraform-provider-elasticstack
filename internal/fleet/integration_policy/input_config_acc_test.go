@@ -77,12 +77,12 @@ func readTypedPolicyInputs(s *terraform.State, resourceAddress string) (*kbapi.P
 }
 
 // setInputConfigOutOfBand writes a marker into the input-level config and the
-// first stream's config of every input through the typed Fleet API, the way
-// Kibana features such as APM or Osquery store data the resource does not
-// manage.
-func setInputConfigOutOfBand(resourceAddress string) resource.TestCheckFunc {
+// first stream's config of every input of the test integration policy through
+// the typed Fleet API, the way Kibana features such as APM or Osquery store
+// data the resource does not manage.
+func setInputConfigOutOfBand() resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		policy, inputs, err := readTypedPolicyInputs(s, resourceAddress)
+		policy, inputs, err := readTypedPolicyInputs(s, integrationPolicyResourceAddress)
 		if err != nil {
 			return err
 		}
@@ -116,11 +116,14 @@ func setInputConfigOutOfBand(resourceAddress string) resource.TestCheckFunc {
 		if err != nil {
 			return err
 		}
+		// Kibana 8.x clears policy_id and output_id on a typed update that
+		// omits them, so both are sent back as read.
 		req := kbapi.PackagePolicyUpdateRequestTypedInputs{
 			Inputs:    &requestInputs,
 			Version:   policy.Version,
 			PolicyId:  policy.PolicyId,
 			PolicyIds: policy.PolicyIds,
+			OutputId:  policy.OutputId,
 		}
 		if _, diags := fleet.UpdatePackagePolicyTyped(context.Background(), apiClient.GetFleetClient(), policy.Id, "", req); diags.HasError() {
 			return fmt.Errorf("error writing input config out of band: %v", diags)
@@ -131,9 +134,9 @@ func setInputConfigOutOfBand(resourceAddress string) resource.TestCheckFunc {
 
 // checkOutOfBandInputConfig asserts the marker written by
 // setInputConfigOutOfBand is still present on the server.
-func checkOutOfBandInputConfig(resourceAddress string) resource.TestCheckFunc {
+func checkOutOfBandInputConfig() resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		_, inputs, err := readTypedPolicyInputs(s, resourceAddress)
+		_, inputs, err := readTypedPolicyInputs(s, integrationPolicyResourceAddress)
 		if err != nil {
 			return err
 		}
@@ -183,8 +186,8 @@ func TestAccResourceIntegrationPolicyPreservesInputConfig(t *testing.T) {
 				ConfigVariables:          vars(),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet(integrationPolicyResourceAddress, "id"),
-					setInputConfigOutOfBand(integrationPolicyResourceAddress),
-					checkOutOfBandInputConfig(integrationPolicyResourceAddress),
+					setInputConfigOutOfBand(),
+					checkOutOfBandInputConfig(),
 				),
 			},
 			{
@@ -194,7 +197,49 @@ func TestAccResourceIntegrationPolicyPreservesInputConfig(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(integrationPolicyResourceAddress, "description", "IntegrationPolicyTest Policy updated"),
 					resource.TestCheckResourceAttr(integrationPolicyResourceAddress, "inputs.tcp-tcp.streams.tcp.generic.vars", tcpGenericVarsExpected8085),
-					checkOutOfBandInputConfig(integrationPolicyResourceAddress),
+					checkOutOfBandInputConfig(),
+				),
+			},
+		},
+	})
+}
+
+// TestAccResourceIntegrationPolicyPreservesInputConfigWithOutput verifies that
+// writing the input config back keeps the policy's output: Kibana before 9.0.0
+// clears output_id on an update that omits it.
+func TestAccResourceIntegrationPolicyPreservesInputConfigWithOutput(t *testing.T) {
+	versionutils.SkipIfUnsupported(t, minVersionOutputID, versionutils.FlavorAny)
+
+	policyName := sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)
+	outputID := policyName + "-output"
+	vars := func() config.Variables {
+		return config.Variables{"policy_name": config.StringVariable(policyName)}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceIntegrationPolicyDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars(),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(integrationPolicyResourceAddress, "output_id", outputID),
+					setInputConfigOutOfBand(),
+					checkOutOfBandInputConfig(),
+					checkPackagePolicyOutputIDOnServer(outputID),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          vars(),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(integrationPolicyResourceAddress, "description", "IntegrationPolicyTest Policy updated"),
+					resource.TestCheckResourceAttr(integrationPolicyResourceAddress, "output_id", outputID),
+					checkOutOfBandInputConfig(),
+					checkPackagePolicyOutputIDOnServer(outputID),
 				),
 			},
 		},
@@ -268,8 +313,8 @@ func TestAccResourceIntegrationPolicyRestoreFailureSavesState(t *testing.T) {
 				ConfigVariables:          vars(),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckNoResourceAttr(integrationPolicyResourceAddress, "force"),
-					setInputConfigOutOfBand(integrationPolicyResourceAddress),
-					checkOutOfBandInputConfig(integrationPolicyResourceAddress),
+					setInputConfigOutOfBand(),
+					checkOutOfBandInputConfig(),
 				),
 			},
 			{

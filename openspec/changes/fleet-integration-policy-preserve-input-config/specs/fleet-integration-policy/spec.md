@@ -72,7 +72,7 @@ After the update succeeds, the resource SHALL read the policy again in the typed
 
 ### Requirement: Update — restoring write (REQ-034)
 
-When at least one value was restored, the resource SHALL submit one typed update containing only the `version` token, `policy_id` and `policy_ids` from the preceding read and the `inputs` array as read, with compiled fields removed. When nothing was restored, it SHALL NOT submit a further update. Errors from the restoring read or update SHALL be returned, and a policy that is not found by the restoring read SHALL be an error.
+When at least one value was restored, the resource SHALL submit one typed update containing only the `version` token, `policy_id`, `policy_ids` and `output_id` from the preceding read and the `inputs` array as read, with compiled fields removed. When nothing was restored, it SHALL NOT submit a further update. Errors from the restoring read or update SHALL be returned, and a policy that is not found by the restoring read SHALL be an error.
 
 #### Scenario: Config survives unchanged
 
@@ -98,13 +98,19 @@ When at least one value was restored, the resource SHALL submit one typed update
 - **WHEN** the resource restores the `config`
 - **THEN** it SHALL return an error and SHALL NOT submit an update
 
-#### Scenario: Restoring write carries only version, agent policy assignment and inputs
+#### Scenario: Restoring write carries only version, agent policy assignment, output and inputs
 
 - **GIVEN** an update that removed input `config`
 - **WHEN** the resource restores it
-- **THEN** the restoring request body SHALL contain only `version`, `policy_id`, `policy_ids` and `inputs`
+- **THEN** the restoring request body SHALL contain only `version`, `policy_id`, `policy_ids`, `output_id` and `inputs`
 - **AND** fields not in the request, such as `name` and `description`, SHALL be left unchanged on the server
-- **AND** `policy_id` and `policy_ids` SHALL keep the values from the preceding read
+- **AND** `policy_id`, `policy_ids` and `output_id` SHALL keep the values from the preceding read
+
+#### Scenario: Output kept on stacks that clear an omitted output_id
+
+- **GIVEN** a stack before 9.0.0 and an integration policy with `output_id` set and input `config` that the update removes
+- **WHEN** Terraform updates the policy and the resource restores the `config`
+- **THEN** the policy SHALL still have the same `output_id` on the server
 
 ### Requirement: Update — warn when the policy was written since the snapshot (REQ-035)
 
