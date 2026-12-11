@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"reflect"
 	"slices"
+	"strings"
 
 	estypes "github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
@@ -113,14 +114,24 @@ func (data *Data) toAPIModel(_ context.Context) (*estypes.InferenceEndpoint, dia
 // toUpdateModel builds the Inference Update API request from the plan. When
 // onlyChangedServiceSettings is set, service_settings carries only the
 // top-level keys whose planned value differs from prior, and is left empty when
-// none differ.
+// none differ. Without prior service_settings to compare with, that request
+// cannot be built, and it returns an error.
 func (data *Data) toUpdateModel(ctx context.Context, prior *Data, onlyChangedServiceSettings bool) (*estypes.InferenceEndpoint, diag.Diagnostics) {
 	endpoint, diags := data.toAPIModel(ctx)
-	if diags.HasError() || !onlyChangedServiceSettings {
+	if diags.HasError() || !onlyChangedServiceSettings || !typeutils.IsKnown(data.ServiceSettings) {
 		return endpoint, diags
 	}
-	if prior == nil || !typeutils.IsKnown(prior.ServiceSettings) || !typeutils.IsKnown(data.ServiceSettings) {
-		return endpoint, diags
+	if prior == nil || !typeutils.IsKnown(prior.ServiceSettings) {
+		// The complete object would be rejected for the settings Elasticsearch
+		// cannot update in place, with an error that does not say why.
+		diags.AddError(
+			"Unable to determine the changed service_settings",
+			"The state of this inference endpoint holds no service_settings to compare the configuration with. "+
+				"Elasticsearch 9.5.0 and later reject an update that carries service settings they cannot update in place, "+
+				"so the provider sends only the settings that changed and needs the previous ones to find them. "+
+				"Refresh the state, for example with `terraform apply -refresh-only`, so that it holds the endpoint's service_settings, or replace the resource.",
+		)
+		return nil, diags
 	}
 
 	changed, err := changedServiceSettings(prior.ServiceSettings.ValueString(), data.ServiceSettings.ValueString())
@@ -142,10 +153,12 @@ var serviceSettingsUpdatedTogether = [][]string{
 
 // changedServiceSettings returns the top-level keys of planned whose value
 // differs from prior, as a JSON object. It returns nil when no key differs.
-// When one key of a serviceSettingsUpdatedTogether group differs, the planned
-// values of the whole group are returned. Keys present only in prior are not
-// returned: the Update API merges the request into the stored settings and
-// cannot remove a key.
+// A key that is null in planned and absent from prior is not a change: sending
+// it would make Elasticsearch reject a key the service does not know. When one
+// key of a serviceSettingsUpdatedTogether group differs, the planned values of
+// the whole group are returned. Keys present only in prior are not returned:
+// the Update API merges the request into the stored settings and cannot remove
+// a key.
 func changedServiceSettings(prior, planned string) (json.RawMessage, error) {
 	var priorSettings, plannedSettings map[string]any
 	if err := json.Unmarshal([]byte(prior), &priorSettings); err != nil {
@@ -158,6 +171,9 @@ func changedServiceSettings(prior, planned string) (json.RawMessage, error) {
 	changed := make(map[string]any)
 	for key, plannedValue := range plannedSettings {
 		priorValue, ok := priorSettings[key]
+		if !ok && plannedValue == nil {
+			continue
+		}
 		if !ok || !reflect.DeepEqual(priorValue, plannedValue) {
 			changed[key] = plannedValue
 		}
@@ -178,6 +194,84 @@ func changedServiceSettings(prior, planned string) (json.RawMessage, error) {
 	}
 
 	return json.Marshal(changed)
+}
+
+// removedSettingsWarning returns a warning when the plan drops settings that
+// prior state has: top-level keys of service_settings or task_settings with a
+// non-null value, or the whole chunking_settings. The Inference Update API
+// merges an update into the stored settings, so the endpoint keeps them while
+// state drops them, and later plans do not show the difference. A changed
+// chunking_settings object replaces the stored one, so keys removed from it
+// are not reported.
+func removedSettingsWarning(prior *Data, plan Data) diag.Diagnostics {
+	if prior == nil {
+		return nil
+	}
+
+	var removed []string
+	serviceKeys := removedKeys(prior.ServiceSettings, plan.ServiceSettings)
+	if len(serviceKeys) > 0 {
+		removed = append(removed, "service_settings keys "+quoteKeys(serviceKeys))
+	}
+	if taskKeys := removedKeys(prior.TaskSettings, plan.TaskSettings); len(taskKeys) > 0 {
+		removed = append(removed, "task_settings keys "+quoteKeys(taskKeys))
+	}
+	if len(decodeSettings(prior.ChunkingSettings.Normalized)) > 0 && plan.ChunkingSettings.IsNull() {
+		removed = append(removed, "chunking_settings")
+	}
+	if len(removed) == 0 {
+		return nil
+	}
+
+	detail := fmt.Sprintf("The configuration no longer has %s, but the Inference Update API cannot remove settings: "+
+		"it merges an update into the stored ones. The endpoint %q keeps them, and Terraform state records the configuration "+
+		"without them, so later plans do not show the difference. Replace the resource to remove them.",
+		strings.Join(removed, "; "), plan.InferenceID.ValueString())
+	if len(serviceKeys) > 0 {
+		detail += " If the endpoint was imported, the service_settings keys can be defaults that Elasticsearch added; " +
+			"add them to the configuration to stop this warning."
+	}
+
+	var diags diag.Diagnostics
+	diags.AddWarning("Removed settings are kept by the inference endpoint", detail)
+	return diags
+}
+
+// removedKeys returns, sorted, the top-level keys that prior holds with a
+// non-null value and planned does not have. A planned value that is null or not
+// a JSON object has no keys.
+func removedKeys(prior, planned jsontypes.Normalized) []string {
+	plannedSettings := decodeSettings(planned)
+	var keys []string
+	for key, value := range decodeSettings(prior) {
+		if _, ok := plannedSettings[key]; !ok && value != nil {
+			keys = append(keys, key)
+		}
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+// decodeSettings decodes a settings JSON object. It returns nil for a value
+// that is null, unknown or not a JSON object; such values are reported by the
+// request conversion, not here.
+func decodeSettings(value jsontypes.Normalized) map[string]any {
+	if !typeutils.IsKnown(value) {
+		return nil
+	}
+	var settings map[string]any
+	if err := json.Unmarshal([]byte(value.ValueString()), &settings); err != nil {
+		return nil
+	}
+	return settings
+}
+
+func quoteKeys(keys []string) string {
+	quoted := make([]string, len(keys))
+	for i, key := range keys {
+		quoted[i] = "`" + key + "`"
+	}
+	return strings.Join(quoted, ", ")
 }
 
 func (data *Data) fromAPIModel(_ context.Context, endpoint *estypes.InferenceEndpointInfo) diag.Diagnostics {

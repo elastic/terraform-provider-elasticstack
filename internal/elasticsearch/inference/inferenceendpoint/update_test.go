@@ -136,20 +136,36 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 			wantBody:      "",
 		},
 		{
-			name:          "all planned service settings are sent when the prior value is null",
-			serverVersion: versionPartial,
+			name:          "before 9.5.0 all planned service settings are sent when the prior value is null",
+			serverVersion: versionBeforeCheck,
 			buildFlavor:   flavorDefault,
 			prior:         testInferenceEndpointModel("", "", ""),
 			plan:          testInferenceEndpointModel(settingsKey2, "", ""),
 			wantBody:      `{"service_settings":` + settingsKey2 + `}`,
 		},
 		{
-			name:          "all planned service settings are sent when the prior value is unknown",
+			name:          "a key that is null in the plan and absent from prior is not sent",
 			serverVersion: versionPartial,
 			buildFlavor:   flavorDefault,
-			prior:         withUnknownServiceSettings(testInferenceEndpointModel("", "", "")),
-			plan:          testInferenceEndpointModel(settingsKey2, "", ""),
-			wantBody:      `{"service_settings":` + settingsKey2 + `}`,
+			prior:         testInferenceEndpointModel(settingsKey1, "", ""),
+			plan:          testInferenceEndpointModel(`{"api_key":"key-2","model_id":"gpt-4o","url":"https://example.com/v1/chat/completions","organization_id":null}`, "", ""),
+			wantBody:      `{"service_settings":{"api_key":"key-2"}}`,
+		},
+		{
+			name:          "a key that is null in the plan and absent from prior is not a change on its own",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(settingsKey1, "", ""),
+			plan:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","url":"https://example.com/v1/chat/completions","organization_id":null}`, "", ""),
+			wantBody:      "",
+		},
+		{
+			name:          "a key that is set in prior and null in the plan is sent as null",
+			serverVersion: versionPartial,
+			buildFlavor:   flavorDefault,
+			prior:         testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","rate_limit":{"requests_per_minute":100}}`, "", ""),
+			plan:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","rate_limit":null}`, "", ""),
+			wantBody:      `{"service_settings":{"rate_limit":null}}`,
 		},
 		{
 			name:          "AWS credentials are sent as a pair when the secret key changes",
@@ -241,84 +257,29 @@ func TestUpdateInferenceEndpoint_RequestBody(t *testing.T) {
 	}
 }
 
-// TestUpdateInferenceEndpoint_VersionLookupFails covers a credential that may
-// manage inference endpoints but may not read the cluster info, which needs
-// the monitor cluster privilege.
+// TestUpdateInferenceEndpoint_VersionLookupFails verifies that an update fails
+// without calling the Update API when the Elasticsearch version cannot be read,
+// for example because the credential lacks the monitor cluster privilege. The
+// request shape depends on the version, and create needs it as well.
 func TestUpdateInferenceEndpoint_VersionLookupFails(t *testing.T) {
 	t.Parallel()
 
-	const (
-		settingsKey1 = `{"api_key":"key-1","model_id":"gpt-4o"}`
-		settingsKey2 = `{"api_key":"key-2","model_id":"gpt-4o"}`
-	)
+	server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{rootStatus: http.StatusForbidden})
+	prior := testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", "")
 
-	t.Run("the complete service settings are sent and the update succeeds", func(t *testing.T) {
-		t.Parallel()
-
-		server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{rootStatus: http.StatusForbidden})
-		prior := testInferenceEndpointModel(settingsKey1, "", "")
-
-		_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
-			Plan:    testInferenceEndpointModel(settingsKey2, "", ""),
-			Prior:   &prior,
-			WriteID: testInferenceID,
-		})
-
-		require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
-		assert.Empty(t, diags.Warnings())
-		bodies := server.updateBodies()
-		require.Len(t, bodies, 1)
-		assert.JSONEq(t, `{"service_settings":`+settingsKey2+`}`, bodies[0])
+	_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+		Plan:    testInferenceEndpointModel(`{"api_key":"key-2","model_id":"gpt-4o"}`, "", ""),
+		Prior:   &prior,
+		WriteID: testInferenceID,
 	})
 
-	t.Run("an update without changed settings still sends the complete service settings", func(t *testing.T) {
-		t.Parallel()
-
-		server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{rootStatus: http.StatusForbidden})
-		prior := testInferenceEndpointModel(settingsKey1, "", "")
-
-		_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
-			Plan:    testInferenceEndpointModel(settingsKey1, "", ""),
-			Prior:   &prior,
-			WriteID: testInferenceID,
-		})
-
-		require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
-		bodies := server.updateBodies()
-		require.Len(t, bodies, 1)
-		assert.JSONEq(t, `{"service_settings":`+settingsKey1+`}`, bodies[0])
-	})
-
-	t.Run("a rejected update explains the missing privilege", func(t *testing.T) {
-		t.Parallel()
-
-		server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
-			rootStatus:   http.StatusForbidden,
-			updateStatus: http.StatusBadRequest,
-		})
-		prior := testInferenceEndpointModel(settingsKey1, "", "")
-
-		_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
-			Plan:    testInferenceEndpointModel(settingsKey2, "", ""),
-			Prior:   &prior,
-			WriteID: testInferenceID,
-		})
-
-		require.True(t, diags.HasError())
-		require.Len(t, diags.Warnings(), 1)
-		detail := diags.Warnings()[0].Detail()
-		assert.Contains(t, detail, "version could not be read")
-		assert.Contains(t, detail, "9.5.0 and later reject")
-		// The resource does not know the version, so the warning is conditional.
-		assert.Contains(t, detail, "If that is the error reported")
-		assert.Contains(t, detail, "`monitor`")
-	})
+	require.True(t, diags.HasError(), "a failed version lookup must fail the update")
+	assert.Empty(t, server.updateBodies(), "no Update API request expected")
 }
 
-// TestUpdateInferenceEndpoint_RejectedUpdateWithKnownVersion verifies that the
-// warning about an unreadable version is not added to an update Elasticsearch
-// rejects when the version was read.
-func TestUpdateInferenceEndpoint_RejectedUpdateWithKnownVersion(t *testing.T) {
+// TestUpdateInferenceEndpoint_RejectedUpdate verifies that an error from the
+// Update API is returned.
+func TestUpdateInferenceEndpoint_RejectedUpdate(t *testing.T) {
 	t.Parallel()
 
 	server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
@@ -339,6 +300,159 @@ func TestUpdateInferenceEndpoint_RejectedUpdateWithKnownVersion(t *testing.T) {
 	bodies := server.updateBodies()
 	require.Len(t, bodies, 1)
 	assert.JSONEq(t, `{"service_settings":{"model_id":"gpt-4o-mini"}}`, bodies[0])
+}
+
+// TestUpdateInferenceEndpoint_PriorServiceSettingsMissing verifies that on
+// 9.5.0 and later, where only the changed service settings may be sent, an
+// update without prior service_settings to compare with fails before the
+// Update API is called instead of sending the complete object.
+func TestUpdateInferenceEndpoint_PriorServiceSettingsMissing(t *testing.T) {
+	t.Parallel()
+
+	for name, prior := range map[string]Data{
+		"null":    testInferenceEndpointModel("", "", ""),
+		"unknown": withUnknownServiceSettings(testInferenceEndpointModel("", "", "")),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
+				serverVersion: versionPartial,
+				buildFlavor:   flavorDefault,
+			})
+
+			_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+				Plan:    testInferenceEndpointModel(`{"api_key":"key-2","model_id":"gpt-4o"}`, "", ""),
+				Prior:   &prior,
+				WriteID: testInferenceID,
+			})
+
+			require.True(t, diags.HasError())
+			assert.Equal(t, "Unable to determine the changed service_settings", diags.Errors()[0].Summary())
+			assert.Contains(t, diags.Errors()[0].Detail(), "Refresh the state")
+			assert.Empty(t, server.updateBodies(), "no Update API request expected")
+		})
+	}
+}
+
+// TestUpdateInferenceEndpoint_RemovedSettingsWarning verifies the warning for
+// settings removed from the configuration, which the Update API cannot remove
+// from the endpoint.
+func TestUpdateInferenceEndpoint_RemovedSettingsWarning(t *testing.T) {
+	t.Parallel()
+
+	const settings = `{"api_key":"key-1","model_id":"gpt-4o"}`
+
+	tests := []struct {
+		name          string
+		serverVersion string
+		prior         Data
+		plan          Data
+		updateStatus  int
+		// wantWarning lists fragments of the expected warning detail. Empty
+		// means no warning is expected.
+		wantWarning []string
+		// wantImportNote is whether the detail mentions imported defaults.
+		wantImportNote bool
+	}{
+		{
+			name:           "service_settings key removed",
+			serverVersion:  versionPartial,
+			prior:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","organization_id":"org-1","rate_limit":{"requests_per_minute":100}}`, "", ""),
+			plan:           testInferenceEndpointModel(settings, "", ""),
+			wantWarning:    []string{"service_settings keys `organization_id`, `rate_limit`", `"test-endpoint"`, "Replace the resource"},
+			wantImportNote: true,
+		},
+		{
+			name:          "task_settings key removed while another one changes",
+			serverVersion: versionPartial,
+			prior:         testInferenceEndpointModel(settings, `{"user":"a","temperature":0.5}`, ""),
+			plan:          testInferenceEndpointModel(settings, `{"user":"b"}`, ""),
+			wantWarning:   []string{"task_settings keys `temperature`"},
+		},
+		{
+			name:          "task_settings removed",
+			serverVersion: versionPartial,
+			prior:         testInferenceEndpointModel(settings, `{"user":"a"}`, ""),
+			plan:          testInferenceEndpointModel(settings, "", ""),
+			wantWarning:   []string{"task_settings keys `user`"},
+		},
+		{
+			name:          "chunking_settings removed",
+			serverVersion: versionPartial,
+			prior:         testInferenceEndpointModel(settings, "", `{"strategy":"word","max_chunk_size":100,"overlap":10}`),
+			plan:          testInferenceEndpointModel(settings, "", ""),
+			wantWarning:   []string{"chunking_settings"},
+		},
+		{
+			name:           "before 9.5.0 a removed key is reported as well",
+			serverVersion:  versionBeforeCheck,
+			prior:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","organization_id":"org-1"}`, "", ""),
+			plan:           testInferenceEndpointModel(settings, "", ""),
+			wantWarning:    []string{"service_settings keys `organization_id`"},
+			wantImportNote: true,
+		},
+		{
+			name:          "a key whose prior value is null is not reported",
+			serverVersion: versionPartial,
+			prior:         testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","organization_id":null}`, "", ""),
+			plan:          testInferenceEndpointModel(settings, "", ""),
+		},
+		{
+			name:          "a key removed from chunking_settings is not reported",
+			serverVersion: versionPartial,
+			prior:         testInferenceEndpointModel(settings, "", `{"strategy":"sentence","max_chunk_size":100,"sentence_overlap":1}`),
+			plan:          testInferenceEndpointModel(settings, "", `{"strategy":"sentence","max_chunk_size":100}`),
+		},
+		{
+			name:          "nothing removed",
+			serverVersion: versionPartial,
+			prior:         testInferenceEndpointModel(settings, `{"user":"a"}`, ""),
+			plan:          testInferenceEndpointModel(`{"api_key":"key-2","model_id":"gpt-4o"}`, `{"user":"a"}`, ""),
+		},
+		{
+			name:          "a rejected update carries no warning",
+			serverVersion: versionPartial,
+			prior:         testInferenceEndpointModel(settings, `{"user":"a","temperature":0.5}`, ""),
+			plan:          testInferenceEndpointModel(settings, `{"user":"b"}`, ""),
+			updateStatus:  http.StatusBadRequest,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
+				serverVersion: tt.serverVersion,
+				buildFlavor:   flavorDefault,
+				updateStatus:  tt.updateStatus,
+			})
+
+			_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+				Plan:    tt.plan,
+				Prior:   &tt.prior,
+				WriteID: testInferenceID,
+			})
+
+			require.Equal(t, tt.updateStatus != 0, diags.HasError(), "unexpected diagnostics: %s", diags)
+			if len(tt.wantWarning) == 0 {
+				assert.Empty(t, diags.Warnings())
+				return
+			}
+			require.Len(t, diags.Warnings(), 1, "%s", diags)
+			assert.Equal(t, "Removed settings are kept by the inference endpoint", diags.Warnings()[0].Summary())
+			detail := diags.Warnings()[0].Detail()
+			for _, fragment := range tt.wantWarning {
+				assert.Contains(t, detail, fragment)
+			}
+			if tt.wantImportNote {
+				assert.Contains(t, detail, "If the endpoint was imported")
+			} else {
+				assert.NotContains(t, detail, "If the endpoint was imported")
+			}
+		})
+	}
 }
 
 // TestUpdateInferenceEndpoint_InvalidSettingsSendNoUpdate verifies that

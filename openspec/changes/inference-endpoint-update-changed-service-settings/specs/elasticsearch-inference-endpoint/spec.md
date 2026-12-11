@@ -24,7 +24,7 @@ The resource SHALL use the Elasticsearch Inference Put API to create inference e
 
 ### Requirement: JSON validation and request mapping (REQ-013–REQ-016)
 
-On create and update, the resource SHALL parse `service_settings`, `task_settings`, and `chunking_settings` from Terraform JSON strings into API request objects. If any configured value is not valid JSON, or is a JSON array, string, number or boolean, the resource SHALL return an error diagnostic and SHALL NOT call the Inference Put API or the Inference Update API. A `service_settings` value that is JSON `null` SHALL be rejected in the same way. JSON `null` in `task_settings` or `chunking_settings` is not rejected by the resource. The create request SHALL include `service`, and MAY include `task_type`, `service_settings`, `task_settings`, and `chunking_settings`. The update request SHALL omit immutable `service` from the request body, SHALL carry `service_settings` as defined in REQ-024, REQ-026 and REQ-027, and MAY include `task_settings` and `chunking_settings`.
+On create and update, the resource SHALL parse `service_settings`, `task_settings`, and `chunking_settings` from Terraform JSON strings into API request objects. If any configured value is not valid JSON, or is a JSON array, string, number or boolean, the resource SHALL return an error diagnostic and SHALL NOT call the Inference Put API or the Inference Update API. A `service_settings` value that is JSON `null` SHALL be rejected in the same way. JSON `null` in `task_settings` or `chunking_settings` is not rejected by the resource. The create request SHALL include `service`, and MAY include `task_type`, `service_settings`, `task_settings`, and `chunking_settings`. The update request SHALL omit immutable `service` from the request body, SHALL carry `service_settings` as defined in REQ-024 and REQ-027, and MAY include `task_settings` and `chunking_settings`.
 
 #### Scenario: Invalid service settings JSON
 
@@ -72,9 +72,7 @@ On create, the resource SHALL call the Inference Put API for the configured endp
 
 ### Requirement: Update — service settings sent to the Update API (REQ-024)
 
-When the resource has read the cluster info and the connected Elasticsearch is serverless, whatever version it reports, or is version `9.5.0` or later, the `service_settings` of the update request SHALL contain the top-level keys whose planned value differs from the value in prior state, compared as JSON values, each with its complete planned value. It SHALL contain no other key, with one exception: the keys REQ-027 adds. A key that is absent from prior state counts as changed, also when Elasticsearch already stores the planned value for it as a default. A key that is present in prior state and absent from the plan SHALL NOT be sent. When no key differs, the update request SHALL omit `service_settings`.
-
-The update request SHALL instead contain the complete planned `service_settings` in three cases: the connected Elasticsearch is not serverless and is older than `9.5.0`; its version cannot be read (REQ-026); or the `service_settings` in prior state is null or unknown.
+On serverless Elasticsearch, or on version `9.5.0` or later, the `service_settings` of the update request SHALL contain only the top-level keys whose planned JSON value differs from prior state, plus the keys REQ-027 adds. A key absent from prior state counts as changed unless its planned value is null. A key only in prior state SHALL NOT be sent. When no key differs, the request SHALL omit `service_settings`. On other versions it SHALL contain the complete planned `service_settings`.
 
 #### Scenario: Rotated secret
 
@@ -119,15 +117,28 @@ The update request SHALL instead contain the complete planned `service_settings`
 - **WHEN** the update request body is built
 - **THEN** the request body SHALL contain the complete planned `service_settings`
 
+#### Scenario: Key that is null in the plan and absent from prior state
+
+- **GIVEN** Elasticsearch `9.5.0` and prior state `service_settings` without `organization_id`
+- **WHEN** an update plans `organization_id = null` and changes `api_key`
+- **THEN** the update request SHALL contain `service_settings = {"api_key": ...}` without `organization_id`
+
 #### Scenario: Prior service settings are null or unknown
 
 - **GIVEN** Elasticsearch `9.5.0` and prior state whose `service_settings` is null or unknown
+- **WHEN** update runs
+- **THEN** the resource SHALL return an error diagnostic that says to refresh the state or replace the resource
+- **AND** it SHALL NOT call the Inference Update API
+
+#### Scenario: Prior service settings are null before 9.5.0
+
+- **GIVEN** Elasticsearch `9.4.9` that is not serverless and prior state whose `service_settings` is null
 - **WHEN** the update request body is built
 - **THEN** the request body SHALL contain the complete planned `service_settings`
 
 ### Requirement: Update — no request when there is nothing to send (REQ-025)
 
-When the update request would contain none of `service_settings`, `task_settings` and `chunking_settings`, the resource SHALL NOT call the Inference Update API. It SHALL then perform the read that follows every update, and SHALL complete the update without an error unless that read fails. Planned `task_settings` and `chunking_settings` are part of every update request, so this applies only when the plan has neither. That includes an update that removes them from the configuration: nothing is sent for the removal and the endpoint keeps them.
+When the update request would contain none of `service_settings`, `task_settings` and `chunking_settings`, the resource SHALL NOT call the Inference Update API. It SHALL then perform the read that follows every update, and SHALL complete the update without an error unless that read fails. Planned `task_settings` and `chunking_settings` are part of every update request, so this applies only when the plan has neither. That includes an update that removes them from the configuration: nothing is sent for the removal, the endpoint keeps them, and REQ-028 applies.
 
 #### Scenario: Only the update timeout changes
 
@@ -144,28 +155,14 @@ When the update request would contain none of `service_settings`, `task_settings
 
 ### Requirement: Update — Elasticsearch version cannot be read (REQ-026)
 
-Reading the Elasticsearch version requires the `monitor` cluster privilege, which a credential limited to managing inference endpoints does not have. When the version cannot be read, the resource SHALL NOT fail the update for that reason and SHALL send the complete planned `service_settings`. When the Inference Update API then returns an error, the resource SHALL add a warning diagnostic stating that the version could not be read, that Elasticsearch `9.5.0` and later reject the complete `service_settings`, and that reading the version requires the `monitor` cluster privilege. The warning SHALL NOT state that this is the cause of the error, because the resource does not know the version. When the version was read, the resource SHALL NOT add this warning.
+The resource SHALL read the Elasticsearch version before it builds the update request, as it does on create. When the version cannot be read, for example because the credential lacks the `monitor` cluster privilege, the resource SHALL return the error and SHALL NOT call the Inference Update API.
 
 #### Scenario: Credential without the monitor privilege
 
 - **GIVEN** a credential that may manage inference endpoints and may not read the cluster info
-- **WHEN** an update changes only `api_key`
-- **THEN** the update request SHALL contain the complete planned `service_settings`
-- **AND** a successful Update API response SHALL complete the update without a warning
-
-#### Scenario: Rejected update names the missing privilege
-
-- **GIVEN** the version cannot be read and the Inference Update API returns an error
 - **WHEN** update runs
-- **THEN** Terraform diagnostics SHALL include the API error
-- **AND** a warning that names the `monitor` cluster privilege
-
-#### Scenario: Rejected update when the version was read
-
-- **GIVEN** Elasticsearch `9.5.0` and an update that changes only `model_id`
-- **WHEN** the Inference Update API returns an error
-- **THEN** Terraform diagnostics SHALL include the API error
-- **AND** SHALL NOT include a warning about the Elasticsearch version
+- **THEN** Terraform diagnostics SHALL include the error of the version lookup
+- **AND** the resource SHALL NOT call the Inference Update API
 
 ### Requirement: Update — settings that Elasticsearch accepts only together (REQ-027)
 
@@ -183,3 +180,25 @@ Elasticsearch rejects an update that carries one of `access_key` and `secret_key
 - **GIVEN** Elasticsearch `9.5.0` and prior state `service_settings` with `access_key = "access-1"` and `secret_key = "secret-1"`
 - **WHEN** an update plans `secret_key = "secret-2"` and leaves `access_key` unchanged
 - **THEN** the update request SHALL contain `service_settings = {"access_key": "access-1", "secret_key": "secret-2"}`
+
+### Requirement: Update — warn about removed settings (REQ-028)
+
+The Inference Update API cannot remove settings. When an update succeeds and the plan lacks a top-level key of `service_settings` or `task_settings` that prior state holds with a non-null value, or lacks `chunking_settings` that prior state holds, the resource SHALL add one warning that names them, states that the endpoint keeps them and that replacing the resource removes them. Keys removed from a configured `chunking_settings` SHALL NOT be reported.
+
+#### Scenario: Service settings key removed
+
+- **GIVEN** prior state `service_settings` containing `organization_id = "org-1"`
+- **WHEN** an update plans `service_settings` without `organization_id`
+- **THEN** the update SHALL succeed with a warning that names `organization_id`
+
+#### Scenario: Task settings removed
+
+- **GIVEN** prior state with `task_settings = {"user": "a"}`
+- **WHEN** an update plans no `task_settings`
+- **THEN** the update SHALL succeed with a warning that names `user`
+
+#### Scenario: Rejected update
+
+- **GIVEN** an update that removes a `task_settings` key and that the Inference Update API rejects
+- **WHEN** update runs
+- **THEN** Terraform diagnostics SHALL include the API error and SHALL NOT include the warning

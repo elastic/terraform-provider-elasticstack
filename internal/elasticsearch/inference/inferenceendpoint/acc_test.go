@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
@@ -446,6 +447,66 @@ func TestAccResourceInferenceEndpointUpdateWithoutSettingsChange(t *testing.T) {
 				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
 				PlanOnly:                 true,
 				ExpectNonEmptyPlan:       false,
+			},
+		},
+	})
+}
+
+// updateReachedServiceValidation matches the error Elasticsearch returns when
+// it accepted an update request and the call that validates the endpoint
+// against the inference service failed. An update rejected for carrying
+// service settings that cannot be updated in place fails before that call,
+// with an error about settings unknown to the service.
+var updateReachedServiceValidation = regexp.MustCompile(`validation\s+call\s+to\s+service\s+threw\s+an\s+exception`)
+
+// TestAccResourceInferenceEndpointUpdateReachesServiceValidation verifies the
+// content of in-place update requests without a real API key. The endpoint's
+// url points at a closed local port, so every update that Elasticsearch
+// accepts fails at its validation call to the service with a connection error.
+// From 9.5.0 an update that resends the unchanged service settings is rejected
+// before that call, so the expected error shows that only the changed settings
+// were sent.
+func TestAccResourceInferenceEndpointUpdateReachesServiceValidation(t *testing.T) {
+	skipFunc := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinVersionPartialServiceSettingsUpdate)
+	if skip, err := skipFunc(); err != nil {
+		t.Fatalf("failed to check version: %v", err)
+	} else if skip {
+		t.Skipf("Test requires Elasticsearch v%s or higher", inferenceendpoint.MinVersionPartialServiceSettingsUpdate)
+	}
+
+	inferenceID := fmt.Sprintf("test-inference-%s", sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum))
+	vars := func(apiKey, user string) config.Variables {
+		return config.Variables{
+			"inference_id": config.StringVariable(inferenceID),
+			"api_key":      config.StringVariable(apiKey),
+			"user":         config.StringVariable(user),
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t); skipValidateAndStart(t) },
+		CheckDestroy: checkInferenceEndpointDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          vars("fake-key-1", "a"),
+				Check:                    resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "inference_id", inferenceID),
+			},
+			// Rotating the API key sends only api_key.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          vars("fake-key-2", "a"),
+				ExpectError:              updateReachedServiceValidation,
+			},
+			// Unchanged service_settings with configured task_settings sends
+			// only task_settings. The failed rotation left the state as it was.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          vars("fake-key-1", "b"),
+				ExpectError:              updateReachedServiceValidation,
 			},
 		},
 	})
