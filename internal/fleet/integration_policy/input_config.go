@@ -18,7 +18,6 @@
 package integrationpolicy
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -32,10 +31,12 @@ import (
 // carries enabled/vars/streams/condition per input. Kibana rebuilds every input
 // from the package template and drops the input- and stream-level `config`
 // objects, which are written by Kibana itself or by other Kibana features (for
-// example the APM plugin's source map and agent configuration API keys, or
-// Osquery packs) and are not managed by this resource. The helpers below
-// snapshot that `config` before the update and write back whatever the update
-// removed.
+// example Osquery packs, or the APM plugin's source map and agent
+// configuration API keys on stacks without elastic/kibana#274647) and are not
+// managed by this resource. The helpers below snapshot that `config` before the
+// update and write back whatever the update removed.
+//
+// This is a workaround for elastic/kibana#310037; #5570 tracks removing it.
 
 const (
 	inputConfigKey     = "config"
@@ -206,10 +207,10 @@ func fillConfig(element map[string]any, prior map[string]any) bool {
 	return true
 }
 
-// typedRequestInputs strips the compiled fields from typed inputs read from the
-// API and converts them to the typed update request shape. It also returns the
-// JSON encoding of that request shape, which is what would be sent.
-func typedRequestInputs(inputs []map[string]any) ([]kbapi.PackagePolicyRequestTypedInput, []byte, error) {
+// stripCompiledFields removes the fields that Kibana compiles from the package
+// template (`compiled_input`, `compiled_stream`) from typed inputs read from
+// the API, so that the inputs can be sent back in an update request.
+func stripCompiledFields(inputs []map[string]any) {
 	for _, input := range inputs {
 		delete(input, compiledInputKey)
 		streams, _ := input[inputStreamsKey].([]any)
@@ -219,26 +220,13 @@ func typedRequestInputs(inputs []map[string]any) ([]kbapi.PackagePolicyRequestTy
 			}
 		}
 	}
-	data, err := json.Marshal(inputs)
-	if err != nil {
-		return nil, nil, err
-	}
-	var requestInputs []kbapi.PackagePolicyRequestTypedInput
-	if err := json.Unmarshal(data, &requestInputs); err != nil {
-		return nil, nil, err
-	}
-	encoded, err := json.Marshal(requestInputs)
-	if err != nil {
-		return nil, nil, err
-	}
-	return requestInputs, encoded, nil
 }
 
 // restoreInputConfig merges the snapshot into the inputs of a package policy
-// read in the typed format after an update. It returns the inputs to send in a
-// typed update request (compiled fields removed) and whether any config was
-// restored. When nothing was restored the returned inputs are nil.
-func restoreInputConfig(snapshot inputConfigSnapshot, policy *kbapi.PackagePolicy) ([]kbapi.PackagePolicyRequestTypedInput, bool, error) {
+// read in the typed format after an update. It returns those inputs as read,
+// with the config restored and the compiled fields removed, and whether any
+// config was restored. When nothing was restored the returned inputs are nil.
+func restoreInputConfig(snapshot inputConfigSnapshot, policy *kbapi.PackagePolicy) ([]map[string]any, bool, error) {
 	if snapshot.isEmpty() {
 		return nil, false, nil
 	}
@@ -271,27 +259,20 @@ func restoreInputConfig(snapshot inputConfigSnapshot, policy *kbapi.PackagePolic
 	if !changed {
 		return nil, false, nil
 	}
+	stripCompiledFields(inputs)
+	return inputs, true, nil
+}
 
-	requestInputs, restored, err := typedRequestInputs(inputs)
-	if err != nil {
-		return nil, false, err
-	}
-
-	// The typed request omits some nulls (a config entry's null `value`, `type`
-	// or `frozen`), so a restored null can encode to the same request as the
-	// current inputs. Nothing would be restored then; send no update.
-	current, err := rawTypedInputs(policy)
-	if err != nil {
-		return nil, false, err
-	}
-	_, unchanged, err := typedRequestInputs(current)
-	if err != nil {
-		return nil, false, err
-	}
-	if bytes.Equal(restored, unchanged) {
-		return nil, false, nil
-	}
-	return requestInputs, true, nil
+// restoringRequest is the body of the typed update that writes restored config
+// back. The inputs are sent as read instead of through the generated
+// kbapi.PackagePolicyRequestTypedInput type, which drops whatever it does not
+// model: fields Kibana adds to inputs or streams before the client is
+// regenerated, and config entries not shaped {value, type, frozen}.
+type restoringRequest struct {
+	Version   *string          `json:"version,omitempty"`
+	PolicyID  *string          `json:"policy_id,omitempty"`
+	PolicyIDs *[]string        `json:"policy_ids,omitempty"`
+	Inputs    []map[string]any `json:"inputs"`
 }
 
 // readInputConfigSnapshot reads the package policy in the typed format and
@@ -319,8 +300,9 @@ func readInputConfigSnapshot(ctx context.Context, client *fleet.Client, policyID
 // restorePreservedInputConfig writes back any input or stream config that the
 // simplified update removed. The restoring request carries only the version,
 // the agent policy assignment and the inputs. It issues no request when the
-// snapshot is empty, and no update when nothing was removed. It refuses to
-// restore when the policy was written by anyone else since the snapshot.
+// snapshot is empty, and no update when nothing was removed. When the policy
+// was also written by someone else since the snapshot, it adds a warning and
+// still restores the config.
 func restorePreservedInputConfig(ctx context.Context, client *fleet.Client, policyID, spaceID string, snapshot inputConfigSnapshot) diag.Diagnostics {
 	if snapshot.isEmpty() {
 		return nil
@@ -347,32 +329,40 @@ func restorePreservedInputConfig(ctx context.Context, client *fleet.Client, poli
 		return diags
 	}
 
-	// Kibana bumps the revision by exactly one on every update, and the
-	// simplified update ignores the version token, so it cannot be made
-	// conditional on the snapshot. Any revision other than the snapshot's plus
-	// one means another client wrote the policy since the snapshot, and the
-	// snapshot may hold config that was deliberately removed in the meantime
-	// (for example an Osquery pack). Restoring it would bring that back.
+	// The simplified update ignores the version token, so it cannot be made
+	// conditional on the snapshot. Kibana bumps the revision by one per update,
+	// so any other revision means the policy was also written after the
+	// snapshot, by another client or by Kibana in the background, and the
+	// snapshot may hold config removed on purpose in the meantime (for example
+	// an Osquery pack). One revision per update is not a documented contract,
+	// so this is a warning and the config is restored anyway: failing here
+	// would lose the config the simplified update removed. The version token of
+	// the restoring request still guards the restoring read -> write window.
 	if policy.Revision != snapshot.revision+1 {
-		diags.AddError(
+		diags.AddWarning(
 			"Integration policy modified during update",
-			fmt.Sprintf("The integration policy %q was modified by another client while it was being updated "+
-				"(revision %d before the update, %d after it, expected %d). The input config read before the update "+
-				"may no longer be current, so it was not written back.",
+			fmt.Sprintf("The integration policy %q was also written by another client, or by Kibana in the background, "+
+				"while it was being updated (revision %d before the update, %d after it, expected %d). The input and "+
+				"stream config read before the update was written back. If that other write removed config on purpose, "+
+				"for example an Osquery pack, it has been restored: check the integration policy in Kibana and remove "+
+				"it again where needed.",
 				policyID, int64(snapshot.revision), int64(policy.Revision), int64(snapshot.revision)+1),
 		)
-		return diags
 	}
 
 	// Send the agent policy assignment back as read: Kibana 8.x clears
 	// policy_id on a typed update that omits policy_ids.
-	req := kbapi.PackagePolicyUpdateRequestTypedInputs{
-		Inputs:    &inputs,
+	body, err := json.Marshal(restoringRequest{
 		Version:   policy.Version,
-		PolicyId:  policy.PolicyId,
-		PolicyIds: policy.PolicyIds,
+		PolicyID:  policy.PolicyId,
+		PolicyIDs: policy.PolicyIds,
+		Inputs:    inputs,
+	})
+	if err != nil {
+		diags.AddError("Failed to restore integration policy input config", err.Error())
+		return diags
 	}
-	_, updateDiags := fleet.UpdatePackagePolicyTyped(ctx, client, policyID, spaceID, req)
+	_, updateDiags := fleet.UpdatePackagePolicyTypedJSON(ctx, client, policyID, spaceID, body)
 	diags.Append(updateDiags...)
 	return diags
 }
@@ -381,34 +371,41 @@ func restorePreservedInputConfig(ctx context.Context, client *fleet.Client, poli
 // writes back any input or stream config it removed. The config is
 // snapshotted first; when that read fails no update is sent, since the update
 // would otherwise drop the config without any way to restore it.
+//
+// An error in diags means the update was not applied, and policy is nil.
+// Otherwise policy is the response of the simplified update, and restoreDiags
+// holds the warnings and errors of writing the config back. The simplified
+// update is applied whether or not the restore succeeds, so the caller saves
+// state from policy before it reports restoreDiags.
+//
+// TODO(#5570): remove this workaround, and the second write it adds, once
+// elastic/kibana#310037 is fixed.
 func updatePackagePolicyPreservingInputConfig(
 	ctx context.Context, client *fleet.Client, policyID, spaceID string, body kbapi.PackagePolicyRequestMappedInputs,
-) (*kbapi.PackagePolicy, diag.Diagnostics) {
+) (policy *kbapi.PackagePolicy, restoreDiags diag.Diagnostics, diags diag.Diagnostics) {
 	snapshot, diags := readInputConfigSnapshot(ctx, client, policyID, spaceID)
 	if diags.HasError() {
-		return nil, diags
+		return nil, nil, diags
 	}
 
 	policy, updateDiags := fleet.UpdatePackagePolicy(ctx, client, policyID, spaceID, body)
 	diags.Append(updateDiags...)
 	if diags.HasError() {
-		return nil, diags
+		return nil, nil, diags
 	}
 
-	restoreDiags := restorePreservedInputConfig(ctx, client, policyID, spaceID, snapshot)
-	diags.Append(restoreDiags...)
+	restoreDiags = restorePreservedInputConfig(ctx, client, policyID, spaceID, snapshot)
 	if restoreDiags.HasError() {
 		// The simplified update has been applied at this point, so any config it
 		// removed is gone from the server, and the next update's snapshot will
 		// not contain it either.
-		diags.AddError(
+		restoreDiags.AddError(
 			"Integration policy input config not restored",
 			fmt.Sprintf("The integration policy %q was updated, but any input or stream config the update removed "+
 				"could not be written back (see the other errors). Re-running apply does not restore it, because the "+
 				"next update reads the policy without that config. Check the input config of the integration policy "+
-				"in Kibana, for example APM API keys or Osquery packs, and recreate it where needed.", policyID),
+				"in Kibana, for example Osquery packs, and recreate it where needed.", policyID),
 		)
-		return nil, diags
 	}
-	return policy, diags
+	return policy, restoreDiags, diags
 }

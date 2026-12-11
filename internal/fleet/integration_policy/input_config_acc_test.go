@@ -21,7 +21,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"regexp"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
@@ -29,6 +36,7 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/fleet"
 	"github.com/elastic/terraform-provider-elasticstack/internal/versionutils"
+	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -193,6 +201,95 @@ func TestAccResourceIntegrationPolicyPreservesInputConfig(t *testing.T) {
 	})
 }
 
+// typedUpdateFailingProxy forwards requests to Kibana. While failing is set,
+// it answers typed (non-simplified) package policy updates with an error
+// instead of forwarding them, so that writing the input config back fails
+// after the simplified update has been applied.
+type typedUpdateFailingProxy struct {
+	server  *httptest.Server
+	failing atomic.Bool
+}
+
+func newTypedUpdateFailingProxy(t *testing.T, upstreamEndpoint string) *typedUpdateFailingProxy {
+	t.Helper()
+	upstream, err := url.Parse(upstreamEndpoint)
+	if err != nil {
+		t.Fatalf("parse proxy upstream endpoint: %v", err)
+	}
+	proxy := &typedUpdateFailingProxy{}
+	reverseProxy := httputil.NewSingleHostReverseProxy(upstream)
+	proxy.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		typedPackagePolicyUpdate := r.Method == http.MethodPut &&
+			strings.Contains(r.URL.Path, "/api/fleet/package_policies/") &&
+			r.URL.Query().Get("format") != "simplified"
+		if proxy.failing.Load() && typedPackagePolicyUpdate {
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusInternalServerError)
+			_, _ = w.Write([]byte(`{"statusCode":500,"error":"Internal Server Error","message":"typed update rejected by the acceptance test"}`))
+			return
+		}
+		reverseProxy.ServeHTTP(w, r)
+	}))
+	t.Cleanup(proxy.server.Close)
+	return proxy
+}
+
+// TestAccResourceIntegrationPolicyRestoreFailureSavesState verifies that when
+// writing the input config back fails, the resource reports the error but
+// still saves the state of the simplified update, which has been applied.
+// `force` is not read back from the API, so the plan after the failed apply is
+// only empty when the failed apply saved the new state.
+func TestAccResourceIntegrationPolicyRestoreFailureSavesState(t *testing.T) {
+	acctest.SkipIfNotAcceptanceTest(t)
+	versionutils.SkipIfUnsupported(t, minVersionIntegrationPolicy, versionutils.FlavorAny)
+
+	upstreamEndpoint := strings.TrimSpace(os.Getenv("KIBANA_ENDPOINT"))
+	if upstreamEndpoint == "" {
+		t.Fatal("KIBANA_ENDPOINT must be set")
+	}
+	proxy := newTypedUpdateFailingProxy(t, upstreamEndpoint)
+	t.Setenv("KIBANA_ENDPOINT", proxy.server.URL)
+	if _, ok := os.LookupEnv("FLEET_ENDPOINT"); ok {
+		t.Setenv("FLEET_ENDPOINT", proxy.server.URL)
+	}
+
+	policyName := sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)
+	vars := func() config.Variables {
+		return config.Variables{"policy_name": config.StringVariable(policyName)}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceIntegrationPolicyDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars(),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckNoResourceAttr(integrationPolicyResourceAddress, "force"),
+					setInputConfigOutOfBand(integrationPolicyResourceAddress),
+					checkOutOfBandInputConfig(integrationPolicyResourceAddress),
+				),
+			},
+			{
+				PreConfig:                func() { proxy.failing.Store(true) },
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          vars(),
+				ExpectError:              regexp.MustCompile(`Integration policy input config not restored`),
+			},
+			{
+				PreConfig:                func() { proxy.failing.Store(false) },
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          vars(),
+				PlanOnly:                 true,
+			},
+		},
+	})
+}
+
 // checkAPMAPIKeysInConfig asserts the API keys Kibana's APM plugin stores in
 // the APM input config are present on the server.
 func checkAPMAPIKeysInConfig(resourceAddress string) resource.TestCheckFunc {
@@ -224,12 +321,25 @@ func checkAPMAPIKeysInConfig(resourceAddress string) resource.TestCheckFunc {
 	}
 }
 
-// TestAccResourceIntegrationPolicyAPMPreservesAPIKeys covers the reported
-// impact: Kibana's APM plugin stores the source map and agent configuration
-// API keys in the APM input config, and an update of the policy must not
-// remove them.
+// versionsWithoutAPMAPIKeysFix are the stack versions (from
+// minVersionIntegrationPolicy on) without elastic/kibana#274647. From 8.19.18,
+// 9.3.7, 9.4.4 and 9.5.0 on, Kibana's APM plugin puts its API keys back itself
+// when a package policy is updated.
+var versionsWithoutAPMAPIKeysFix = []version.Constraints{
+	version.MustConstraints(version.NewConstraint(">= 8.10.0, < 8.19.18")),
+	version.MustConstraints(version.NewConstraint(">= 9.0.0, < 9.3.7")),
+	version.MustConstraints(version.NewConstraint(">= 9.4.0, < 9.4.4")),
+}
+
+// TestAccResourceIntegrationPolicyAPMPreservesAPIKeys is a regression guard
+// for stacks without elastic/kibana#274647: Kibana's APM plugin stores the
+// source map and agent configuration API keys in the APM input config, and an
+// update of the policy must not remove them. On stacks with that fix Kibana
+// restores the keys itself, so the test would pass without the resource's
+// restore step and is skipped. TestAccResourceIntegrationPolicyPreservesInputConfig
+// covers the restore step on every version.
 func TestAccResourceIntegrationPolicyAPMPreservesAPIKeys(t *testing.T) {
-	versionutils.SkipIfUnsupported(t, minVersionIntegrationPolicy, versionutils.FlavorAny)
+	versionutils.SkipIfUnsupportedAnyConstraints(t, versionutils.FlavorStateful, versionsWithoutAPMAPIKeysFix...)
 
 	policyName := sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)
 	vars := func() config.Variables {

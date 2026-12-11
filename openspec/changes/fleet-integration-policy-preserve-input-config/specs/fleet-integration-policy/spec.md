@@ -4,9 +4,17 @@
 
 The resource SHALL NOT remove input-level or stream-level `config` values from a package policy when it updates the policy. This data is written by Kibana or other Kibana features and is not managed by the resource.
 
-#### Scenario: APM API keys survive a Terraform update
+#### Scenario: Config written by another Kibana feature survives a Terraform update
 
-- **GIVEN** an APM integration policy whose input `config["apm-server"].value` contains `rum.source_mapping.elasticsearch.api_key` and `agent.config.elasticsearch.api_key` written by Kibana
+- **GIVEN** an integration policy whose input and stream `config` hold values written outside Terraform, such as the packs Osquery assigns in `config.osquery.value.packs`
+- **WHEN** a Terraform update changes the policy
+- **THEN** the updated policy SHALL contain the change
+- **AND** the input and stream `config` SHALL still contain those values
+
+#### Scenario: APM API keys survive a Terraform update on stacks without the Kibana fix
+
+- **GIVEN** a stack without elastic/kibana#274647 (that fix ships in 8.19.18, 9.3.7, 9.4.4 and 9.5.0)
+- **AND** an APM integration policy whose input `config["apm-server"].value` contains `rum.source_mapping.elasticsearch.api_key` and `agent.config.elasticsearch.api_key` written by Kibana
 - **WHEN** a Terraform update changes an input var
 - **THEN** the updated policy SHALL contain the changed var
 - **AND** the input `config` SHALL still contain both API keys
@@ -64,7 +72,7 @@ After the update succeeds, the resource SHALL read the policy again in the typed
 
 ### Requirement: Update — restoring write (REQ-034)
 
-When at least one value was restored, the resource SHALL submit one typed update containing only the `version` token, `policy_id` and `policy_ids` from the preceding read and the full `inputs` array with compiled fields removed. When nothing was restored, or the request would carry the same `inputs` as the policy already holds, it SHALL NOT submit a further update. Errors from the restoring read or update SHALL be returned, and a policy that is not found by the restoring read SHALL be an error.
+When at least one value was restored, the resource SHALL submit one typed update containing only the `version` token, `policy_id` and `policy_ids` from the preceding read and the `inputs` array as read, with compiled fields removed. When nothing was restored, it SHALL NOT submit a further update. Errors from the restoring read or update SHALL be returned, and a policy that is not found by the restoring read SHALL be an error.
 
 #### Scenario: Config survives unchanged
 
@@ -72,11 +80,17 @@ When at least one value was restored, the resource SHALL submit one typed update
 - **WHEN** Terraform updates the policy
 - **THEN** no restoring update request SHALL be sent
 
-#### Scenario: Restored null that the typed request cannot carry
+#### Scenario: Fields the generated client does not model are kept
 
-- **GIVEN** recorded `config` whose entry had a null `value`, which the typed request omits
+- **GIVEN** inputs or streams that carry a field the generated request types do not model, or a `config` entry not shaped `{value, type, frozen}`
+- **WHEN** the resource restores `config`
+- **THEN** the restoring request SHALL carry those fields and entries unchanged
+
+#### Scenario: Restored null value
+
+- **GIVEN** recorded `config` whose entry had a null `value`
 - **WHEN** the update removed only that `value`
-- **THEN** no restoring update request SHALL be sent
+- **THEN** the restoring request SHALL carry the entry with a null `value`
 
 #### Scenario: Policy deleted before the restoring read
 
@@ -92,21 +106,30 @@ When at least one value was restored, the resource SHALL submit one typed update
 - **AND** fields not in the request, such as `name` and `description`, SHALL be left unchanged on the server
 - **AND** `policy_id` and `policy_ids` SHALL keep the values from the preceding read
 
-### Requirement: Update — never restore from a stale snapshot (REQ-035)
+### Requirement: Update — warn when the policy was written since the snapshot (REQ-035)
 
-When a restoring write is needed, the resource SHALL compare the `revision` of the restoring read with the `revision` recorded by the snapshot. Kibana increments the revision by one on every update and ignores the `version` token on a simplified update, so any revision other than the recorded one plus one means another client wrote the policy after the snapshot. In that case the resource SHALL return an error and SHALL NOT submit the restoring update.
+When a restoring write is needed and the `revision` of the restoring read is not the snapshot's `revision` plus one, the policy was also written after the snapshot. The resource SHALL then add a warning that names the policy and the revisions and states that `config` removed by that other write may have been restored. It SHALL still submit the restoring update with the `version` token of the restoring read, and SHALL NOT fail the update for this reason.
 
 #### Scenario: Pack removed between the snapshot and the update
 
 - **GIVEN** recorded `config` containing Osquery packs `pack-1` and `pack-2`
 - **AND** another client removes `pack-2` after the snapshot and before the simplified update
 - **WHEN** the resource restores the `config`
-- **THEN** it SHALL return an error
-- **AND** it SHALL NOT submit a restoring update, so `pack-2` is not brought back
+- **THEN** it SHALL add a warning naming the policy and the revisions
+- **AND** it SHALL submit the restoring update, which carries `pack-1` and `pack-2`
+- **AND** the update SHALL NOT fail
 
-### Requirement: Update — report `config` that could not be restored (REQ-036)
+### Requirement: Update — save state, then report `config` that could not be restored (REQ-036)
 
-When the restoring read, the stale-snapshot check or the restoring update fails after the simplified update was applied, the resource SHALL return, in addition to the error of the failing step, an error stating that `config` removed by the update was not written back and that re-running apply does not restore it.
+When the restoring read or the restoring update fails after the simplified update was applied, the resource SHALL first save the private state and the Terraform state from the simplified update's response, as for a successful update. It SHALL then return, in addition to the error of the failing step, an error stating that `config` removed by the update was not written back and that re-running apply does not restore it.
+
+#### Scenario: State is saved when restoring fails
+
+- **GIVEN** recorded `config` that the simplified update removed
+- **WHEN** the restoring update fails
+- **THEN** the apply SHALL fail with the errors above
+- **AND** the Terraform state SHALL hold the values of the applied update
+- **AND** a plan with the same configuration SHALL show no changes
 
 #### Scenario: Restoring read fails after the update
 
@@ -120,11 +143,4 @@ When the restoring read, the stale-snapshot check or the restoring update fails 
 - **GIVEN** recorded `config` that the simplified update removed
 - **WHEN** the restoring update fails
 - **THEN** the resource SHALL return the restoring update error
-- **AND** an error stating that the removed `config` was not written back and that re-running apply does not restore it
-
-#### Scenario: Stale snapshot detected after the update
-
-- **GIVEN** recorded `config` that the simplified update removed and a restoring read whose `revision` is not the recorded one plus one
-- **WHEN** the resource restores the `config`
-- **THEN** it SHALL return the stale-snapshot error
 - **AND** an error stating that the removed `config` was not written back and that re-running apply does not restore it

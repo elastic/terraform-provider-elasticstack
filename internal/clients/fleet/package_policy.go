@@ -18,7 +18,9 @@
 package fleet
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
@@ -140,9 +142,21 @@ func UpdatePackagePolicyTyped(ctx context.Context, client *Client, id string, sp
 	if err := unionReq.FromPackagePolicyUpdateRequestTypedInputs(req); err != nil {
 		return nil, diagutil.FrameworkDiagFromError(err)
 	}
+	body, err := json.Marshal(unionReq)
+	if err != nil {
+		return nil, diagutil.FrameworkDiagFromError(err)
+	}
+	return UpdatePackagePolicyTypedJSON(ctx, client, id, spaceID, body)
+}
 
+// UpdatePackagePolicyTypedJSON is UpdatePackagePolicyTyped with the request
+// body given as JSON. Use it when the body must carry fields that the generated
+// request types do not model, since encoding through those types drops them.
+func UpdatePackagePolicyTypedJSON(ctx context.Context, client *Client, id string, spaceID string, body []byte) (*kbapi.PackagePolicy, diag.Diagnostics) {
 	return kibanautil.ConflictRetry(ctx, kibanautil.ConflictMaxAttempts, func() (*kbapi.PackagePolicy, int, diag.Diagnostics) {
-		resp, err := client.API.PutFleetPackagePoliciesPackagepolicyidWithResponse(ctx, id, nil, unionReq, kibanautil.SpaceAwarePathRequestEditor(spaceID))
+		resp, err := client.API.PutFleetPackagePoliciesPackagepolicyidWithBodyWithResponse(
+			ctx, id, nil, "application/json", bytes.NewReader(body), kibanautil.SpaceAwarePathRequestEditor(spaceID),
+		)
 		if err != nil {
 			return nil, 0, diagutil.FrameworkDiagFromError(err)
 		}

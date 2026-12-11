@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
@@ -74,15 +75,6 @@ func mustPolicy(t *testing.T, data string) *kbapi.PackagePolicy {
 	var p kbapi.PackagePolicy
 	require.NoError(t, json.Unmarshal([]byte(data), &p))
 	return &p
-}
-
-func requestInputsAsMaps(t *testing.T, inputs []kbapi.PackagePolicyRequestTypedInput) []map[string]any {
-	t.Helper()
-	data, err := json.Marshal(inputs)
-	require.NoError(t, err)
-	var out []map[string]any
-	require.NoError(t, json.Unmarshal(data, &out))
-	return out
 }
 
 func TestSnapshotInputConfig(t *testing.T) {
@@ -195,7 +187,7 @@ func TestRestoreInputConfig(t *testing.T) {
 		require.True(t, changed)
 		require.Len(t, inputs, 1)
 
-		raw := requestInputsAsMaps(t, inputs)[0]
+		raw := inputs[0]
 		require.NotContains(t, raw, "compiled_input")
 		require.Equal(t, "apm-apmserver-apm-pp", raw["id"])
 		require.Equal(t, "0.0.0.0:8201", raw["vars"].(map[string]any)["host"].(map[string]any)["value"])
@@ -240,7 +232,7 @@ func TestRestoreInputConfig(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, changed)
 
-		raw := requestInputsAsMaps(t, inputs)[0]
+		raw := inputs[0]
 		require.Equal(t, map[string]any{"osquery": map[string]any{"value": map[string]any{"packs": map[string]any{"pack-1": map[string]any{"queries": map[string]any{}}}}}}, raw["config"])
 		stream := raw["streams"].([]any)[0].(map[string]any)
 		require.NotContains(t, stream, "compiled_stream")
@@ -271,7 +263,7 @@ func TestRestoreInputConfig(t *testing.T) {
 		require.NoError(t, err)
 		require.True(t, changed)
 
-		raw := requestInputsAsMaps(t, inputs)[0]
+		raw := inputs[0]
 		parent := raw["config"].(map[string]any)["settings"].(map[string]any)["value"].(map[string]any)["parent"].(map[string]any)
 		require.Equal(t, map[string]any{"kept": float64(1), "removed": nil}, parent)
 		stream := raw["streams"].([]any)[0].(map[string]any)
@@ -297,13 +289,13 @@ func TestRestoreInputConfig(t *testing.T) {
 		inputs, changed, err := restoreInputConfig(snapshot, mustPolicy(t, after))
 		require.NoError(t, err)
 		require.True(t, changed)
-		raw := requestInputsAsMaps(t, inputs)[0]
+		raw := inputs[0]
 		require.Equal(t, map[string]any{"a": float64(1), "b": "kept"}, raw["config"].(map[string]any)["settings"].(map[string]any)["value"])
 	})
 
-	t.Run("no change when a restored null cannot be carried by the typed request", func(t *testing.T) {
-		// The typed request omits a null config entry `value`, so restoring it
-		// would send a body identical to the current inputs.
+	t.Run("restores a null config entry value removed by the update", func(t *testing.T) {
+		// The generated request type would omit a null `value`; the inputs are
+		// sent as read, so the restored null is kept.
 		before := `{
 			"id": "p", "name": "p", "enabled": true, "revision": 1,
 			"created_at": "", "created_by": "", "updated_at": "", "updated_by": "",
@@ -321,8 +313,44 @@ func TestRestoreInputConfig(t *testing.T) {
 
 		inputs, changed, err := restoreInputConfig(snapshot, mustPolicy(t, after))
 		require.NoError(t, err)
-		require.False(t, changed)
-		require.Nil(t, inputs)
+		require.True(t, changed)
+		require.Equal(t, map[string]any{"settings": map[string]any{"type": "text", "value": nil}}, inputs[0]["config"])
+	})
+
+	t.Run("keeps fields the generated request types do not model", func(t *testing.T) {
+		// A field Kibana added to inputs and streams after the client was
+		// generated, and a config entry not shaped {value, type, frozen}.
+		before := `{
+			"id": "p", "name": "p", "enabled": true, "revision": 1,
+			"created_at": "", "created_by": "", "updated_at": "", "updated_by": "",
+			"inputs": [{"type": "x", "policy_template": "x", "enabled": true, "future_input_field": {"a": 1},
+				"config": {"settings": {"value": {"k": "v"}, "future_entry_field": "e"}},
+				"streams": [{"enabled": true, "future_stream_field": "s", "data_stream": {"type": "logs", "dataset": "x.log"},
+					"config": {"extra": {"value": true}}}]}]
+		}`
+		after := `{
+			"id": "p", "name": "p", "enabled": true, "revision": 2,
+			"created_at": "", "created_by": "", "updated_at": "", "updated_by": "",
+			"inputs": [{"type": "x", "policy_template": "x", "enabled": true, "future_input_field": {"a": 1},
+				"compiled_input": {"x": 1},
+				"streams": [{"enabled": true, "future_stream_field": "s", "data_stream": {"type": "logs", "dataset": "x.log"},
+					"compiled_stream": {"x": 1}}]}]
+		}`
+		snapshot, err := snapshotInputConfig(mustPolicy(t, before))
+		require.NoError(t, err)
+
+		inputs, changed, err := restoreInputConfig(snapshot, mustPolicy(t, after))
+		require.NoError(t, err)
+		require.True(t, changed)
+
+		input := inputs[0]
+		require.NotContains(t, input, "compiled_input")
+		require.Equal(t, map[string]any{"a": float64(1)}, input["future_input_field"])
+		require.Equal(t, map[string]any{"settings": map[string]any{"value": map[string]any{"k": "v"}, "future_entry_field": "e"}}, input["config"])
+		stream := input["streams"].([]any)[0].(map[string]any)
+		require.NotContains(t, stream, "compiled_stream")
+		require.Equal(t, "s", stream["future_stream_field"])
+		require.Equal(t, map[string]any{"extra": map[string]any{"value": true}}, stream["config"])
 	})
 
 	t.Run("inputs that no longer exist are ignored", func(t *testing.T) {
@@ -425,7 +453,10 @@ func TestRestorePreservedInputConfig_EmptySnapshotSendsNothing(t *testing.T) {
 }
 
 func TestRestorePreservedInputConfig_RequestBody(t *testing.T) {
-	after := mustPolicy(t, apmPolicyAfterSimplifiedUpdate)
+	// The input carries a field the generated request types do not model.
+	after := mustPolicy(t, strings.Replace(apmPolicyAfterSimplifiedUpdate, `"enabled": true,
+    "vars"`, `"enabled": true, "future_input_field": "kept",
+    "vars"`, 1))
 	policyID := "agent-policy-1"
 	after.PolicyId = &policyID
 	after.PolicyIds = &[]string{policyID}
@@ -433,9 +464,11 @@ func TestRestorePreservedInputConfig_RequestBody(t *testing.T) {
 	require.NoError(t, err)
 
 	var putBody map[string]any
+	var putQuery, putContentType string
 	client := newTestFleetClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		if r.Method == http.MethodPut {
+			putQuery, putContentType = r.URL.RawQuery, r.Header.Get("Content-Type")
 			if err := json.NewDecoder(r.Body).Decode(&putBody); err != nil {
 				w.WriteHeader(http.StatusBadRequest)
 				return
@@ -458,29 +491,60 @@ func TestRestorePreservedInputConfig_RequestBody(t *testing.T) {
 	require.Equal(t, "WzIsMV0=", putBody["version"])
 	require.Equal(t, policyID, putBody["policy_id"])
 	require.Equal(t, []any{policyID}, putBody["policy_ids"])
+	require.Empty(t, putQuery, "the restoring update must use the typed format")
+	require.Equal(t, "application/json", putContentType)
+
+	inputs := putBody["inputs"].([]any)
+	require.Len(t, inputs, 1)
+	input := inputs[0].(map[string]any)
+	require.Equal(t, "kept", input["future_input_field"], "fields the generated request types do not model must be sent")
+	require.NotContains(t, input, "compiled_input")
+	value := input["config"].(map[string]any)["apm-server"].(map[string]any)["value"].(map[string]any)
+	require.Equal(t, "ac-id:ac-secret", value["agent"].(map[string]any)["config"].(map[string]any)["elasticsearch"].(map[string]any)["api_key"])
 }
 
 func TestRestorePreservedInputConfig_StaleSnapshot(t *testing.T) {
-	// Another client wrote the policy between the snapshot (revision 2) and the
-	// restoring read: the restoring read shows revision 4 instead of 3.
+	// The policy was also written between the snapshot (revision 2) and the
+	// restoring read, which shows revision 4 instead of 3.
 	after := mustPolicy(t, apmPolicyAfterSimplifiedUpdate)
 	after.Revision = 4
 	afterJSON, err := json.Marshal(map[string]any{"item": after})
 	require.NoError(t, err)
 
 	var methods []string
+	var putBody map[string]any
 	client := newTestFleetClient(t, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		methods = append(methods, r.Method)
 		w.Header().Set("Content-Type", "application/json")
+		if r.Method == http.MethodPut {
+			if err := json.NewDecoder(r.Body).Decode(&putBody); err != nil {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+		}
 		_, _ = w.Write(afterJSON)
 	}))
 
 	snapshot, err := snapshotInputConfig(mustPolicy(t, apmPolicyWithKeys))
 	require.NoError(t, err)
 	diags := restorePreservedInputConfig(context.Background(), client, "apm-pp", "", snapshot)
-	require.True(t, diags.HasError(), "restoring from a snapshot older than the last write must be an error")
-	require.Contains(t, diags.Errors()[0].Detail(), "apm-pp")
-	require.Equal(t, []string{http.MethodGet}, methods, "no restoring update may be sent from a stale snapshot")
+	require.False(t, diags.HasError(), "an unexpected revision must not fail the update: %v", diags)
+	requireModifiedDuringUpdateWarning(t, diags, "apm-pp", "revision 2 before the update, 4 after it, expected 3")
+	require.Equal(t, []string{http.MethodGet, http.MethodPut}, methods, "the config must still be written back")
+	require.Equal(t, "WzIsMV0=", putBody["version"], "the restoring update must carry the version of the restoring read")
+}
+
+// requireModifiedDuringUpdateWarning asserts that diags hold exactly one
+// warning, about the policy being written while it was updated, whose detail
+// contains every given fragment.
+func requireModifiedDuringUpdateWarning(t *testing.T, diags diag.Diagnostics, fragments ...string) {
+	t.Helper()
+	warnings := diags.Warnings()
+	require.Len(t, warnings, 1, "%v", diags)
+	require.Equal(t, "Integration policy modified during update", warnings[0].Summary())
+	for _, fragment := range fragments {
+		require.Contains(t, warnings[0].Detail(), fragment)
+	}
 }
 
 // osqueryPolicy is a typed package policy with the given revision and packs in
@@ -512,6 +576,7 @@ type fakeFleet struct {
 	policy              map[string]any
 	beforeSimplifiedPut func(f *fakeFleet)
 	getStatus           int
+	simplifiedPutStatus int
 	typedPutStatus      int
 	requests            []string
 	typedPutBody        map[string]any
@@ -523,8 +588,10 @@ func (f *fakeFleet) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	switch {
 	case r.Method == http.MethodGet && f.getStatus != 0:
-		w.WriteHeader(f.getStatus)
-		_, _ = fmt.Fprintf(w, `{"statusCode":%d,"error":"error","message":"boom"}`, f.getStatus)
+		f.writeError(w, f.getStatus)
+		return
+	case r.Method == http.MethodPut && simplified && f.simplifiedPutStatus != 0:
+		f.writeError(w, f.simplifiedPutStatus)
 		return
 	case r.Method == http.MethodPut && simplified:
 		if f.beforeSimplifiedPut != nil {
@@ -532,8 +599,7 @@ func (f *fakeFleet) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		f.policy = osqueryPolicy(f.t, f.policy["revision"].(int)+1)
 	case r.Method == http.MethodPut && f.typedPutStatus != 0:
-		w.WriteHeader(f.typedPutStatus)
-		_, _ = fmt.Fprintf(w, `{"statusCode":%d,"error":"error","message":"boom"}`, f.typedPutStatus)
+		f.writeError(w, f.typedPutStatus)
 		return
 	case r.Method == http.MethodPut:
 		if err := json.NewDecoder(r.Body).Decode(&f.typedPutBody); err != nil {
@@ -545,6 +611,24 @@ func (f *fakeFleet) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.policy = next
 	}
 	_ = json.NewEncoder(w).Encode(map[string]any{"item": f.policy})
+}
+
+func (f *fakeFleet) writeError(w http.ResponseWriter, status int) {
+	w.WriteHeader(status)
+	_, _ = fmt.Fprintf(w, `{"statusCode":%d,"error":"error","message":"boom"}`, status)
+}
+
+// requirePacks asserts the Osquery packs sent in the restoring update.
+func (f *fakeFleet) requirePacks(packs ...string) {
+	f.t.Helper()
+	require.NotNil(f.t, f.typedPutBody, "a restoring update must be sent")
+	inputs := f.typedPutBody["inputs"].([]any)
+	sent := inputs[0].(map[string]any)["config"].(map[string]any)["osquery"].(map[string]any)["value"].(map[string]any)["packs"].(map[string]any)
+	names := make([]string, 0, len(sent))
+	for name := range sent {
+		names = append(names, name)
+	}
+	require.ElementsMatch(f.t, packs, names)
 }
 
 func osqueryUpdateBody() kbapi.PackagePolicyRequestMappedInputs {
@@ -560,29 +644,38 @@ func TestUpdatePackagePolicyPreservingInputConfig(t *testing.T) {
 			fake := &fakeFleet{t: t, policy: osqueryPolicy(t, 1, "pack-1"), getStatus: status}
 			client := newTestFleetClient(t, fake)
 
-			policy, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
+			policy, restoreDiags, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
 			require.True(t, diags.HasError(), "a snapshot read that %s must be an error", name)
 			require.Nil(t, policy)
+			require.Empty(t, restoreDiags)
 			require.Equal(t, []string{"GET simplified=false"}, fake.requests, "no update may be sent without a snapshot")
 		})
 	}
+
+	t.Run("a failed simplified update is an error and nothing is restored", func(t *testing.T) {
+		fake := &fakeFleet{t: t, policy: osqueryPolicy(t, 1, "pack-1"), simplifiedPutStatus: http.StatusInternalServerError}
+		client := newTestFleetClient(t, fake)
+
+		policy, restoreDiags, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
+		require.True(t, diags.HasError())
+		require.Nil(t, policy)
+		require.Empty(t, restoreDiags)
+		require.Equal(t, []string{"GET simplified=false", "PUT simplified=true"}, fake.requests)
+	})
 
 	t.Run("config removed by the update is restored", func(t *testing.T) {
 		fake := &fakeFleet{t: t, policy: osqueryPolicy(t, 1, "pack-1", "pack-2")}
 		client := newTestFleetClient(t, fake)
 
-		policy, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
-		require.False(t, diags.HasError(), "%v", diags)
+		policy, restoreDiags, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
+		require.Empty(t, diags)
+		require.Empty(t, restoreDiags)
 		require.NotNil(t, policy)
 		require.Equal(t, []string{"GET simplified=false", "PUT simplified=true", "GET simplified=false", "PUT simplified=false"}, fake.requests)
-
-		inputs := fake.typedPutBody["inputs"].([]any)
-		packs := inputs[0].(map[string]any)["config"].(map[string]any)["osquery"].(map[string]any)["value"].(map[string]any)["packs"].(map[string]any)
-		require.Contains(t, packs, "pack-1")
-		require.Contains(t, packs, "pack-2")
+		fake.requirePacks("pack-1", "pack-2")
 	})
 
-	t.Run("a pack removed between the snapshot and the update is not restored", func(t *testing.T) {
+	t.Run("a write between the snapshot and the update is a warning and the config is still restored", func(t *testing.T) {
 		fake := &fakeFleet{
 			t:      t,
 			policy: osqueryPolicy(t, 1, "pack-1", "pack-2"),
@@ -593,13 +686,15 @@ func TestUpdatePackagePolicyPreservingInputConfig(t *testing.T) {
 		}
 		client := newTestFleetClient(t, fake)
 
-		_, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
-		require.True(t, diags.HasError(), "a concurrent write since the snapshot must be an error")
-		require.Contains(t, diags.Errors()[0].Detail(), "osquery-pp")
-		requireConfigNotRestoredError(t, diags)
-		require.Equal(t, []string{"GET simplified=false", "PUT simplified=true", "GET simplified=false"}, fake.requests,
-			"no restoring update may be sent from a stale snapshot")
-		require.Nil(t, fake.typedPutBody)
+		policy, restoreDiags, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
+		require.Empty(t, diags)
+		require.NotNil(t, policy)
+		require.False(t, restoreDiags.HasError(), "an unexpected revision must not fail the update: %v", restoreDiags)
+		requireModifiedDuringUpdateWarning(t, restoreDiags, "osquery-pp", "revision 1 before the update, 3 after it, expected 2")
+		require.Equal(t, []string{"GET simplified=false", "PUT simplified=true", "GET simplified=false", "PUT simplified=false"}, fake.requests)
+		// The snapshot is written back as it was read, so the pack removed in
+		// the meantime comes back; the warning tells the user to check.
+		fake.requirePacks("pack-1", "pack-2")
 	})
 }
 
@@ -617,16 +712,21 @@ func requireConfigNotRestoredError(t *testing.T, diags diag.Diagnostics) {
 	require.Fail(t, "missing the input config not restored error", "%v", diags)
 }
 
+// When writing the config back fails, the simplified update has still been
+// applied: its response is returned so that the caller can save state from it,
+// and the failure is reported separately in restoreDiags.
 func TestUpdatePackagePolicyPreservingInputConfig_RestoreFailure(t *testing.T) {
 	t.Run("restoring read fails", func(t *testing.T) {
 		fake := &fakeFleet{t: t, policy: osqueryPolicy(t, 1, "pack-1")}
 		fake.beforeSimplifiedPut = func(f *fakeFleet) { f.getStatus = http.StatusInternalServerError }
 		client := newTestFleetClient(t, fake)
 
-		policy, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
-		require.True(t, diags.HasError())
-		require.Nil(t, policy)
-		requireConfigNotRestoredError(t, diags)
+		policy, restoreDiags, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
+		require.Empty(t, diags)
+		require.NotNil(t, policy, "the simplified update's response must be returned")
+		require.InDelta(t, 2, policy.Revision, 0, "the policy must be the simplified update's response")
+		require.True(t, restoreDiags.HasError())
+		requireConfigNotRestoredError(t, restoreDiags)
 		require.Equal(t, []string{"GET simplified=false", "PUT simplified=true", "GET simplified=false"}, fake.requests)
 	})
 
@@ -634,11 +734,12 @@ func TestUpdatePackagePolicyPreservingInputConfig_RestoreFailure(t *testing.T) {
 		fake := &fakeFleet{t: t, policy: osqueryPolicy(t, 1, "pack-1"), typedPutStatus: http.StatusInternalServerError}
 		client := newTestFleetClient(t, fake)
 
-		policy, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
-		require.True(t, diags.HasError())
-		require.Nil(t, policy)
-		require.Len(t, diags.Errors(), 2, "the restoring update error and the config not restored error: %v", diags)
-		requireConfigNotRestoredError(t, diags)
+		policy, restoreDiags, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
+		require.Empty(t, diags)
+		require.NotNil(t, policy, "the simplified update's response must be returned")
+		require.InDelta(t, 2, policy.Revision, 0, "the policy must be the simplified update's response")
+		require.Len(t, restoreDiags.Errors(), 2, "the restoring update error and the config not restored error: %v", restoreDiags)
+		requireConfigNotRestoredError(t, restoreDiags)
 		require.Equal(t, []string{"GET simplified=false", "PUT simplified=true", "GET simplified=false", "PUT simplified=false"}, fake.requests)
 	})
 }
