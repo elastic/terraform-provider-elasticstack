@@ -11,9 +11,14 @@
 
 ## 2. Replace the fixed-index `frequency` assertion with type-keyed checks
 
+- [ ] 2.0 Make `acctest.SkipIfNotAcceptanceTest(t)` the first statement of
+      `TestAccDataSourceKibanaSecurityEntityStoreStatus_basic`, before `skipIfUnsupported(t)`, the
+      helper from Task 1, and the `t.Cleanup` registration. `skipIfUnsupported(t)` does not skip when
+      `TF_ACC` is unset and neither client helper checks it, so without this guard the helper would
+      contact Elasticsearch during ordinary unit-test runs and fail without a live stack.
 - [ ] 2.1 In `TestAccDataSourceKibanaSecurityEntityStoreStatus_basic`'s first `TestStep` `Check`
       (`acc_test.go:326-347`), call the helper from Task 1 once before building the
-      `resource.ComposeTestCheckFunc` list.
+      `resource.ComposeTestCheckFunc` list (after the guard from 2.0).
 - [ ] 2.2 Remove the `resource.TestCheckResourceAttr(statusDS, "engines.0.frequency", "1m")` line.
 - [ ] 2.3 Add four `resource.TestCheckTypeSetElemNestedAttrs(statusDS, "engines.*", map[string]string{"type": "<t>", "frequency": "<f>"})`
       calls to the same `ComposeTestCheckFunc` list:
@@ -37,6 +42,8 @@
 - [ ] 3.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate entity-store-status-frequency-assertion --type change`
       and resolve any reported issues.
 - [ ] 3.3 At implementation time (not in this proposal), run
-      `go test ./internal/kibana/security_entity_store -run 'TestAccDataSourceKibanaSecurityEntityStoreStatus_basic$' -count=1`
-      at least 5 times against a live 9.6.0 stack, and once each against 9.4.2 and 9.5.5, confirming
-      all runs pass with the per-type assertions matching the verified-defaults table in `design.md`.
+      `TF_ACC=1 go test ./internal/kibana/security_entity_store -run 'TestAccDataSourceKibanaSecurityEntityStoreStatus_basic$' -count=1 -v`
+      (with the stack env vars from `dev-docs/high-level/testing.md` set) at least 5 times against a
+      live 9.6.0 stack, and once each against 9.4.2 and 9.5.5. Without `TF_ACC=1` the test skips and
+      exits successfully, so confirm each run reports `--- PASS` and not `--- SKIP`, with the
+      per-type assertions matching the verified-defaults table in `design.md`.

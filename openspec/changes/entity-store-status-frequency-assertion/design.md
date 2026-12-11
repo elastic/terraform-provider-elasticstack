@@ -107,6 +107,12 @@ which obtains a client via `clients.NewAcceptanceTestingElasticsearchScopedClien
 a `SkipFunc`; here the equivalent is a test-setup helper called before `resource.Test`, since this
 test doesn't skip — it picks between expected values).
 
+Because the helper contacts Elasticsearch eagerly, outside `resource.Test`, it must not run in
+non-acceptance mode: `skipIfUnsupported(t)` returns without skipping when `TF_ACC` is unset, and
+neither client helper checks it. The test therefore calls `acctest.SkipIfNotAcceptanceTest(t)` as
+its first statement, before `skipIfUnsupported(t)`, the helper, and the `t.Cleanup` registration, so
+unit-test runs without a live stack skip cleanly.
+
 The exact three-value signature is `(*version.Version, bool, fwdiag.Diagnostics)`
 (`internal/clients/acceptance_testing_version.go:31`). The helper:
 
