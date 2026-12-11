@@ -135,24 +135,72 @@ of every windows-only resource, losing stored defaults for no reason.
 Alternative considered: treat prior-non-null, plan-null as a removal and reset the block to the
 fallback. Rejected for the import reason above.
 
-### 2a. One exception: carry stored `advanced` into every OS block whose advanced settings are unmanaged
+### 2a. One exception: carry the stored `advanced` subtree when `advanced_settings` is null
 
 REQ-015 requires that server-only advanced settings survive an update when `advanced_settings` is unset.
 The replace-style `PUT` does not do that on its own: a probe on Kibana 9.6.0 showed that sending
 `policy.windows` without `advanced` deletes a previously stored `windows.advanced` subtree, even though
-the OS block is configured. Today `mergeAdvancedSettingsIntoPolicy` returns immediately for unset
-settings, so nothing carries the stored subtree over.
+the OS block is configured. `mergeAdvancedSettingsIntoPolicy` returns immediately when the current
+settings are nil, so today nothing carries the stored subtree over.
 
-So, before `mergeAdvancedSettingsIntoPolicy` runs, copy the stored `policy.<os>.advanced` subtree
-(from the bootstrap response or the pre-update `GET`) into the outbound block for every OS that is not
-referenced by the configured or prior `advanced_settings` (`osesFromAdvancedSettings`), whether or not
-that OS block is otherwise configured. `advanced` is the only key ever copied into a configured block.
-For an OS that is referenced, `mergeAdvancedSettingsIntoPolicy` continues to own the subtree exactly as
-today, so this change does not alter `advanced_settings` semantics. This makes the existing REQ-015
-guarantee true on the wire; it does not widen the typed schema.
+So, when `advanced_settings` is **null** in the current configuration (including when it was set in
+prior state and has just been removed), copy the stored `policy.<os>.advanced` subtree (from the
+bootstrap response or the pre-update `GET`) into the outbound block for every OS, whether or not that OS
+block is otherwise configured. Run this before `mergeAdvancedSettingsIntoPolicy`, which is a no-op in
+this case. `advanced` is the only key ever copied into a configured block.
+
+When `advanced_settings` is **non-null** (including an empty map), do not carry anything over.
+`mergeAdvancedSettingsIntoPolicy` keeps owning the `advanced` subtrees exactly as today, and this change
+does not alter `advanced_settings` semantics.
+
+Why the carry-over stops at null: `populateModelFromAPI` maps `advanced_settings` into state only when
+the planned map is known, and then flattens every advanced setting the server returns
+(`common.go:212-218`). Carrying server-only keys into the request while the map is configured would put
+those keys into state and fail with "inconsistent result after apply", for example when a server-only
+`windows` key exists and the practitioner configures `advanced_settings = {}`. When the map is null it is
+not mapped into state at all, so carried keys are invisible to Terraform. The existing behavior for a
+non-null map, where server-only advanced settings on OSes it does not reference are not sent, is
+unchanged and out of scope here.
 
 This reaches the stored subtree through the same `defaults` map as Decision 2, so no extra request is
 made.
+
+### 3. Sticky-null Read: force an OS attribute null when it was null in the model passed into `populateModelFromAPI`, unless the whole `policy` object is absent (import)
+
+`populateModelFromAPI(ctx, model, policy)` is called with `model` being the plan model (create,
+update) or the prior state model (read/refresh) — in every case except a fresh import, `model.Policy`
+is already known and non-null (the schema's `policy` attribute is `Required`). Before overwriting
+`model.Policy`, capture `model.Policy`'s per-OS attribute nullness (`Windows`/`Mac`/`Linux`), and pass
+that into `mapPolicyFromAPI` so it forces the corresponding attribute to `types.ObjectNull(...)`
+regardless of what the API response contains — *unless* `model.Policy` itself is null or unknown
+(the import case, where there is no prior configuration to stick to), in which case every OS block the
+server returns is mapped normally.
+
+Why: this is the only read-time signal available that distinguishes "configuration intentionally
+leaves this OS unconfigured" from "import has no configuration yet" without adding new private state
+or schema. It reuses the existing in-resource pattern of consulting the incoming model before
+overwriting a field (e.g. the `Description` handling at `common.go:76-78`), rather than introducing a
+new mechanism.
+
+Alternative considered: track "which OS blocks were ever configured" in provider-managed private
+state, refreshed on every write, and consult that on read instead of the incoming model's nullness.
+Rejected as unnecessary complexity — the incoming model already carries exactly this information in
+every call site that matters (plan model on write, state model on refresh), and private state would
+only be needed if some call site lost access to prior configuration, which none does.
+
+### 4. Import/refresh asymmetry is accepted and tested explicitly, not resolved by special-casing import
+
+A freshly imported resource has no prior `policy` to stick to, so its first read populates every OS
+block the server has — while a resource created from a config that leaves some OS block unconfigured
+keeps that block null forever (every subsequent read is sticky against its own prior state). Importing
+the exact same remote policy therefore produces a different `policy.{mac,linux}` shape than creating
+it did. This is accepted as correct, documented behavior (not a bug to eliminate), because:
+
+- There is no principled way for an import-triggered read to know what the *original* Terraform
+  configuration intended, since none exists at import time.
+- `ImportStateVerify` already carries a small set of attribute exceptions for comparable reasons
+  (`force`, `description` — `acc_test.go:792-796`); adding the unconfigured OS attributes to that list
+  for tests whose fixtures only configure a subset of OSes is consistent with existing precedent.
 
 ## Deviation from the research comment's recommendation
 

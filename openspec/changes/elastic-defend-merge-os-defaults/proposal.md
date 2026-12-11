@@ -44,9 +44,10 @@ explicitly rejected for this change.
   `{memory_protection, behavior_protection}` block is sent. Kibana 9.6.0 accepts and stores such a
   block.
 - **Advanced settings**: the replace-style PUT deletes a stored `policy.<os>.advanced` subtree that is
-  not sent (verified on 9.6.0), which contradicts REQ-015 for configured OS blocks. The stored subtree is
-  therefore carried into every OS block whose advanced settings are not managed for the request. This is
-  the only server data copied into a configured block.
+  not sent (verified on 9.6.0), which contradicts REQ-015 when `advanced_settings` is unset. When
+  `advanced_settings` is null, the stored subtree is carried into every OS block. When it is non-null,
+  nothing is carried and existing handling is unchanged, because Read flattens every returned advanced
+  setting into a known map. This is the only server data copied into a configured block.
 - **Read and state**: no schema change. `policy.windows`/`policy.mac`/`policy.linux` remain
   Optional-only with no default. When a top-level OS attribute is null in the model passed into
   `populateModelFromAPI` (the plan model on create/update, the prior state model on a refresh read),

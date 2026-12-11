@@ -86,6 +86,22 @@ On update, the resource SHALL send the Defend-specific typed package policy shap
 - **THEN** the update `policy.windows` payload SHALL include the stored `advanced` subtree unchanged
 - **AND** the stored `windows.advanced.kernel.connect` value SHALL be unchanged after apply
 
+#### Scenario: Removing advanced_settings from configuration does not clear stored advanced settings
+
+- **GIVEN** an existing Defend resource whose prior state had `advanced_settings` set for `windows`, and
+  whose configuration sets `policy.windows`
+- **WHEN** the practitioner removes `advanced_settings` from configuration and runs `terraform apply`
+- **THEN** the update `policy.windows` payload SHALL include the stored `advanced` subtree unchanged
+- **AND** `advanced_settings` SHALL be null in state after apply
+
+#### Scenario: A configured advanced_settings map is not extended with carried keys
+
+- **GIVEN** an existing Defend resource whose stored policy has a server-only `windows.advanced` setting
+- **WHEN** the practitioner configures `advanced_settings = {}` and runs `terraform apply`
+- **THEN** no stored `advanced` subtree SHALL be carried into the request
+- **AND** apply SHALL succeed with `advanced_settings` equal to the planned empty map, with no
+  inconsistent-result error
+
 #### Scenario: Update after import into a partial configuration does not change unconfigured OS blocks
 
 - **GIVEN** a Defend package policy on the server with full `windows`, `mac` and `linux` blocks, imported
@@ -138,7 +154,7 @@ On read and import, the resource SHALL parse the Defend-specific package policy 
 
 ### Requirement: Defend policy payloads always include all three OS blocks (REQ-019)
 
-Every finalize (create) and update request body built by the resource SHALL include a `policy.windows`, `policy.mac`, and `policy.linux` key, regardless of which of those are configured in Terraform. An OS block present in the payload built from configuration SHALL be sent exactly as built, with one exception: the stored `advanced` subtree SHALL be carried into every OS block whose advanced settings are not managed by `advanced_settings` for the request (REQ-015). No other key from any Kibana-sourced data SHALL be copied into a configured OS block.
+Every finalize (create) and update request body built by the resource SHALL include a `policy.windows`, `policy.mac`, and `policy.linux` key, regardless of which of those are configured in Terraform. An OS block present in the payload built from configuration SHALL be sent exactly as built, with one exception: when `advanced_settings` is null in the current configuration, the stored `advanced` subtree SHALL be carried into every OS block, configured or not (REQ-015). When `advanced_settings` is non-null, including an empty map, nothing SHALL be carried over and the existing `advanced_settings` handling applies unchanged. No other key from any Kibana-sourced data SHALL be copied into a configured OS block.
 
 An OS block that the configured payload omits is unmanaged and SHALL be resolved as follows:
 
@@ -171,7 +187,7 @@ This requirement applies unconditionally — it is not gated by a minimum Elasti
 - **THEN** the outbound `policy.windows` SHALL be the block built from configuration, with
   `malware.mode` equal to `"prevent"` and no `device_control` key
 - **AND** the only key that MAY differ from the configured block is `advanced`, carried from the stored
-  policy per REQ-015
+  policy per REQ-015 when `advanced_settings` is null
 
 #### Scenario: Sparse create with a single configured OS
 

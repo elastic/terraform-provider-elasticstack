@@ -11,9 +11,10 @@
       `behavior_protection` object from the schema defaults, and use the two-object fallback when
       `defaults[os]` is absent. Never copy keys into a block already present in `policy`. Handle
       `nil`/empty inputs without panicking.
-- [ ] 1.2a Add a helper that copies `defaults[os].advanced` into `policy[os]` for each OS not returned by
-      `osesFromAdvancedSettings` over the configured and prior settings, creating no other keys in an
-      existing block. Run it before `mergeAdvancedSettingsIntoPolicy`.
+- [ ] 1.2a Add a helper that, only when the current `advanced_settings` model value is null, copies
+      `defaults[os].advanced` into `policy[os]` for each of `windows`/`mac`/`linux`, creating no other
+      keys in an existing block. It does nothing when `advanced_settings` is non-null (including an empty
+      map). Run it before `mergeAdvancedSettingsIntoPolicy`.
 - [ ] 1.3 Add the minimal fallback block builder: `{memory_protection, behavior_protection}` serialized
       from `memoryProtectionDefaultValue()`/`behaviorProtectionDefaultValue()` (`schema.go`) with the
       same helpers the per-OS builders use, so the wire shape matches a configured block's. It also
@@ -59,8 +60,9 @@
       OS block left unchanged even when `defaults` holds extra keys such as `device_control`; stored block
       missing only `behavior_protection` keeps its other keys and gains only that object; `defaults`
       missing the OS block uses the two-object fallback; `nil` defaults; `nil`/empty policy. Unit tests
-      for the `advanced` carry-over: carried for an unreferenced OS in both a configured and an
-      unconfigured block; not carried for an OS referenced by configured or prior `advanced_settings`.
+      for the `advanced` carry-over: carried for every OS in both a configured and an unconfigured
+      block when `advanced_settings` is null, including when prior state had it set; not carried when it
+      is non-null, including `{}`.
 - [ ] 5.2 Unit test asserting that `buildPolicyPayload` (or the finalize/update payload built around
       it), given a configuration that sets only `policy.windows` and a `defaults` map modeling a
       bootstrap/GET response with all three OS blocks populated, produces a `policy` map containing
@@ -102,6 +104,8 @@
 - [ ] 6.3c Add an acceptance step that sets `windows.advanced` out of band via the Fleet client, applies a
       config change with `advanced_settings` unset, and asserts via direct GET that the stored value
       survived.
+      Then configure `advanced_settings = {}` and assert apply succeeds with the state map equal to the
+      plan (no carried keys leak into state).
 - [ ] 6.3d Add an import-then-apply acceptance step: import a policy with full OS blocks into a
       windows-only configuration, apply, and assert via direct GET that `mac` and `linux` protection
       modes are unchanged and the following plan is empty.
