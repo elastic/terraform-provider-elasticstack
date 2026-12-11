@@ -109,6 +109,13 @@ Resolve each OS block that the configured payload omits as follows:
 3. If there is no stored block at all (a legacy truncated policy), send a minimal block containing
    exactly `memory_protection` and `behavior_protection` from the same defaults.
 
+The `advanced` subtree inside a copied block follows Decision 2a, not this list: it is kept when
+`advanced_settings` is null and **removed from the copied block** when `advanced_settings` is non-null
+(including `{}`). Otherwise a copied stored block would reintroduce the carried-key leak that 2a avoids.
+In the non-null case `mergeAdvancedSettingsIntoPolicy` then owns `advanced` for any OS it references,
+exactly as today. This applies equally to a block copied from the bootstrap response, which can contain
+an empty or default `advanced` object.
+
 There is deliberately no "removed from configuration" case. Stored state cannot distinguish an OS
 block the practitioner removed from one that `terraform import` populated (REQ-011 maps every server
 block on import, and REQ-020 documents that asymmetry). Treating a non-null prior state with a null
@@ -149,7 +156,8 @@ bootstrap response or the pre-update `GET`) into the outbound block for every OS
 block is otherwise configured. Run this before `mergeAdvancedSettingsIntoPolicy`, which is a no-op in
 this case. `advanced` is the only key ever copied into a configured block.
 
-When `advanced_settings` is **non-null** (including an empty map), do not carry anything over.
+When `advanced_settings` is **non-null** (including an empty map), do not carry anything over, and
+strip `advanced` from any OS block copied under Decision 2 (see the paragraph there).
 `mergeAdvancedSettingsIntoPolicy` keeps owning the `advanced` subtrees exactly as today, and this change
 does not alter `advanced_settings` semantics.
 

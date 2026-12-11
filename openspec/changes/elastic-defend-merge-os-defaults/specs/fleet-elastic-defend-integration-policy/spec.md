@@ -102,6 +102,15 @@ On update, the resource SHALL send the Defend-specific typed package policy shap
 - **AND** apply SHALL succeed with `advanced_settings` equal to the planned empty map, with no
   inconsistent-result error
 
+#### Scenario: A copied unconfigured OS block does not carry advanced keys into a configured advanced_settings map
+
+- **GIVEN** a Defend resource configuration that sets only `policy.linux` and `advanced_settings = {}`
+- **AND** the stored policy has a `windows` block containing `advanced.kernel.connect`
+- **WHEN** the resource builds the update request
+- **THEN** the outbound `windows` block SHALL be the stored block without its `advanced` subtree
+- **AND** apply SHALL succeed with `advanced_settings` equal to the planned empty map, with no
+  inconsistent-result error
+
 #### Scenario: Update after import into a partial configuration does not change unconfigured OS blocks
 
 - **GIVEN** a Defend package policy on the server with full `windows`, `mac` and `linux` blocks, imported
@@ -158,7 +167,7 @@ Every finalize (create) and update request body built by the resource SHALL incl
 
 An OS block that the configured payload omits is unmanaged and SHALL be resolved as follows:
 
-1. The base is the stored block: from the bootstrap response on create, or from a package policy fetched before the update request on update. All of its keys and values SHALL be preserved.
+1. The base is the stored block: from the bootstrap response on create, or from a package policy fetched before the update request on update. All of its keys and values SHALL be preserved, except `advanced`: it SHALL be kept when `advanced_settings` is null in the current configuration and SHALL be removed from the copied block when `advanced_settings` is non-null, including an empty map.
 2. If the stored block lacks `memory_protection` or `behavior_protection`, only the missing object(s) SHALL be added, built from the provider's schema defaults.
 3. If there is no stored block, the block SHALL contain exactly `memory_protection` and `behavior_protection`, built from the provider's schema defaults.
 

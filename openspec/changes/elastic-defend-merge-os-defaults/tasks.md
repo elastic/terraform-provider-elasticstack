@@ -10,7 +10,8 @@
       `policy`: take `defaults[os]` as the base, add only a missing `memory_protection` and/or
       `behavior_protection` object from the schema defaults, and use the two-object fallback when
       `defaults[os]` is absent. Never copy keys into a block already present in `policy`. Handle
-      `nil`/empty inputs without panicking.
+      `nil`/empty inputs without panicking. Strip `advanced` from every copied block when the current
+      `advanced_settings` is non-null; keep it when null (see 1.2a).
 - [ ] 1.2a Add a helper that, only when the current `advanced_settings` model value is null, copies
       `defaults[os].advanced` into `policy[os]` for each of `windows`/`mac`/`linux`, creating no other
       keys in an existing block. It does nothing when `advanced_settings` is non-null (including an empty
@@ -62,7 +63,8 @@
       missing the OS block uses the two-object fallback; `nil` defaults; `nil`/empty policy. Unit tests
       for the `advanced` carry-over: carried for every OS in both a configured and an unconfigured
       block when `advanced_settings` is null, including when prior state had it set; not carried when it
-      is non-null, including `{}`.
+      is non-null, including `{}`; `advanced` stripped from a copied unconfigured block (for example a
+      stored `windows` block with `advanced`, config sets only `linux`, `advanced_settings = {}`).
 - [ ] 5.2 Unit test asserting that `buildPolicyPayload` (or the finalize/update payload built around
       it), given a configuration that sets only `policy.windows` and a `defaults` map modeling a
       bootstrap/GET response with all three OS blocks populated, produces a `policy` map containing
