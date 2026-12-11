@@ -26,6 +26,7 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/asyncutils"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -346,4 +347,31 @@ func TestWaitForStarted_DeadlineExpired(t *testing.T) {
 	assert.Contains(t, diags[0].Detail(), "context deadline exceeded")
 	assert.Equal(t, entityStoreStatusInstalling, status.Status)
 	assert.JSONEq(t, `{"status":"installing"}`, string(rawBody))
+}
+
+func TestFlattenStatus_LogExtractionIsOrderIndependent(t *testing.T) {
+	t.Parallel()
+
+	strPtr := func(s string) *string { return &s }
+	engine := func(typ, freq string) entityStoreEngine {
+		return entityStoreEngine{Type: entityStoreEngineType(typ), Frequency: strPtr(freq), Delay: strPtr("1m"), FieldHistoryLength: 10}
+	}
+	engines := []entityStoreEngine{
+		engine("service", "10m"),
+		engine("user", "1m"),
+		engine("generic", "30m"),
+		engine("host", "1m"),
+	}
+	reversed := []entityStoreEngine{engines[3], engines[2], engines[1], engines[0]}
+
+	for name, in := range map[string][]entityStoreEngine{"forward": engines, "reversed": reversed} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			_, _, le, diags := flattenStatus(context.Background(), in)
+			require.False(t, diags.HasError(), "%v", diags)
+			var m logExtractionModel
+			require.False(t, le.As(context.Background(), &m, basetypes.ObjectAsOptions{}).HasError())
+			assert.Equal(t, "30m", m.Frequency.ValueString(), "log_extraction must come from the generic engine regardless of order")
+		})
+	}
 }

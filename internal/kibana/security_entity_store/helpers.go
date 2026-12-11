@@ -280,7 +280,16 @@ func flattenStatus(ctx context.Context, engines []entityStoreEngine) (entityType
 		return types.SetNull(types.StringType), false, types.ObjectNull(logExtractionObjectType.AttrTypes), diags
 	}
 
+	// Engine order in the API response is arbitrary and, since Stack 9.6, each
+	// engine type reports its own default extraction settings. Pick the engine
+	// with the lexicographically smallest type so repeated reads (create,
+	// refresh, import) always derive log_extraction from the same engine.
 	first := engines[0]
+	for _, e := range engines[1:] {
+		if e.Type < first.Type {
+			first = e
+		}
+	}
 	leModel := logExtractionModel{
 		AdditionalIndexPatterns:     types.ListNull(types.StringType),
 		ExcludedIndexPatterns:       types.ListNull(types.StringType),
