@@ -823,3 +823,24 @@ func checkResourceWatchDestroy(s *terraform.State) error {
 	}
 	return nil
 }
+
+// TestAccResourceWatch_webhookObjectBody reproduces #5576: Elasticsearch adds
+// lang and options to an object webhook body, which must not cause a
+// "inconsistent result after apply" error on actions.
+func TestAccResourceWatch_webhookObjectBody(t *testing.T) {
+	watchID := sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum)
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceWatchDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          config.Variables{"watch_id": config.StringVariable(watchID)},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestMatchResourceAttr(watchResourceName, "actions", regexp.MustCompile(`acc-body-secret-1b2c`)),
+				),
+			},
+		},
+	})
+}
