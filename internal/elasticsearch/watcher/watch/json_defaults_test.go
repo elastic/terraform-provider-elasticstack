@@ -369,6 +369,8 @@ func TestJSONWithDefaultsValue_StringSemanticEquals_watcherDefaults(t *testing.T
 }
 
 func Test_populateWatcherJSONDefaults_httpRequestBody(t *testing.T) {
+	t.Parallel()
+
 	filled := func(extra map[string]any) map[string]any {
 		body := map[string]any{
 			"source":  map[string]any{"k": "v"},
@@ -423,6 +425,12 @@ func Test_populateWatcherJSONDefaults_httpRequestBody(t *testing.T) {
 		} {
 			assert.Equal(t, webhook(body), populateWatcherJSONDefaults(webhook(body)))
 		}
+	})
+
+	t.Run("explicit non-default lang is preserved and content_type is still filled", func(t *testing.T) {
+		in := webhook(map[string]any{"source": map[string]any{"k": "v"}, "lang": "other"})
+		want := webhook(filled(map[string]any{"lang": "other"}))
+		assert.Equal(t, want, populateWatcherJSONDefaults(in))
 	})
 
 	t.Run("explicit lang with object source still gets content_type", func(t *testing.T) {
