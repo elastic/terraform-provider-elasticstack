@@ -44,7 +44,7 @@ func TestOutputModelToAPICreateRemoteElasticsearchModel(t *testing.T) {
 		WriteToLogsStreams:          types.BoolValue(false),
 	}
 
-	union, diags := model.toAPICreateRemoteElasticsearchModel(context.Background())
+	union, diags := model.toAPICreateRemoteElasticsearchModel(context.Background(), outputSecretsSupport{})
 	require.False(t, diags.HasError())
 
 	body, err := union.AsKibanaHTTPAPIsNewOutputRemoteElasticsearch()
@@ -91,7 +91,7 @@ func TestOutputModelRemoteElasticsearchModelMapsSSLCertificateAuthoritiesAndClie
 			Ssl:          sslObj,
 		}
 
-		union, diags := model.toAPICreateRemoteElasticsearchModel(context.Background())
+		union, diags := model.toAPICreateRemoteElasticsearchModel(context.Background(), outputSecretsSupport{})
 		require.False(t, diags.HasError())
 
 		body, err := union.AsKibanaHTTPAPIsNewOutputRemoteElasticsearch()
@@ -117,7 +117,7 @@ func TestOutputModelRemoteElasticsearchModelMapsSSLCertificateAuthoritiesAndClie
 			Ssl:          sslObj,
 		}
 
-		union, diags := model.toAPIUpdateRemoteElasticsearchModel(context.Background())
+		union, diags := model.toAPIUpdateRemoteElasticsearchModel(context.Background(), outputSecretsSupport{})
 		require.False(t, diags.HasError())
 
 		body, err := union.AsKibanaHTTPAPIsUpdateOutputRemoteElasticsearch()
@@ -143,7 +143,7 @@ func TestOutputModelToAPIUpdateRemoteElasticsearchModel(t *testing.T) {
 		ServiceToken: types.StringValue("updated-service-token"),
 	}
 
-	union, diags := model.toAPIUpdateRemoteElasticsearchModel(context.Background())
+	union, diags := model.toAPIUpdateRemoteElasticsearchModel(context.Background(), outputSecretsSupport{})
 	require.False(t, diags.HasError())
 
 	body, err := union.AsKibanaHTTPAPIsUpdateOutputRemoteElasticsearch()

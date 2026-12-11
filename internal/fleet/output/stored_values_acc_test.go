@@ -1,0 +1,292 @@
+// Licensed to Elasticsearch B.V. under one or more contributor
+// license agreements. See the NOTICE file distributed with
+// this work for additional information regarding copyright
+// ownership. Elasticsearch B.V. licenses this file to you under
+// the Apache License, Version 2.0 (the "License"); you may
+// not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing,
+// software distributed under the License is distributed on an
+// "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+// KIND, either express or implied.  See the License for the
+// specific language governing permissions and limitations
+// under the License.
+
+package output_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
+	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
+	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
+	"github.com/elastic/terraform-provider-elasticstack/internal/clients/fleet"
+	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
+	"github.com/elastic/terraform-provider-elasticstack/internal/fleet/output"
+	"github.com/elastic/terraform-provider-elasticstack/internal/versionutils"
+	"github.com/hashicorp/terraform-plugin-testing/config"
+	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/stretchr/testify/require"
+)
+
+const outputResourceName = "elasticstack_fleet_output.test_output"
+
+// TestAccResourceOutputKafkaStoredPassword creates a Kafka output and changes
+// its password. When Fleet stores the password, every apply must leave the
+// output referencing a stored value that exists and holds the configured
+// password.
+func TestAccResourceOutputKafkaStoredPassword(t *testing.T) {
+	policyName := sdkacctest.RandString(22)
+	versionutils.SkipIfUnsupported(t, output.MinVersionOutputKafka, versionutils.FlavorAny)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceOutputDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables: config.Variables{
+					"policy_name": config.StringVariable(policyName),
+					"password":    config.StringVariable("first-password"),
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(outputResourceName, "kafka.password", "first-password"),
+					checkOutputStoredValue("password", "first-password"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables: config.Variables{
+					"policy_name": config.StringVariable(policyName),
+					"password":    config.StringVariable("second-password"),
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(outputResourceName, "kafka.username", "updateduser"),
+					resource.TestCheckResourceAttr(outputResourceName, "kafka.password", "second-password"),
+					checkOutputStoredValue("password", "second-password"),
+				),
+			},
+		},
+	})
+}
+
+// TestAccResourceOutputKafkaAdoptStoredPassword reproduces the outage that
+// motivated sending stored values under `secrets`: a Kafka output whose
+// password Fleet already stores (as the Fleet UI creates it) is imported and
+// its credentials are changed by Terraform. Sending the plain `password` used
+// to delete the stored value while the output kept referencing it, leaving
+// agents without a password.
+func TestAccResourceOutputKafkaAdoptStoredPassword(t *testing.T) {
+	policyName := sdkacctest.RandString(22)
+	outputID := fmt.Sprintf("%s-kafka-output", policyName)
+	versionutils.SkipIfUnsupported(t, output.MinVersionOutputSecrets, versionutils.FlavorAny)
+
+	vars := func(password string) config.Variables {
+		return config.Variables{
+			"policy_name": config.StringVariable(policyName),
+			"password":    config.StringVariable(password),
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceOutputDestroy,
+		Steps: []resource.TestStep{
+			{
+				PreConfig:                func() { createKafkaOutputWithStoredPassword(t, policyName, outputID, "ui-password") },
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("adopt"),
+				ConfigVariables:          vars("ui-password"),
+				ResourceName:             outputResourceName,
+				ImportState:              true,
+				ImportStateId:            outputID,
+				ImportStatePersist:       true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("adopt"),
+				ConfigVariables:          vars("terraform-password"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(outputResourceName, "kafka.username", "logstash-kafka"),
+					resource.TestCheckResourceAttr(outputResourceName, "kafka.password", "terraform-password"),
+					checkOutputStoredValue("password", "terraform-password"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("adopt"),
+				ConfigVariables:          vars("terraform-password"),
+				PlanOnly:                 true,
+			},
+		},
+	})
+}
+
+// createKafkaOutputWithStoredPassword creates the output the way the Fleet UI
+// does, with the password under `secrets`. The test is skipped when Fleet
+// keeps the password in plain text (secret storage disabled), because it
+// would then not exercise a stored value.
+func createKafkaOutputWithStoredPassword(t *testing.T, policyName, outputID, password string) {
+	t.Helper()
+
+	body := map[string]any{
+		"id":                    outputID,
+		"name":                  fmt.Sprintf("Kafka Output %s", policyName),
+		"type":                  "kafka",
+		"hosts":                 []string{"kafka:9092"},
+		"is_default":            false,
+		"is_default_monitoring": false,
+		"auth_type":             "user_pass",
+		"username":              "logstash",
+		"topic":                 "beats",
+		"sasl":                  map[string]any{"mechanism": "PLAIN"},
+		"secrets":               map[string]any{"password": password},
+	}
+	raw, err := json.Marshal(body)
+	require.NoError(t, err)
+
+	var union kbapi.NewOutputUnion
+	require.NoError(t, union.UnmarshalJSON(raw))
+
+	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
+	require.NoError(t, err)
+	created, diags := fleet.CreateOutput(context.Background(), client.GetFleetClient(), "", union)
+	require.NoError(t, diagutil.FwDiagsAsError(diags))
+	require.NotNil(t, created)
+
+	createdRaw, err := created.MarshalJSON()
+	require.NoError(t, err)
+	var item map[string]any
+	require.NoError(t, json.Unmarshal(createdRaw, &item))
+	if id, _ := lookupPath(item, "secrets", "password", "id"); id == nil || id == "" {
+		diags = fleet.DeleteOutput(context.Background(), client.GetFleetClient(), outputID, "")
+		require.NoError(t, diagutil.FwDiagsAsError(diags))
+		t.Skip("Fleet keeps the Kafka password in plain text (secret storage disabled); the regression test needs a stored value")
+	}
+}
+
+// checkOutputStoredValue verifies how Fleet holds field ("password",
+// "service_token" or "ssl.key") of the output in outputResourceName. When the
+// output references a stored value under `secrets`, the plain field must be
+// empty and the reference must resolve in Elasticsearch to want. Without
+// secret storage (older Fleet Server, or stacks before 8.13) Kibana keeps the
+// value in the plain field instead.
+func checkOutputStoredValue(field, want string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[outputResourceName]
+		if !ok || rs.Primary == nil {
+			return fmt.Errorf("resource %s not found in state", outputResourceName)
+		}
+
+		kbClient, err := clients.NewAcceptanceTestingKibanaScopedClient()
+		if err != nil {
+			return err
+		}
+		union, diags := fleet.GetOutput(context.Background(), kbClient.GetFleetClient(), rs.Primary.Attributes["output_id"], rs.Primary.Attributes["space_ids.0"])
+		if diags.HasError() {
+			return diagutil.FwDiagsAsError(diags)
+		}
+		if union == nil {
+			return fmt.Errorf("output %s not found", rs.Primary.Attributes["output_id"])
+		}
+		raw, err := union.MarshalJSON()
+		if err != nil {
+			return err
+		}
+		var item map[string]any
+		if err := json.Unmarshal(raw, &item); err != nil {
+			return err
+		}
+
+		path := strings.Split(field, ".")
+		plain, _ := lookupPath(item, path...)
+		ref, stored := lookupPath(item, append([]string{"secrets"}, path...)...)
+		if !stored {
+			if plain != want {
+				return fmt.Errorf("output %s holds %s neither under secrets nor as the configured plain value", rs.Primary.ID, field)
+			}
+			return nil
+		}
+
+		if plain != nil && plain != "" {
+			return fmt.Errorf("output %s holds %s both plain and under secrets", rs.Primary.ID, field)
+		}
+		refObj, ok := ref.(map[string]any)
+		if !ok {
+			return fmt.Errorf("output %s: secrets.%s is not a stored-value reference", rs.Primary.ID, field)
+		}
+		id, _ := refObj["id"].(string)
+		if id == "" {
+			return fmt.Errorf("output %s: secrets.%s has no id", rs.Primary.ID, field)
+		}
+
+		value, status, err := readFleetStoredValue(id)
+		if err != nil {
+			return err
+		}
+		if status != http.StatusOK {
+			return fmt.Errorf("output %s: secrets.%s references a stored value that does not resolve (HTTP %d)", rs.Primary.ID, field, status)
+		}
+		if value != want {
+			return fmt.Errorf("output %s: stored value for %s does not match the configuration", rs.Primary.ID, field)
+		}
+		return nil
+	}
+}
+
+func lookupPath(m map[string]any, path ...string) (any, bool) {
+	var cur any = m
+	for _, p := range path {
+		obj, ok := cur.(map[string]any)
+		if !ok {
+			return nil, false
+		}
+		cur, ok = obj[p]
+		if !ok {
+			return nil, false
+		}
+	}
+	return cur, true
+}
+
+// readFleetStoredValue reads a Fleet stored value through the Elasticsearch
+// Fleet secrets API.
+func readFleetStoredValue(id string) (string, int, error) {
+	esClient, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+	if err != nil {
+		return "", 0, err
+	}
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "/_fleet/secret/"+id, nil)
+	if err != nil {
+		return "", 0, err
+	}
+	res, err := esClient.GetESClient().Transport.Perform(req)
+	if err != nil {
+		return "", 0, err
+	}
+	defer res.Body.Close()
+	if res.StatusCode != http.StatusOK {
+		_, _ = io.Copy(io.Discard, res.Body)
+		return "", res.StatusCode, nil
+	}
+	var body struct {
+		Value string `json:"value"`
+	}
+	if err := json.NewDecoder(res.Body).Decode(&body); err != nil {
+		return "", res.StatusCode, err
+	}
+	return body.Value, res.StatusCode, nil
+}

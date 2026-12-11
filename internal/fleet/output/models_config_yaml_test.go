@@ -65,7 +65,7 @@ func TestToAPICreate_OmitConfigYamlWhenNull(t *testing.T) {
 			name: "elasticsearch create omits config_yaml",
 			call: func(t *testing.T) []byte {
 				m := mkModel("elasticsearch")
-				union, diags := m.toAPICreateElasticsearchModel(context.Background())
+				union, diags := m.toAPICreateElasticsearchModel(context.Background(), outputSecretsSupport{})
 				require.False(t, diags.HasError(), "diags: %v", diags)
 				b, err := union.MarshalJSON()
 				require.NoError(t, err)
@@ -76,7 +76,7 @@ func TestToAPICreate_OmitConfigYamlWhenNull(t *testing.T) {
 			name: "elasticsearch update omits config_yaml",
 			call: func(t *testing.T) []byte {
 				m := mkModel("elasticsearch")
-				union, diags := m.toAPIUpdateElasticsearchModel(context.Background())
+				union, diags := m.toAPIUpdateElasticsearchModel(context.Background(), outputSecretsSupport{})
 				require.False(t, diags.HasError(), "diags: %v", diags)
 				b, err := union.MarshalJSON()
 				require.NoError(t, err)
@@ -87,7 +87,7 @@ func TestToAPICreate_OmitConfigYamlWhenNull(t *testing.T) {
 			name: "logstash create omits config_yaml",
 			call: func(t *testing.T) []byte {
 				m := mkModel("logstash")
-				union, diags := m.toAPICreateLogstashModel(context.Background())
+				union, diags := m.toAPICreateLogstashModel(context.Background(), outputSecretsSupport{})
 				require.False(t, diags.HasError(), "diags: %v", diags)
 				b, err := union.MarshalJSON()
 				require.NoError(t, err)
@@ -98,7 +98,7 @@ func TestToAPICreate_OmitConfigYamlWhenNull(t *testing.T) {
 			name: "logstash update omits config_yaml",
 			call: func(t *testing.T) []byte {
 				m := mkModel("logstash")
-				union, diags := m.toAPIUpdateLogstashModel(context.Background())
+				union, diags := m.toAPIUpdateLogstashModel(context.Background(), outputSecretsSupport{})
 				require.False(t, diags.HasError(), "diags: %v", diags)
 				b, err := union.MarshalJSON()
 				require.NoError(t, err)
@@ -110,7 +110,7 @@ func TestToAPICreate_OmitConfigYamlWhenNull(t *testing.T) {
 			call: func(t *testing.T) []byte {
 				m := mkModel("remote_elasticsearch")
 				m.ServiceToken = types.StringValue("token")
-				union, diags := m.toAPICreateRemoteElasticsearchModel(context.Background())
+				union, diags := m.toAPICreateRemoteElasticsearchModel(context.Background(), outputSecretsSupport{})
 				require.False(t, diags.HasError(), "diags: %v", diags)
 				b, err := union.MarshalJSON()
 				require.NoError(t, err)
@@ -122,7 +122,7 @@ func TestToAPICreate_OmitConfigYamlWhenNull(t *testing.T) {
 			call: func(t *testing.T) []byte {
 				m := mkModel("remote_elasticsearch")
 				m.ServiceToken = types.StringValue("token")
-				union, diags := m.toAPIUpdateRemoteElasticsearchModel(context.Background())
+				union, diags := m.toAPIUpdateRemoteElasticsearchModel(context.Background(), outputSecretsSupport{})
 				require.False(t, diags.HasError(), "diags: %v", diags)
 				b, err := union.MarshalJSON()
 				require.NoError(t, err)
@@ -133,7 +133,7 @@ func TestToAPICreate_OmitConfigYamlWhenNull(t *testing.T) {
 			name: "kafka create omits config_yaml",
 			call: func(t *testing.T) []byte {
 				m := mkModel("kafka")
-				union, diags := m.toAPICreateKafkaModel(context.Background())
+				union, diags := m.toAPICreateKafkaModel(context.Background(), outputSecretsSupport{})
 				require.False(t, diags.HasError(), "diags: %v", diags)
 				b, err := union.MarshalJSON()
 				require.NoError(t, err)
@@ -144,7 +144,7 @@ func TestToAPICreate_OmitConfigYamlWhenNull(t *testing.T) {
 			name: "kafka update omits config_yaml",
 			call: func(t *testing.T) []byte {
 				m := mkModel("kafka")
-				union, diags := m.toAPIUpdateKafkaModel(context.Background())
+				union, diags := m.toAPIUpdateKafkaModel(context.Background(), outputSecretsSupport{})
 				require.False(t, diags.HasError(), "diags: %v", diags)
 				b, err := union.MarshalJSON()
 				require.NoError(t, err)
@@ -178,7 +178,7 @@ func TestToAPICreate_OmitConfigYamlWhenNull(t *testing.T) {
 			Hosts:      baseHosts,
 			ConfigYaml: customtypes.NewNormalizedYamlValue("bulk_max_size: 100\n"),
 		}
-		union, diags := m.toAPICreateElasticsearchModel(context.Background())
+		union, diags := m.toAPICreateElasticsearchModel(context.Background(), outputSecretsSupport{})
 		require.False(t, diags.HasError())
 		b, err := union.MarshalJSON()
 		require.NoError(t, err)
