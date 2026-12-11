@@ -24,7 +24,7 @@ The resource SHALL use the Elasticsearch Inference Put API to create inference e
 
 ### Requirement: JSON validation and request mapping (REQ-013–REQ-016)
 
-On create and update, the resource SHALL parse `service_settings`, `task_settings`, and `chunking_settings` from Terraform JSON strings into API request objects. If any configured value is not valid JSON, or is a JSON array, string, number or boolean, the resource SHALL return an error diagnostic and SHALL NOT call the Inference Put API or the Inference Update API. A `service_settings` value that is JSON `null` SHALL be rejected in the same way. JSON `null` in `task_settings` or `chunking_settings` is not rejected by the resource. The create request SHALL include `service`, and MAY include `task_type`, `service_settings`, `task_settings`, and `chunking_settings`. The update request SHALL omit immutable `service` from the request body, SHALL carry `service_settings` as defined in REQ-024 and REQ-027, and MAY include `task_settings` and `chunking_settings`.
+On create and update, the resource SHALL parse `service_settings`, `task_settings`, and `chunking_settings` from Terraform JSON strings into API request objects. If any configured value is not valid JSON, or is a JSON array, string, number or boolean, the resource SHALL return an error diagnostic and SHALL NOT call the Inference Put API or the Inference Update API. A `service_settings` value that is JSON `null` SHALL be rejected in the same way. JSON `null` in `task_settings` or `chunking_settings` is not rejected by the resource. When an update changes one of the three attributes, planning SHALL report such a value as an error. The create request SHALL include `service`, and MAY include `task_type`, `service_settings`, `task_settings`, and `chunking_settings`. The update request SHALL omit immutable `service` from the request body, SHALL carry `service_settings` as defined in REQ-024 and REQ-027, and MAY include `task_settings` and `chunking_settings`.
 
 #### Scenario: Invalid service settings JSON
 
@@ -38,6 +38,13 @@ On create and update, the resource SHALL parse `service_settings`, `task_setting
 - WHEN update runs
 - THEN the provider SHALL return an error diagnostic
 - AND it SHALL NOT call the Inference Update API
+
+#### Scenario: Settings that are not a JSON object, during planning
+
+- GIVEN an existing endpoint
+- WHEN the configuration changes `model_id` and sets `task_settings = []`
+- THEN the plan SHALL fail with an error diagnostic
+- AND the endpoint SHALL NOT be replaced
 
 #### Scenario: Service settings that are JSON null
 
@@ -170,7 +177,7 @@ Elasticsearch rejects an update that carries one of `access_key` and `secret_key
 
 ### Requirement: Plan — replace when the Update API cannot apply the change (REQ-028)
 
-When planning an update, the resource SHALL require replacement of `service_settings` or `task_settings` when the plan lacks, or sets to null, a top-level key that prior state holds with a non-null value, or a key inside a `service_settings` object value, of `chunking_settings` when the plan removes it, and of `service_settings` when prior state has none. A planned value that is not known yet SHALL require replacement when its known value could.
+When planning an update, the resource SHALL require replacement of `service_settings` or `task_settings` when the plan lacks, or sets to null, a top-level key that prior state holds with a non-null value, or a key inside a `service_settings` object value, of `chunking_settings` when the plan removes it or sets it to JSON `null`, and of `service_settings` when prior state has none. A planned value that is not known yet SHALL require replacement when its known value could.
 
 #### Scenario: Service settings key removed
 
@@ -205,7 +212,7 @@ When planning an update, the resource SHALL require replacement of `service_sett
 #### Scenario: Chunking settings removed
 
 - **GIVEN** prior state with `chunking_settings`
-- **WHEN** the configuration has no `chunking_settings`
+- **WHEN** the configuration has no `chunking_settings`, or has `chunking_settings = jsonencode(null)`
 - **THEN** the plan SHALL replace the resource
 
 ### Requirement: Plan — service settings updated in place (REQ-029)
@@ -243,10 +250,17 @@ Before `9.5.0` the Inference Update API rejects a request that carries `chunking
 
 ### Requirement: Plan — imported state (REQ-031)
 
-After an import, state holds the `service_settings` that Elasticsearch reports, with the defaults it added and without credentials. While state holds those settings, a key of them that the configuration lacks SHALL NOT count as removed. A key whose configured value differs from the reported one SHALL be handled as REQ-029 says.
+After an import, state holds the `service_settings` that Elasticsearch reports, with the defaults it added and without credentials. While state holds those settings, a key of them that the configuration lacks SHALL NOT count as removed. A key whose configured value differs from the reported one SHALL be handled as REQ-029 says. A successful update SHALL end this, because state then holds the configured settings.
 
 #### Scenario: First plan after an import
 
 - **GIVEN** an imported `openai` endpoint whose reported `service_settings` contain `rate_limit`
 - **WHEN** the configuration has `api_key` and `model_id` only, with the endpoint's `model_id`
 - **THEN** the plan SHALL update the resource in place
+
+#### Scenario: Removal after an apply
+
+- **GIVEN** an imported endpoint whose configuration lists exactly the reported `service_settings`
+- **AND** an apply that changed only `timeouts`
+- **WHEN** the configuration no longer has one of those keys
+- **THEN** the plan SHALL replace the resource

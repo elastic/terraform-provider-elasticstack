@@ -24,6 +24,8 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/customtypes"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
@@ -182,7 +184,7 @@ func TestSettingsRequiringReplace(t *testing.T) {
 			want:    serviceSettings,
 		},
 		{
-			name:    "service_settings that are not a JSON object are left to create and update",
+			name:    "service_settings that are not a JSON object are left to validatePlannedSettings",
 			prior:   testInferenceEndpointModel(openAI, "", ""),
 			plan:    testInferenceEndpointModel(`[]`, "", ""),
 			support: supportFrom950,
@@ -320,10 +322,11 @@ func TestSettingsRequiringReplace(t *testing.T) {
 			support: supportFrom950,
 		},
 		{
-			name:    "task_settings that are not a JSON object are left to create and update",
+			name:    "task_settings that are JSON null",
 			prior:   testInferenceEndpointModel(openAI, `{"user":"a"}`, ""),
-			plan:    testInferenceEndpointModel(openAI, `[]`, ""),
+			plan:    testInferenceEndpointModel(openAI, `null`, ""),
 			support: supportFrom950,
+			want:    taskSettings,
 		},
 		{
 			name:    "task_settings that are not known yet could remove a stored setting",
@@ -391,9 +394,23 @@ func TestSettingsRequiringReplace(t *testing.T) {
 			support: supportFrom950,
 		},
 		{
-			name:    "chunking_settings that are not a JSON object are left to create and update",
+			name:    "chunking_settings that are JSON null from 9.5.0",
+			prior:   testInferenceEndpointModel(openAI, "", wordChunks),
+			plan:    testInferenceEndpointModel(openAI, "", `null`),
+			support: supportFrom950,
+			want:    chunkingSettings,
+		},
+		{
+			name:    "chunking_settings that are JSON null before 9.5.0",
+			prior:   testInferenceEndpointModel(openAI, "", wordChunks),
+			plan:    testInferenceEndpointModel(openAI, "", `null`),
+			support: supportFrom922,
+			want:    chunkingSettings,
+		},
+		{
+			name:    "chunking_settings that are JSON null and not stored, before 9.5.0",
 			prior:   testInferenceEndpointModel(openAI, "", ""),
-			plan:    testInferenceEndpointModel(openAI, "", `[]`),
+			plan:    testInferenceEndpointModel(openAI, "", `null`),
 			support: supportFrom922,
 		},
 		{
@@ -440,6 +457,68 @@ func TestSettingsRequiringReplace(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+// TestValidatePlannedSettings verifies that a settings value that is not a JSON
+// object is reported during planning, before a replacement could delete the
+// endpoint.
+func TestValidatePlannedSettings(t *testing.T) {
+	t.Parallel()
+
+	const openAI = `{"api_key":"key-1","model_id":"gpt-4o"}`
+
+	tests := []struct {
+		name string
+		plan Data
+		want path.Paths
+	}{
+		{name: "JSON objects", plan: testInferenceEndpointModel(openAI, `{"user":"a"}`, `{"strategy":"word"}`)},
+		{name: "null task_settings and chunking_settings", plan: testInferenceEndpointModel(openAI, "", "")},
+		{name: "JSON null task_settings and chunking_settings", plan: testInferenceEndpointModel(openAI, `null`, `null`)},
+		{name: "service_settings not known yet", plan: withUnknownServiceSettings(testInferenceEndpointModel("", "", ""))},
+		{name: "JSON null service_settings", plan: testInferenceEndpointModel(`null`, "", ""), want: path.Paths{path.Root("service_settings")}},
+		{name: "service_settings array", plan: testInferenceEndpointModel(`[]`, "", ""), want: path.Paths{path.Root("service_settings")}},
+		{name: "task_settings array", plan: testInferenceEndpointModel(openAI, `[]`, ""), want: path.Paths{path.Root("task_settings")}},
+		{name: "chunking_settings string", plan: testInferenceEndpointModel(openAI, "", `"word"`), want: path.Paths{path.Root("chunking_settings")}},
+		{
+			name: "every invalid attribute is reported",
+			plan: testInferenceEndpointModel(`1`, `true`, `[]`),
+			want: path.Paths{path.Root("service_settings"), path.Root("task_settings"), path.Root("chunking_settings")},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			diags := validatePlannedSettings(tt.plan)
+
+			var got path.Paths
+			for _, d := range diags.Errors() {
+				withPath, ok := d.(diag.DiagnosticWithPath)
+				require.True(t, ok, "diagnostic without an attribute path: %s", d)
+				got = append(got, withPath.Path())
+			}
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+// TestPlanningConnection verifies that the version is read through the
+// connection in state while the planned connection is not fully known.
+func TestPlanningConnection(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+	stored := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("stored")})
+	known := types.ListValueMust(types.StringType, []attr.Value{types.StringValue("planned")})
+	partlyUnknown := types.ListValueMust(types.StringType, []attr.Value{types.StringUnknown()})
+	none := types.ListNull(types.StringType)
+
+	assert.Equal(t, known, planningConnection(ctx, known, stored), "a known planned connection")
+	assert.Equal(t, none, planningConnection(ctx, none, stored), "no planned connection")
+	assert.Equal(t, stored, planningConnection(ctx, partlyUnknown, stored), "a planned connection with an unknown value")
+	assert.Equal(t, stored, planningConnection(ctx, types.ListUnknown(types.StringType), stored), "an unknown planned connection")
 }
 
 // TestUpdatesInPlace pins the service settings that are updated in place, per

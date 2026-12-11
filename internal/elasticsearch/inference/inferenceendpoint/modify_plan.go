@@ -33,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 var (
@@ -147,6 +148,13 @@ func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource
 		return
 	}
 
+	// Create rejects these values too, but a replacement deletes the endpoint
+	// before it calls create.
+	resp.Diagnostics.Append(validatePlannedSettings(plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	fingerprint, diags := req.Private.GetKey(ctx, importedSettingsPrivateStateKey)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
@@ -154,7 +162,7 @@ func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource
 	}
 	imported := len(fingerprint) > 0 && string(fingerprint) == string(settingsFingerprint(state.ServiceSettings))
 
-	client, diags := r.Client().GetElasticsearchClient(ctx, plan.ElasticsearchConnection)
+	client, diags := r.Client().GetElasticsearchClient(ctx, planningConnection(ctx, plan.ElasticsearchConnection, state.ElasticsearchConnection))
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -168,6 +176,19 @@ func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource
 	paths, diags := settingsRequiringReplace(ctx, state, plan, imported, support)
 	resp.Diagnostics.Append(diags...)
 	resp.RequiresReplace = append(resp.RequiresReplace, paths...)
+}
+
+// planningConnection returns the elasticsearch_connection to read the
+// Elasticsearch version with during planning. A planned connection that is not
+// fully known, such as a password that another resource replaced in the same
+// apply creates, cannot be used yet; the one in state is the connection the
+// refresh just used.
+func planningConnection(ctx context.Context, planned, stored types.List) types.List {
+	value, err := planned.ToTerraformValue(ctx)
+	if err != nil || value.IsFullyKnown() {
+		return planned
+	}
+	return stored
 }
 
 // settingsRequiringReplace returns the attributes whose planned change the
@@ -202,7 +223,7 @@ func serviceSettingsRequireReplace(prior, plan Data, imported bool, support upda
 	}
 	planned, ok := decodeSettings(plan.ServiceSettings)
 	if !ok {
-		// Not a JSON object, which create and update report.
+		// Not a JSON object, which validatePlannedSettings reports.
 		return false
 	}
 	stored, ok := decodeSettings(prior.ServiceSettings)
@@ -236,37 +257,28 @@ func removesNestedSetting(stored, planned any) bool {
 
 // taskSettingsRequireReplace reports whether the plan removes a task setting.
 // A task setting that changed or was added is merged into the stored ones.
+// task_settings that are JSON null hold no setting.
 func taskSettingsRequireReplace(prior, plan Data) bool {
 	stored, _ := decodeSettings(prior.TaskSettings)
 	if plan.TaskSettings.IsUnknown() {
 		return len(removedSettings(stored, nil)) > 0
 	}
-	planned, ok := decodeSettings(plan.TaskSettings)
-	if !ok && !plan.TaskSettings.IsNull() {
-		// Not a JSON object, which create and update report.
-		return false
-	}
+	planned, _ := decodeSettings(plan.TaskSettings)
 	return len(removedSettings(stored, planned)) > 0
 }
 
 // chunkingSettingsRequireReplace reports whether the plan removes
 // chunking_settings, which an update leaves as they are, or changes them on a
 // version whose Update API rejects them. From 9.5.0 a changed object replaces
-// the stored one.
+// the stored one. chunking_settings that are JSON null count as removed.
 func chunkingSettingsRequireReplace(ctx context.Context, prior, plan Data, support updateSupport) (bool, diag.Diagnostics) {
-	if typeutils.IsKnown(plan.ChunkingSettings) {
-		var planned map[string]any
-		if err := json.Unmarshal([]byte(plan.ChunkingSettings.ValueString()), &planned); err != nil || planned == nil {
-			// Not a JSON object, which create and update report.
-			return false, nil
-		}
-	}
+	plannedNone := plan.ChunkingSettings.IsNull() || isJSONNull(plan.ChunkingSettings.Normalized)
 
 	switch {
-	case prior.ChunkingSettings.IsNull():
+	case prior.ChunkingSettings.IsNull() || isJSONNull(prior.ChunkingSettings.Normalized):
 		// Not configured, added, or not known yet.
-		return !plan.ChunkingSettings.IsNull() && !support.from950, nil
-	case plan.ChunkingSettings.IsNull() || plan.ChunkingSettings.IsUnknown():
+		return !plannedNone && !support.from950, nil
+	case plannedNone || plan.ChunkingSettings.IsUnknown():
 		return true, nil
 	case support.from950:
 		return false, nil
@@ -299,6 +311,39 @@ func removedSettings(prior, planned map[string]any) []string {
 	}
 	slices.Sort(keys)
 	return keys
+}
+
+// validatePlannedSettings reports a known settings value that is not a JSON
+// object. task_settings and chunking_settings may also be JSON null, which
+// create and update accept.
+func validatePlannedSettings(plan Data) diag.Diagnostics {
+	var diags diag.Diagnostics
+	settings := []struct {
+		name      string
+		value     jsontypes.Normalized
+		nullValid bool
+	}{
+		{name: "service_settings", value: plan.ServiceSettings},
+		{name: "task_settings", value: plan.TaskSettings, nullValid: true},
+		{name: "chunking_settings", value: plan.ChunkingSettings.Normalized, nullValid: true},
+	}
+	for _, s := range settings {
+		if !typeutils.IsKnown(s.value) {
+			continue
+		}
+		if _, ok := decodeSettings(s.value); ok || (s.nullValid && isJSONNull(s.value)) {
+			continue
+		}
+		diags.AddAttributeError(path.Root(s.name), "Invalid "+s.name+" JSON", s.name+" must be a JSON object.")
+	}
+	return diags
+}
+
+// isJSONNull reports whether value is the JSON null, as jsonencode(null)
+// gives it.
+func isJSONNull(value jsontypes.Normalized) bool {
+	var decoded any
+	return typeutils.IsKnown(value) && json.Unmarshal([]byte(value.ValueString()), &decoded) == nil && decoded == nil
 }
 
 // decodeSettings decodes a settings JSON object. It reports false for a value

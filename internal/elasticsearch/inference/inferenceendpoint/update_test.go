@@ -318,6 +318,50 @@ func TestUpdateInferenceEndpoint_VersionLookupFails(t *testing.T) {
 	assert.Empty(t, server.updateBodies(), "no Update API request expected")
 }
 
+// TestUpdateInferenceEndpoint_ClearsImportedSettings verifies that a write
+// drops the record of an import: state then holds the configured
+// service_settings, also when they equal the settings Elasticsearch reported,
+// and a key they lack is a removal again. It covers an update that sends a
+// request and one that has nothing to send.
+func TestUpdateInferenceEndpoint_ClearsImportedSettings(t *testing.T) {
+	t.Parallel()
+
+	const reported = `{"model_id":"gpt-4o","rate_limit":{"requests_per_minute":500}}`
+	prior := testInferenceEndpointModel(reported, "", "")
+
+	tests := []struct {
+		name     string
+		plan     Data
+		wantBody bool
+	}{
+		{name: "only timeouts changed", plan: testInferenceEndpointModel(reported, "", "")},
+		{name: "a task setting added", plan: testInferenceEndpointModel(reported, `{"user":"b"}`, ""), wantBody: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{
+				serverVersion: versionPartial,
+				buildFlavor:   flavorDefault,
+			})
+			private := testPrivateState{importedSettingsPrivateStateKey: settingsFingerprint(prior.ServiceSettings)}
+
+			_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
+				Plan:    tt.plan,
+				Prior:   &prior,
+				WriteID: testInferenceID,
+				Private: private,
+			})
+
+			require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
+			assert.Equal(t, tt.wantBody, len(server.updateBodies()) == 1)
+			assert.NotContains(t, private, importedSettingsPrivateStateKey)
+		})
+	}
+}
+
 // TestUpdateInferenceEndpoint_RejectedUpdate verifies that an error from the
 // Update API is returned.
 func TestUpdateInferenceEndpoint_RejectedUpdate(t *testing.T) {
@@ -329,14 +373,17 @@ func TestUpdateInferenceEndpoint_RejectedUpdate(t *testing.T) {
 		updateStatus:  http.StatusBadRequest,
 	})
 	prior := testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", "")
+	private := testPrivateState{importedSettingsPrivateStateKey: settingsFingerprint(prior.ServiceSettings)}
 
 	_, diags := updateInferenceEndpoint(context.Background(), server.client, entitycore.WriteRequest[Data]{
 		Plan:    testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o-mini"}`, "", ""),
 		Prior:   &prior,
 		WriteID: testInferenceID,
+		Private: private,
 	})
 
 	require.True(t, diags.HasError())
+	assert.Contains(t, private, importedSettingsPrivateStateKey, "a failed update keeps the record of an import")
 	bodies := server.updateBodies()
 	require.Len(t, bodies, 1)
 	assert.JSONEq(t, `{"service_settings":{"model_id":"gpt-4o-mini"}}`, bodies[0])
