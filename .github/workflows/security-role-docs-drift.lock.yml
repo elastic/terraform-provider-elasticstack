@@ -532,9 +532,13 @@ jobs:
         with:
           cache: false
           go-version-file: go.mod
+      - id: terraform-version
+        name: Read pinned Terraform version
+        run: "# Fail rather than let setup-terraform fall back to the latest release.\nversion=\"$(tr -d '[:space:]' < .terraform-version 2>/dev/null || true)\"\n[ -n \"$version\" ] || { echo \"::error::.terraform-version is missing or empty: check out the repository before this step\"; exit 1; }\necho \"version=$version\" >> \"$GITHUB_OUTPUT\"\n"
       - name: Setup Terraform CLI
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
+          terraform_version: ${{ steps.terraform-version.outputs.version }}
           terraform_wrapper: false
       - name: Export Go and Terraform paths for AWF chroot mode
         run: "echo \"GOROOT=$(go env GOROOT)\" >> \"$GITHUB_ENV\"\necho \"GOPATH=$(go env GOPATH)\" >> \"$GITHUB_ENV\"\necho \"GOMODCACHE=$(go env GOMODCACHE)\" >> \"$GITHUB_ENV\"\nTERRAFORM_BIN=$(which terraform)\n# Copy terraform into the workspace so the AWF chroot container can see it\n# (the chroot mounts $GITHUB_WORKSPACE but not the RUNNER_TEMP path where\n# hashicorp/setup-terraform installs the binary).\nmkdir -p \"$GITHUB_WORKSPACE/bin\"\ncp \"$TERRAFORM_BIN\" \"$GITHUB_WORKSPACE/bin/terraform\"\necho \"TERRAFORM_BIN=$GITHUB_WORKSPACE/bin/terraform\" >> \"$GITHUB_ENV\"\necho \"PATH=$GITHUB_WORKSPACE/bin:$PATH\" >> \"$GITHUB_ENV\"\n"
