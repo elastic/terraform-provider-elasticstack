@@ -29,11 +29,18 @@
       (generic start).
 - [ ] 1.5 Update the doc comment on `populateWatcherJSONDefaults` to describe the new rule alongside
       the three it already documents.
+- [ ] 1.6 Extend `watcherJSONDefaultsDescription` in `schema.go` to mention the injected body `lang`
+      and `options.content_type` for webhook and `http` input request bodies, then run
+      `make docs-generate` and commit `docs/resources/elasticsearch_watch.md`. The constant is shared,
+      so the text also appears on `condition` and `transform`, as the existing search-default text
+      already does.
 
 ## 2. Unit tests
 
 - [ ] 2.1 In `internal/elasticsearch/watcher/watch/json_defaults_test.go`, add a new test func
-      `TestPopulateWatcherJSONDefaults_httpRequestBody` covering:
+      `Test_populateWatcherJSONDefaults_httpRequestBody` (named like the existing
+      `Test_populateWatcherJSONDefaults*` tests) covering, with the `simple` cases calling
+      `populateWatcherInputJSONDefaults` and the others `populateWatcherJSONDefaults`:
       - a webhook action `body` with an object `source` and no `lang`/`options` gets both defaults
         filled
       - an `http` input `request.body` with the same shape gets both defaults filled
@@ -53,9 +60,20 @@
       - an action id of `simple` (generic walk), a `chain` sub-input named `simple` holding an `http`
         input, and a `simple` field inside an `http` input's own request are all still filled
       - an existing default (for example `script.lang`) is still filled inside a `simple` payload
-      - the input tree is not mutated (copy-on-write)
-- [ ] 2.2 Run `go test ./internal/elasticsearch/watcher/watch/... -run 'Test_populateWatcherJSONDefaults|TestPopulateWatcherJSONDefaults_httpRequestBody|TestJSONWithDefaultsValue_StringSemanticEquals_watcherDefaults'`
-      and confirm they pass.
+      - `simple` payloads with the webhook / http key two levels deep and inside an array stay
+        unchanged
+      - a non-object `options` value is left unchanged
+      - the input tree is not mutated (copy-on-write) for both entry points, and an already-complete
+        tree is returned as the same map
+- [ ] 2.2 Add `TestJSONWithDefaultsValue_StringSemanticEquals_webhookBodyDefaults` (semantic equality,
+      using `watcherJSONValue` and `watcherInputJSONValue`): a webhook body omitting the defaults equals
+      one with them injected; a different explicit `lang` is unequal; a string `source` equals injected
+      `lang` but not injected `options`; an action id of `simple` is equal under the generic function;
+      adding `lang` inside a `simple` payload is unequal under the input function. This is what backs
+      the spec clauses that say a real change is still detected.
+- [ ] 2.3 Run `go test ./internal/elasticsearch/watcher/watch/... -run 'Test_populateWatcherJSONDefaults|TestJSONWithDefaultsValue_StringSemanticEquals'`
+      and confirm they pass. The first pattern also matches the new
+      `Test_populateWatcherJSONDefaults_httpRequestBody`.
 
 ## 3. Acceptance test
 
@@ -66,18 +84,26 @@
       `simple`; a third action with a string `body.source`; and an `http` input with an object
       `body.source`. Give the `http` input and webhook requests explicit `params = {}` and
       `headers = {}`, since Elasticsearch also injects those (not covered by this change).
+      The `chain` sub-input named `simple` case is covered by unit tests only, not by this acceptance
+      test.
 - [ ] 3.2 The test's `terraform apply` step MUST succeed without a "Provider produced inconsistent
       result after apply" error. The acceptance framework already fails an apply step that leaves a
       non-empty plan, so no extra `PlanOnly` step is needed.
 
-## 4. Specs and validation
+## 4. Specs, validation and delivery
 
 - [x] 4.1 The delta spec
       `openspec/changes/fix-watch-webhook-body-defaults/specs/elasticsearch-watch/spec.md` modifies
       `Requirement: Semantic equality for Watcher-injected JSON defaults (REQ-031)` with the new rule,
       the `simple` exclusion, and their scenarios. Keep it in step with tasks 1 and 2.
-- [ ] 4.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate
-      fix-watch-webhook-body-defaults --type change` and resolve any reported issues.
-- [ ] 4.3 (Implementer, not this proposal) Run `go test ./internal/elasticsearch/watcher/watch/...`
-      for the full package, and the new acceptance test with `TF_ACC=1` against a running Elastic
-      Stack, per `dev-docs/high-level/testing.md`.
+- [x] 4.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate
+      fix-watch-webhook-body-defaults --type change`. It passes; the only warning is the
+      long-requirement length warning that REQ-031 already triggers.
+- [ ] 4.3 Implementation PR: run `make build` and `make lint` (or `make check-lint`) on a clean tree,
+      run `go test ./internal/elasticsearch/watcher/watch/...`, and run the new acceptance test with
+      `TF_ACC=1` against a running Elastic Stack, per `dev-docs/high-level/testing.md`.
+- [ ] 4.4 Implementation PR: use a conventional title such as `fix(elasticsearch-watch): ...`, do not
+      carry the `no-changelog` label, and do not hand-edit `CHANGELOG.md` (it is generated).
+- [ ] 4.5 Implementation PR: run `openspec-verify-change` and apply the `verify-openspec` label (or
+      run `openspec-sync-specs` and `openspec-archive-change`) so the REQ-031 delta lands in
+      `openspec/specs/elasticsearch-watch/spec.md` and the change is archived, as in #3839 and #4538.

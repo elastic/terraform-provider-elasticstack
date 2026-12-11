@@ -42,10 +42,11 @@ is still created/updated successfully in Elasticsearch — this is purely a plan
 defect in the provider, reproduced with a minimal webhook action; writing `lang` and
 `options.content_type` explicitly in the config makes the plan empty.
 
-It is not a regression: temporarily reverting #5461 reproduces the same failure. The validated fix
-extends `populateWatcherJSONDefaults` with a fourth rule for this `body`/`source` shape under webhook
-and `http` input requests, following the same absent-key-only, copy-on-write pattern as the three
-existing rules.
+It is not a regression. #5461 only changed `JSONWithDefaultsValue.Equal` and did not touch
+`populateWatcherJSONDefaults`, which has never handled `body.lang` / `body.options` (it was introduced
+in #4538). The validated fix extends `populateWatcherJSONDefaults` with a fourth rule for this
+`body`/`source` shape under webhook and `http` input requests, following the same absent-key-only,
+copy-on-write pattern as the three existing rules.
 
 ## Goals / Non-Goals
 
@@ -60,8 +61,8 @@ existing rules.
 - Leave an explicitly-configured `lang` or `options.content_type` untouched, including non-default
   values, exactly as the existing three rules already do for their respective keys.
 - Leave `search.request.body` and literal payloads (for example a `simple` input) alone: they are
-  not Mustache request templates, and must not receive the new defaults regardless of their
-  contents. `search.request` continues to receive only its existing defaults.
+  not Mustache request templates, and must not receive the new defaults even when their own
+  keys look like a templated body (for example an object `source`). `search.request` continues to receive only its existing defaults.
 - Add unit test coverage for the new rule and its exclusions, plus one acceptance test reproducing
   the issue's repro end-to-end (apply succeeds, follow-up plan is empty).
 
@@ -87,7 +88,8 @@ existing rules.
 
 ### 1. Scope the new rule to webhook actions and `http` input requests, keyed on the parent object
 
-Add a fourth helper, e.g. `fillHTTPRequestBodyDefaults(request map[string]any) (map[string]any, bool)`,
+Add a fourth helper, `fillHTTPRequestBodyDefaults(request map[string]any) (map[string]any, bool)` (the
+`request` parameter is the `webhook` object, or an `http` input's `request` object),
 called from `walkWatcherJSONMap` alongside the existing `search` / `script` / `logging` checks, in two
 places:
 
@@ -102,8 +104,10 @@ a string or a `map[string]any`. It fills an absent `lang` with `"mustache"` for 
 `"application/json;charset=utf-8"` (synthesizing `options` as
 `{"content_type": "application/json;charset=utf-8"}` when `options` is entirely absent; when
 `options` is present but lacks `content_type`, add only `content_type` to a clone of `options`). A body
-without a `source` (for example one with only an `id`) is left alone. The helper never descends into
-`body`, so literal data inside a body is not inspected.
+without a `source` (for example one with only an `id`) is left alone. The helper itself only inspects
+the direct `body` and does not recurse into it. (The surrounding walk still visits every nested
+object, so see Risks for what that means for a `webhook` or `http.request` key nested inside other
+literal JSON.)
 
 Why:
 - A bare `body`-plus-object-`source` shape is **not** unambiguous. `walkWatcherJSONMap` visits every
@@ -131,7 +135,7 @@ Alternatives considered:
   a real webhook and leave #5576 unfixed for that watch. (Verified against Elasticsearch: an action
   id of `simple` is returned with `lang` and `options` injected.)
 - Track the walk's position with a small context value and treat `simple` as literal only where it
-  is an input *type*: chosen. See below.
+  is an input *type* (chosen; see below).
 
 The walk carries a `walkContext` that changes as it descends:
 
@@ -148,25 +152,28 @@ The walk carries a `walkContext` that changes as it descends:
 This needs the `input` attribute to use its own populate function (an input-specific wrapper around
 the same walk) while the other three attributes keep the existing one.
 
-### 2. `search.request.body` and literal payloads are excluded by construction, and tested
+### 2. `search.request.body` and `simple` payloads are excluded, and tested
 
-A `search.request.body` is never a target: `search.request` is reached through a `search` key,
-`fillSearchRequestDefaults` only touches keys on `request` itself, and the new rule only looks at the
-`body` of a `webhook` object or an `http` input's `request`. Literal `simple` input payloads are
-excluded by the "literal" context from Decision 1, including any `webhook` / `http.request` keys
-nested inside them. This is enforced by the rule's keying and the walk context, not by rule ordering.
+The new rule is evaluated only on the `body` that is a direct child of a `webhook` object or of an
+`http` input's `request`. A `search.request.body` is therefore not a target: `search.request` is
+reached through a `search` key, `fillSearchRequestDefaults` only touches keys on `request` itself, and
+the new rule never looks at a `body` under it. A `body` is also never treated as a request template
+merely because of its own shape.
 
-The literal context disables **only** the new body rule. The existing `search.request`,
-`script.lang` and `logging.level` rules keep applying inside a `simple` payload exactly as today, so
-this change does not alter any existing behavior outside the new rule.
+A `simple` input's payload is excluded by the "literal" context from Decision 1, including any
+`webhook` / `http.request` keys nested inside it. That exclusion is enforced by the walk context, not
+by rule ordering. The literal context disables **only** the new body rule. The existing
+`search.request`, `script.lang` and `logging.level` rules keep applying inside a `simple` payload
+exactly as today, so this change does not alter any existing behavior outside the new rule.
 
 The unit tests add negative cases for: a `search.request.body` with an object `source`; a `simple`
 payload with a bare `body.source` object; a `simple` payload containing a `webhook` key; one
-containing an `http.request` key; and the same nested inside a `chain` input. All must be returned
-unchanged. Positive cases confirm the context is not a key-name match: an action id of `simple`, a
-`chain` sub-input named `simple`, and a `simple` field inside an `http` input's own request are all
-still filled. A further test asserts that an existing default (for example `script.lang`) is still
-filled inside a `simple` payload.
+containing an `http.request` key; those same keys nested two levels deep and inside an array; and the
+same nested inside a `chain` input. All must be returned unchanged. Positive cases confirm the context
+is not a key-name match: an action id of `simple`, a `chain` sub-input named `simple`, and a `simple`
+field inside an `http` input's own request are all still filled. A further test asserts that an
+existing default (for example `script.lang`) is still filled inside a `simple` payload, and
+semantic-equality tests assert that adding `lang` to a `simple` payload is detected as a real change.
 
 ### 3. `lang` and `options.content_type` are filled independently
 
@@ -184,12 +191,24 @@ Why:
 
 ## Open questions
 
-One: whether the reporter's failing watches actually contain a webhook object `body`. The `actions`
+Whether the reporter's failing watches actually contain a webhook object `body`. The `actions`
 in the failing job log are redacted, so this is unconfirmed; the fix is correct for the reproduced
 shape regardless.
 
 ## Risks / Trade-offs
 
+- **A `webhook` or `http.request` key inside other user-supplied literal JSON, outside a `simple`
+  payload, is not distinguished from a real request template** (for example `script.params.webhook`,
+  a Query DSL field named `webhook`, or a `webhook` key inside another webhook's `body.source`). The
+  walk is recursive and the rule is keyed on the parent key, so such an object would receive the
+  defaults on both sides of the comparison, and a practitioner edit that only adds or removes
+  `lang` / `options` there would compare equal. This is very unlikely, the rule only fills defaults
+  when `body.source` is present, and it is the same class of imprecision the existing key-based rules
+  already have. If a real collision appears, add ancestry tracking for those positions.
+- **The `input`-only populate function adds a six-state walk context** for the `simple` exclusion. The
+  alternative is applying the rule unconditionally, which would inject `lang` / `options` into a
+  user's `simple` payload on both sides and mask real drift there. The extra machinery is small
+  (an int-valued context and one switch) and is covered by unit tests.
 - **A future Watcher action type could use a templated `body` and need the same defaults** → It would
   not be covered until its parent key is added to the rule; this fails safe (no new false equality).
 - **Unit tests alone may not catch the Elasticsearch-side injection shape drifting in a future stack
