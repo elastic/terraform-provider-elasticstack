@@ -104,6 +104,6 @@
       `TF_ACC=1` against a running Elastic Stack, per `dev-docs/high-level/testing.md`.
 - [x] 4.4 Implementation PR: use a conventional title such as `fix(elasticsearch-watch): ...`, do not
       carry the `no-changelog` label, and do not hand-edit `CHANGELOG.md` (it is generated).
-- [ ] 4.5 Implementation PR: run `openspec-verify-change` and apply the `verify-openspec` label (or
+- [x] 4.5 Implementation PR: run `openspec-verify-change` and apply the `verify-openspec` label (or
       run `openspec-sync-specs` and `openspec-archive-change`) so the REQ-031 delta lands in
       `openspec/specs/elasticsearch-watch/spec.md` and the change is archived, as in #3839 and #4538.
