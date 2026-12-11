@@ -72,7 +72,7 @@ After the update succeeds, the resource SHALL read the policy again in the typed
 
 ### Requirement: Update — restoring write (REQ-034)
 
-When at least one value was restored, the resource SHALL submit one typed update containing only the `version` token, `policy_id`, `policy_ids` and `output_id` from the preceding read and the `inputs` array as read, with compiled fields removed. When nothing was restored, it SHALL NOT submit a further update. Errors from the restoring read or update SHALL be returned, and a policy that is not found by the restoring read SHALL be an error.
+When at least one value was restored, the resource SHALL submit one typed update containing only `policy_id`, `policy_ids` and `output_id` from the preceding read and the `inputs` array as read, with compiled fields removed, and no `version` token. When nothing was restored, it SHALL NOT submit a further update. Errors from the restoring read or update SHALL be returned, and a policy that is not found by the restoring read SHALL be an error.
 
 #### Scenario: Config survives unchanged
 
@@ -98,13 +98,21 @@ When at least one value was restored, the resource SHALL submit one typed update
 - **WHEN** the resource restores the `config`
 - **THEN** it SHALL return an error and SHALL NOT submit an update
 
-#### Scenario: Restoring write carries only version, agent policy assignment, output and inputs
+#### Scenario: Restoring write carries only agent policy assignment, output and inputs
 
 - **GIVEN** an update that removed input `config`
 - **WHEN** the resource restores it
-- **THEN** the restoring request body SHALL contain only `version`, `policy_id`, `policy_ids`, `output_id` and `inputs`
+- **THEN** the restoring request body SHALL contain only `policy_id`, `policy_ids`, `output_id` and `inputs`
 - **AND** fields not in the request, such as `name` and `description`, SHALL be left unchanged on the server
 - **AND** `policy_id`, `policy_ids` and `output_id` SHALL keep the values from the preceding read
+
+#### Scenario: Policy written between the restoring read and the restoring write
+
+- **GIVEN** an update that removed input `config`
+- **AND** another client writes the policy after the restoring read
+- **WHEN** the resource submits the restoring update
+- **THEN** the restoring update SHALL NOT carry a `version` token
+- **AND** the `config` SHALL be restored without an error
 
 #### Scenario: Output kept on stacks that clear an omitted output_id
 
@@ -114,7 +122,7 @@ When at least one value was restored, the resource SHALL submit one typed update
 
 ### Requirement: Update — warn when the policy was written since the snapshot (REQ-035)
 
-When a restoring write is needed and the `revision` of the restoring read is not the snapshot's `revision` plus one, the policy was also written after the snapshot. The resource SHALL then add a warning that names the policy and the revisions and states that `config` removed by that other write may have been restored. It SHALL still submit the restoring update with the `version` token of the restoring read, and SHALL NOT fail the update for this reason.
+When a restoring write is needed and the `revision` of the restoring read is not the snapshot's `revision` plus one, the policy was also written after the snapshot. The resource SHALL then add a warning that names the policy and the revisions and states that `config` removed by that other write may have been restored. It SHALL still submit the restoring update, and SHALL NOT fail the update for this reason.
 
 #### Scenario: Pack removed between the snapshot and the update
 

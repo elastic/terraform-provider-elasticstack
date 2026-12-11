@@ -26,6 +26,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"path"
 	"regexp"
 	"strings"
 	"sync/atomic"
@@ -120,7 +121,6 @@ func setInputConfigOutOfBand() resource.TestCheckFunc {
 		// omits them, so both are sent back as read.
 		req := kbapi.PackagePolicyUpdateRequestTypedInputs{
 			Inputs:    &requestInputs,
-			Version:   policy.Version,
 			PolicyId:  policy.PolicyId,
 			PolicyIds: policy.PolicyIds,
 			OutputId:  policy.OutputId,
@@ -246,22 +246,40 @@ func TestAccResourceIntegrationPolicyPreservesInputConfigWithOutput(t *testing.T
 	})
 }
 
-// typedUpdateFailingProxy forwards requests to Kibana. While failing is set,
-// it answers typed (non-simplified) package policy updates with an error
-// instead of forwarding them, so that writing the input config back fails
-// after the simplified update has been applied.
-type typedUpdateFailingProxy struct {
-	server  *httptest.Server
-	failing atomic.Bool
+// typedUpdateProxy forwards requests to Kibana and intercepts typed
+// (non-simplified) package policy updates, which is how the input config is
+// written back. While failing is set, it answers them with an error instead of
+// forwarding them, so that writing the config back fails after the simplified
+// update has been applied. When writeBefore is set, it writes the policy itself
+// once, before it forwards the next typed update, as another client would
+// between the restoring read and the restoring update, and records that in
+// wroteBefore.
+type typedUpdateProxy struct {
+	server      *httptest.Server
+	failing     atomic.Bool
+	writeBefore atomic.Bool
+	wroteBefore atomic.Bool
 }
 
-func newTypedUpdateFailingProxy(t *testing.T, upstreamEndpoint string) *typedUpdateFailingProxy {
+// newTypedUpdateProxy starts a typedUpdateProxy in front of the Kibana of the
+// acceptance test environment and points the provider under test at it.
+func newTypedUpdateProxy(t *testing.T) *typedUpdateProxy {
 	t.Helper()
+	upstreamEndpoint := strings.TrimSpace(os.Getenv("KIBANA_ENDPOINT"))
+	if upstreamEndpoint == "" {
+		t.Fatal("KIBANA_ENDPOINT must be set")
+	}
 	upstream, err := url.Parse(upstreamEndpoint)
 	if err != nil {
 		t.Fatalf("parse proxy upstream endpoint: %v", err)
 	}
-	proxy := &typedUpdateFailingProxy{}
+	// Created before KIBANA_ENDPOINT points at the proxy, so its requests
+	// reach Kibana directly.
+	apiClient, err := clients.NewAcceptanceTestingKibanaScopedClient()
+	if err != nil {
+		t.Fatalf("create the Kibana client: %v", err)
+	}
+	proxy := &typedUpdateProxy{}
 	reverseProxy := httputil.NewSingleHostReverseProxy(upstream)
 	proxy.server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		typedPackagePolicyUpdate := r.Method == http.MethodPut &&
@@ -273,10 +291,38 @@ func newTypedUpdateFailingProxy(t *testing.T, upstreamEndpoint string) *typedUpd
 			_, _ = w.Write([]byte(`{"statusCode":500,"error":"Internal Server Error","message":"typed update rejected by the acceptance test"}`))
 			return
 		}
+		if typedPackagePolicyUpdate && proxy.writeBefore.CompareAndSwap(true, false) {
+			if err := writePackagePolicyUnchanged(r.Context(), apiClient.GetFleetClient(), path.Base(r.URL.Path)); err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			proxy.wroteBefore.Store(true)
+		}
 		reverseProxy.ServeHTTP(w, r)
 	}))
 	t.Cleanup(proxy.server.Close)
+
+	t.Setenv("KIBANA_ENDPOINT", proxy.server.URL)
+	if _, ok := os.LookupEnv("FLEET_ENDPOINT"); ok {
+		t.Setenv("FLEET_ENDPOINT", proxy.server.URL)
+	}
 	return proxy
+}
+
+// writePackagePolicyUnchanged sends a typed update that changes nothing. Kibana
+// still gives the policy a new revision and a new version token.
+func writePackagePolicyUnchanged(ctx context.Context, client *fleet.Client, policyID string) error {
+	policy, diags := fleet.GetPackagePolicyTyped(ctx, client, policyID, "")
+	if diags.HasError() || policy == nil {
+		return fmt.Errorf("error reading policy %q: %v", policyID, diags)
+	}
+	// Kibana 8.x clears policy_id and output_id on a typed update that omits
+	// them, so both are sent back as read.
+	req := kbapi.PackagePolicyUpdateRequestTypedInputs{PolicyId: policy.PolicyId, PolicyIds: policy.PolicyIds, OutputId: policy.OutputId}
+	if _, diags := fleet.UpdatePackagePolicyTyped(ctx, client, policyID, "", req); diags.HasError() {
+		return fmt.Errorf("error writing policy %q: %v", policyID, diags)
+	}
+	return nil
 }
 
 // TestAccResourceIntegrationPolicyRestoreFailureSavesState verifies that when
@@ -288,15 +334,7 @@ func TestAccResourceIntegrationPolicyRestoreFailureSavesState(t *testing.T) {
 	acctest.SkipIfNotAcceptanceTest(t)
 	versionutils.SkipIfUnsupported(t, minVersionIntegrationPolicy, versionutils.FlavorAny)
 
-	upstreamEndpoint := strings.TrimSpace(os.Getenv("KIBANA_ENDPOINT"))
-	if upstreamEndpoint == "" {
-		t.Fatal("KIBANA_ENDPOINT must be set")
-	}
-	proxy := newTypedUpdateFailingProxy(t, upstreamEndpoint)
-	t.Setenv("KIBANA_ENDPOINT", proxy.server.URL)
-	if _, ok := os.LookupEnv("FLEET_ENDPOINT"); ok {
-		t.Setenv("FLEET_ENDPOINT", proxy.server.URL)
-	}
+	proxy := newTypedUpdateProxy(t)
 
 	policyName := sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)
 	vars := func() config.Variables {
@@ -335,6 +373,57 @@ func TestAccResourceIntegrationPolicyRestoreFailureSavesState(t *testing.T) {
 	})
 }
 
+// TestAccResourceIntegrationPolicyRestoresAfterConcurrentWrite verifies that
+// the input config is written back when another client writes the policy
+// between the restoring read and the restoring update. Kibana 9.6.0 rejects an
+// update that carries the version token of an earlier read, so the restoring
+// update must not carry one. Earlier stacks accept a stale token: there the
+// test passes with or without it, and only shows that such a write does not
+// break the restore.
+func TestAccResourceIntegrationPolicyRestoresAfterConcurrentWrite(t *testing.T) {
+	acctest.SkipIfNotAcceptanceTest(t)
+	versionutils.SkipIfUnsupported(t, minVersionIntegrationPolicy, versionutils.FlavorAny)
+
+	proxy := newTypedUpdateProxy(t)
+
+	policyName := sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)
+	vars := func() config.Variables {
+		return config.Variables{"policy_name": config.StringVariable(policyName)}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceIntegrationPolicyDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars(),
+				Check: resource.ComposeTestCheckFunc(
+					setInputConfigOutOfBand(),
+					checkOutOfBandInputConfig(),
+				),
+			},
+			{
+				PreConfig:                func() { proxy.writeBefore.Store(true) },
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          vars(),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(integrationPolicyResourceAddress, "description", "IntegrationPolicyTest Policy updated"),
+					func(*terraform.State) error {
+						if !proxy.wroteBefore.Load() {
+							return fmt.Errorf("the policy was not written before the restoring update")
+						}
+						return nil
+					},
+					checkOutOfBandInputConfig(),
+				),
+			},
+		},
+	})
+}
+
 // checkAPMAPIKeysInConfig asserts the API keys Kibana's APM plugin stores in
 // the APM input config are present on the server.
 func checkAPMAPIKeysInConfig(resourceAddress string) resource.TestCheckFunc {
@@ -350,14 +439,14 @@ func checkAPMAPIKeysInConfig(resourceAddress string) resource.TestCheckFunc {
 			cfg, _ := input["config"].(map[string]any)
 			apmServer, _ := cfg["apm-server"].(map[string]any)
 			value, _ := apmServer["value"].(map[string]any)
-			for _, path := range [][]string{{"rum", "source_mapping", "elasticsearch"}, {"agent", "config", "elasticsearch"}} {
+			for _, keys := range [][]string{{"rum", "source_mapping", "elasticsearch"}, {"agent", "config", "elasticsearch"}} {
 				node := value
-				for _, key := range path {
+				for _, key := range keys {
 					node, _ = node[key].(map[string]any)
 				}
 				// Never include config values in the message: they hold API keys.
 				if key, _ := node["api_key"].(string); key == "" {
-					return fmt.Errorf("APM input config is missing apm-server.value.%s.api_key", strings.Join(path, "."))
+					return fmt.Errorf("APM input config is missing apm-server.value.%s.api_key", strings.Join(keys, "."))
 				}
 			}
 			return nil

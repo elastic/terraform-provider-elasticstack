@@ -490,8 +490,7 @@ func TestRestorePreservedInputConfig_RequestBody(t *testing.T) {
 	for k := range putBody {
 		keys = append(keys, k)
 	}
-	require.ElementsMatch(t, []string{"version", "inputs", "policy_id", "policy_ids", "output_id"}, keys)
-	require.Equal(t, "WzIsMV0=", putBody["version"])
+	require.ElementsMatch(t, []string{"inputs", "policy_id", "policy_ids", "output_id"}, keys, "the restoring update must carry only these fields, and no version token")
 	require.Equal(t, policyID, putBody["policy_id"])
 	require.Equal(t, []any{policyID}, putBody["policy_ids"])
 	require.Equal(t, outputID, putBody["output_id"])
@@ -535,7 +534,7 @@ func TestRestorePreservedInputConfig_StaleSnapshot(t *testing.T) {
 	require.False(t, diags.HasError(), "an unexpected revision must not fail the update: %v", diags)
 	requireModifiedDuringUpdateWarning(t, diags, "apm-pp", "revision 2 before the update, 4 after it, expected 3")
 	require.Equal(t, []string{http.MethodGet, http.MethodPut}, methods, "the config must still be written back")
-	require.Equal(t, "WzIsMV0=", putBody["version"], "the restoring update must carry the version of the restoring read")
+	require.NotContains(t, putBody, "version", "the restoring update must not depend on the version of the restoring read")
 }
 
 // requireModifiedDuringUpdateWarning asserts that diags hold exactly one
@@ -574,11 +573,14 @@ func osqueryPolicy(t *testing.T, revision int, packs ...string) map[string]any {
 
 // fakeFleet serves a single package policy. A simplified PUT drops the input
 // config, as Kibana does, and bumps the revision; a typed PUT replaces the
-// inputs. beforeSimplifiedPut, when set, runs first to model a concurrent write.
+// inputs, and is answered with 409 when it carries a version token other than
+// the policy's, as Kibana 9.6.0 does. beforeSimplifiedPut and beforeTypedPut, when set, run first to
+// model a concurrent write.
 type fakeFleet struct {
 	t                   *testing.T
 	policy              map[string]any
 	beforeSimplifiedPut func(f *fakeFleet)
+	beforeTypedPut      func(f *fakeFleet)
 	getStatus           int
 	simplifiedPutStatus int
 	typedPutStatus      int
@@ -606,8 +608,15 @@ func (f *fakeFleet) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		f.writeError(w, f.typedPutStatus)
 		return
 	case r.Method == http.MethodPut:
+		if f.beforeTypedPut != nil {
+			f.beforeTypedPut(f)
+		}
 		if err := json.NewDecoder(r.Body).Decode(&f.typedPutBody); err != nil {
 			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if version, ok := f.typedPutBody["version"]; ok && version != f.policy["version"] {
+			f.writeError(w, http.StatusConflict)
 			return
 		}
 		next := osqueryPolicy(f.t, f.policy["revision"].(int)+1)
@@ -699,6 +708,27 @@ func TestUpdatePackagePolicyPreservingInputConfig(t *testing.T) {
 		// The snapshot is written back as it was read, so the pack removed in
 		// the meantime comes back; the warning tells the user to check.
 		fake.requirePacks("pack-1", "pack-2")
+	})
+
+	t.Run("a write between the restoring read and the restoring update does not stop the restore", func(t *testing.T) {
+		fake := &fakeFleet{
+			t:      t,
+			policy: osqueryPolicy(t, 1, "pack-1"),
+			beforeTypedPut: func(f *fakeFleet) {
+				// Another client writes the policy after the restoring read, so
+				// the version token of that read is stale.
+				f.policy = osqueryPolicy(f.t, f.policy["revision"].(int)+1)
+			},
+		}
+		client := newTestFleetClient(t, fake)
+
+		policy, restoreDiags, diags := updatePackagePolicyPreservingInputConfig(context.Background(), client, "osquery-pp", "", osqueryUpdateBody())
+		require.Empty(t, diags)
+		require.Empty(t, restoreDiags)
+		require.NotNil(t, policy)
+		require.Equal(t, []string{"GET simplified=false", "PUT simplified=true", "GET simplified=false", "PUT simplified=false"}, fake.requests,
+			"the restoring update must be accepted on the first attempt")
+		fake.requirePacks("pack-1")
 	})
 }
 

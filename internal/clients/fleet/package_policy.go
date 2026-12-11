@@ -51,8 +51,7 @@ func GetDefendPackagePolicy(ctx context.Context, client *Client, id string, spac
 
 // GetPackagePolicyTyped reads a specific package policy from the Fleet API
 // without requesting the simplified format. This preserves the typed input
-// shape, input and stream config payloads, and the top-level version token
-// required for subsequent update operations.
+// shape, input and stream config payloads, and the top-level version token.
 func GetPackagePolicyTyped(ctx context.Context, client *Client, id string, spaceID string) (*kbapi.PackagePolicy, diag.Diagnostics) {
 	resp, err := client.API.GetFleetPackagePoliciesPackagepolicyidWithResponse(ctx, id, nil, kibanautil.SpaceAwarePathRequestEditor(spaceID))
 	if err != nil {
@@ -134,9 +133,10 @@ func UpdateDefendPackagePolicy(ctx context.Context, client *Client, id string, s
 
 // UpdatePackagePolicyTyped updates an existing package policy using the
 // typed-input request body without requesting the simplified format. Kibana
-// merges the body over the stored policy, so fields left unset are kept. The
-// request body should include the top-level "version" token from the last
-// successful read so Kibana can perform optimistic concurrency control.
+// merges the body over the stored policy, so fields left unset are kept. A
+// body that carries the top-level "version" token makes the update
+// conditional: Kibana 9.6.0 answers 409 when the policy has been written since
+// the token was read. Omit the token for last-write-wins.
 func UpdatePackagePolicyTyped(ctx context.Context, client *Client, id string, spaceID string, req kbapi.PackagePolicyUpdateRequestTypedInputs) (*kbapi.PackagePolicy, diag.Diagnostics) {
 	var unionReq kbapi.PackagePolicyUpdateRequest
 	if err := unionReq.FromPackagePolicyUpdateRequestTypedInputs(req); err != nil {
