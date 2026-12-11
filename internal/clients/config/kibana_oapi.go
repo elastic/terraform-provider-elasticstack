@@ -19,7 +19,10 @@ package config
 
 import (
 	"context"
+	"fmt"
+	"maps"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -29,6 +32,15 @@ import (
 )
 
 type kibanaOapiConfig kibanaoapi.Config
+
+var reservedConnectionHeaderNames = map[string]struct{}{
+	"authorization":     {},
+	"content-length":    {},
+	"host":              {},
+	"kbn-xsrf":          {},
+	"trailer":           {},
+	"transfer-encoding": {},
+}
 
 func newKibanaOapiConfigFromFramework(ctx context.Context, cfg ProviderConfiguration, base baseConfig) (kibanaOapiConfig, fwdiags.Diagnostics) {
 	config, diags := buildKibanaOapiConfigFromFramework(ctx, cfg, base)
@@ -87,6 +99,13 @@ func buildKibanaOapiConfigFromFramework(ctx context.Context, cfg ProviderConfigu
 
 		var cas []string
 		diags.Append(kibConfig.CACerts.ElementsAs(ctx, &cas, true)...)
+
+		var headers map[string]string
+		if typeutils.IsKnown(kibConfig.Headers) {
+			diags.Append(kibConfig.Headers.ElementsAs(ctx, &headers, true)...)
+		}
+		trimmedHeaders, headerDiags := validateConnectionHeaders(headers, "Kibana")
+		diags.Append(headerDiags...)
 		if diags.HasError() {
 			return kibanaOapiConfig{}, diags
 		}
@@ -97,6 +116,10 @@ func buildKibanaOapiConfigFromFramework(ctx context.Context, cfg ProviderConfigu
 
 		if len(cas) > 0 {
 			config.CACerts = cas
+		}
+
+		if len(trimmedHeaders) > 0 {
+			config.Headers = trimmedHeaders
 		}
 
 		if typeutils.IsKnown(kibConfig.Insecure) {
@@ -180,5 +203,44 @@ func (k kibanaOapiConfig) withNonURLEnvironmentOverrides() kibanaOapiConfig {
 }
 
 func (k kibanaOapiConfig) toFleetConfig() fleetConfig {
-	return fleetConfig(k)
+	config := fleetConfig(k)
+	config.Headers = maps.Clone(k.Headers)
+	return config
+}
+
+// validateConnectionHeaders rejects reserved and case-colliding header names and
+// returns a copy of headers with names and values trimmed.
+func validateConnectionHeaders(headers map[string]string, entityLabel string) (map[string]string, fwdiags.Diagnostics) {
+	var diags fwdiags.Diagnostics
+	configuredNames := make(map[string]string, len(headers))
+	headerNames := make([]string, 0, len(headers))
+	for name := range headers {
+		headerNames = append(headerNames, name)
+	}
+	sort.Strings(headerNames)
+	for _, name := range headerNames {
+		normalizedName := strings.ToLower(strings.TrimSpace(name))
+		if _, reserved := reservedConnectionHeaderNames[normalizedName]; reserved {
+			diags.AddError(
+				"Invalid "+entityLabel+" custom header",
+				fmt.Sprintf("Header %q is a reserved header name and cannot be configured.", name),
+			)
+		}
+		if configuredName, exists := configuredNames[normalizedName]; exists {
+			diags.AddError(
+				"Invalid "+entityLabel+" custom headers",
+				fmt.Sprintf("Headers %q and %q differ only by case and cannot both be configured.", configuredName, name),
+			)
+		} else {
+			configuredNames[normalizedName] = name
+		}
+	}
+	if diags.HasError() {
+		return nil, diags
+	}
+	trimmed := make(map[string]string, len(headers))
+	for name, value := range headers {
+		trimmed[strings.TrimSpace(name)] = strings.TrimSpace(value)
+	}
+	return trimmed, diags
 }

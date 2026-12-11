@@ -10,9 +10,19 @@ steps:
     with:
       go-version-file: go.mod
       cache: false
+  # Pinned to .terraform-version (HCSEC-2026-64): without terraform_version, setup-terraform
+  # installs the newest Terraform release on every run, which nobody has reviewed.
+  - name: Read pinned Terraform version
+    id: terraform-version
+    run: |
+      # Fail rather than let setup-terraform fall back to the latest release.
+      version="$(tr -d '[:space:]' < .terraform-version 2>/dev/null || true)"
+      [ -n "$version" ] || { echo "::error::.terraform-version is missing or empty: check out the repository before this step"; exit 1; }
+      echo "version=$version" >> "$GITHUB_OUTPUT"
   - name: Setup Terraform CLI
     uses: hashicorp/setup-terraform@v4.0.1
     with:
+      terraform_version: ${{ steps.terraform-version.outputs.version }}
       terraform_wrapper: false
   - name: Export Go and Terraform paths for AWF chroot mode
     run: |

@@ -32,7 +32,7 @@ $(foreach v,$(_ENV_GUARD_VARS),$(eval $(call _env_guard_restore,$v)))
 .DEFAULT_GOAL = help
 SHELL := /bin/bash
 
-VERSION ?= 0.16.6
+VERSION ?= 0.17.0
 
 NAME = elasticstack
 BINARY = terraform-provider-${NAME}
@@ -271,8 +271,8 @@ install: build ## Install built provider into the local terraform cache
 	mkdir -p ~/.terraform.d/plugins/registry.terraform.io/elastic/${NAME}/${VERSION}/${MARCH}
 	mv ${BINARY} ~/.terraform.d/plugins/registry.terraform.io/elastic/${NAME}/${VERSION}/${MARCH}
 
-GOLANGCI_LINT_VERSION := v2.15.0
-GORELEASER_VERSION := v2.19.0
+GOLANGCI_LINT_VERSION := v2.16.0
+GORELEASER_VERSION := v2.20.5
 
 $(GOBIN)/golangci-lint: Makefile | $(GOBIN)
 	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/main/install.sh | sh -s -- -b $(GOBIN) $(GOLANGCI_LINT_VERSION)

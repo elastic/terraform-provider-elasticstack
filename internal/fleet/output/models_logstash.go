@@ -60,7 +60,7 @@ func (model outputModel) toAPICreateLogstashModel(ctx context.Context) (kbapi.Ne
 
 func (model outputModel) toAPIUpdateLogstashModel(ctx context.Context) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
 	return model.toAPIUpdateSimpleOutput(ctx, func(f commonUpdateOutputBody) (kbapi.UpdateOutputUnion, error) {
-		outputType := kbapi.Logstash
+		outputType := kbapi.KibanaHTTPAPIsUpdateOutputLogstashTypeLogstash
 		body := kbapi.KibanaHTTPAPIsUpdateOutputLogstash{
 			Type:                 &outputType,
 			CaSha256:             f.CaSha256,

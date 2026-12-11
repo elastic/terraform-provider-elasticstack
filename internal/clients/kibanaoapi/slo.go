@@ -19,10 +19,11 @@ package kibanaoapi
 
 import (
 	"context"
-	"fmt"
+	"encoding/json"
 	"net/http"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
+	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanautil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/models"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -31,24 +32,26 @@ import (
 // GetSlo retrieves a single SLO by space and ID. Returns (nil, nil) when
 // the SLO is not found (HTTP 404), consistent with the resource layer's
 // "not found" contract.
-func GetSlo(ctx context.Context, client *Client, spaceID string, sloID string) (*kbapi.SLOsSloWithSummaryResponse, diag.Diagnostics) {
-	resp, err := client.API.GetSloOpWithResponse(
+func GetSlo(ctx context.Context, client *Client, spaceID string, sloID string) (*kbapi.KibanaHTTPAPIsSLOWithSummaryResponse, diag.Diagnostics) {
+	resp, err := client.API.GetSloOpWithBodyWithResponse(
 		ctx,
-		spaceID,
 		sloID,
 		&kbapi.GetSloOpParams{},
+		"application/json",
+		nil,
+		kibanautil.SpaceAwarePathRequestEditor(spaceID),
 	)
 	if err != nil {
 		return nil, diagutil.FrameworkDiagFromError(err)
 	}
 
 	return HandleGetTypedResponse(resp.StatusCode(), resp.Body,
-		func() *kbapi.SLOsSloWithSummaryResponse { return resp.JSON200 })
+		func() *kbapi.KibanaHTTPAPIsSLOWithSummaryResponse { return resp.JSON200 })
 }
 
 // EnableSlo calls the Kibana API to enable an existing SLO.
 func EnableSlo(ctx context.Context, client *Client, spaceID, sloID string) diag.Diagnostics {
-	resp, err := client.API.EnableSloOpWithResponse(ctx, spaceID, sloID)
+	resp, err := client.API.EnableSloOpWithBodyWithResponse(ctx, sloID, "application/json", nil, kibanautil.SpaceAwarePathRequestEditor(spaceID))
 	if err != nil {
 		return diagutil.FrameworkDiagFromError(err)
 	}
@@ -57,7 +60,7 @@ func EnableSlo(ctx context.Context, client *Client, spaceID, sloID string) diag.
 
 // DisableSlo calls the Kibana API to disable an existing SLO.
 func DisableSlo(ctx context.Context, client *Client, spaceID, sloID string) diag.Diagnostics {
-	resp, err := client.API.DisableSloOpWithResponse(ctx, spaceID, sloID)
+	resp, err := client.API.DisableSloOpWithBodyWithResponse(ctx, sloID, "application/json", nil, kibanautil.SpaceAwarePathRequestEditor(spaceID))
 	if err != nil {
 		return diagutil.FrameworkDiagFromError(err)
 	}
@@ -65,27 +68,27 @@ func DisableSlo(ctx context.Context, client *Client, spaceID, sloID string) diag
 }
 
 // CreateSlo creates a new SLO in the given space and returns the created SLO's ID.
-func CreateSlo(ctx context.Context, client *Client, spaceID string, req kbapi.SLOsCreateSloRequest) (*kbapi.SLOsCreateSloResponse, diag.Diagnostics) {
+func CreateSlo(ctx context.Context, client *Client, spaceID string, req kbapi.CreateSloOpJSONRequestBody) (*kbapi.KibanaHTTPAPIsSLOCreateResponse, diag.Diagnostics) {
 	resp, err := client.API.CreateSloOpWithResponse(
 		ctx,
-		spaceID,
 		req,
+		kibanautil.SpaceAwarePathRequestEditor(spaceID),
 	)
 	if err != nil {
 		return nil, diagutil.FrameworkDiagFromError(err)
 	}
 
 	return HandleMutateTypedResponse(resp.StatusCode(), resp.Body,
-		func() *kbapi.SLOsCreateSloResponse { return resp.JSON200 })
+		func() *kbapi.KibanaHTTPAPIsSLOCreateResponse { return resp.JSON200 })
 }
 
 // UpdateSlo updates an existing SLO by space and ID.
-func UpdateSlo(ctx context.Context, client *Client, spaceID string, sloID string, req kbapi.SLOsUpdateSloRequest) diag.Diagnostics {
+func UpdateSlo(ctx context.Context, client *Client, spaceID string, sloID string, req kbapi.UpdateSloOpJSONRequestBody) diag.Diagnostics {
 	resp, err := client.API.UpdateSloOpWithResponse(
 		ctx,
-		spaceID,
 		sloID,
 		req,
+		kibanautil.SpaceAwarePathRequestEditor(spaceID),
 	)
 	if err != nil {
 		return diagutil.FrameworkDiagFromError(err)
@@ -97,10 +100,12 @@ func UpdateSlo(ctx context.Context, client *Client, spaceID string, sloID string
 // DeleteSlo deletes an SLO by space and ID. A 404 response is treated as
 // success (idempotent delete).
 func DeleteSlo(ctx context.Context, client *Client, spaceID string, sloID string) diag.Diagnostics {
-	resp, err := client.API.DeleteSloOpWithResponse(
+	resp, err := client.API.DeleteSloOpWithBodyWithResponse(
 		ctx,
-		spaceID,
 		sloID,
+		"application/json",
+		nil,
+		kibanautil.SpaceAwarePathRequestEditor(spaceID),
 	)
 	if err != nil {
 		return diagutil.FrameworkDiagFromError(err)
@@ -111,7 +116,7 @@ func DeleteSlo(ctx context.Context, client *Client, spaceID string, sloID string
 }
 
 // SloResponseToModel converts a kbapi SLO response into the internal models.Slo type.
-func SloResponseToModel(spaceID string, res *kbapi.SLOsSloWithSummaryResponse) *models.Slo {
+func SloResponseToModel(spaceID string, res *kbapi.KibanaHTTPAPIsSLOWithSummaryResponse) *models.Slo {
 	if res == nil {
 		return nil
 	}
@@ -125,98 +130,95 @@ func SloResponseToModel(spaceID string, res *kbapi.SLOsSloWithSummaryResponse) *
 		Indicator:       res.Indicator,
 		TimeWindow:      res.TimeWindow,
 		Objective:       res.Objective,
-		Settings:        &res.Settings,
-		GroupBy:         TransformGroupByFromResponse(res.GroupBy),
-		Tags:            res.Tags,
-		Enabled:         res.Enabled,
-		Artifacts:       res.Artifacts,
+		Settings: &models.SloSettings{
+			SyncDelay:              &res.Settings.SyncDelay,
+			Frequency:              &res.Settings.Frequency,
+			SyncField:              res.Settings.SyncField,
+			PreventInitialBackfill: res.Settings.PreventInitialBackfill,
+		},
+		GroupBy:   TransformGroupByFromResponse(res.GroupBy),
+		Tags:      res.Tags,
+		Enabled:   res.Enabled,
+		Artifacts: res.Artifacts,
 	}
-}
-
-// sloIndicatorTarget is implemented by both SLOsCreateSloRequest_Indicator and
-// SLOsUpdateSloRequest_Indicator, allowing a single switch to serve both.
-type sloIndicatorTarget interface {
-	FromSLOsIndicatorPropertiesApmAvailability(v kbapi.SLOsIndicatorPropertiesApmAvailability) error
-	FromSLOsIndicatorPropertiesApmLatency(v kbapi.SLOsIndicatorPropertiesApmLatency) error
-	FromSLOsIndicatorPropertiesCustomKql(v kbapi.SLOsIndicatorPropertiesCustomKql) error
-	FromSLOsIndicatorPropertiesCustomMetric(v kbapi.SLOsIndicatorPropertiesCustomMetric) error
-	FromSLOsIndicatorPropertiesHistogram(v kbapi.SLOsIndicatorPropertiesHistogram) error
-	FromSLOsIndicatorPropertiesTimesliceMetric(v kbapi.SLOsIndicatorPropertiesTimesliceMetric) error
-}
-
-// applyResponseIndicator resolves the discriminator from s and calls the
-// matching From* method on target. Adding a new indicator type requires
-// updating only this function.
-func applyResponseIndicator(s kbapi.SLOsSloWithSummaryResponse_Indicator, target sloIndicatorTarget) error {
-	v, err := s.ValueByDiscriminator()
-	if err != nil {
-		return fmt.Errorf("unknown indicator type: %w", err)
-	}
-	switch ind := v.(type) {
-	case kbapi.SLOsIndicatorPropertiesApmAvailability:
-		return target.FromSLOsIndicatorPropertiesApmAvailability(ind)
-	case kbapi.SLOsIndicatorPropertiesApmLatency:
-		return target.FromSLOsIndicatorPropertiesApmLatency(ind)
-	case kbapi.SLOsIndicatorPropertiesCustomKql:
-		return target.FromSLOsIndicatorPropertiesCustomKql(ind)
-	case kbapi.SLOsIndicatorPropertiesCustomMetric:
-		return target.FromSLOsIndicatorPropertiesCustomMetric(ind)
-	case kbapi.SLOsIndicatorPropertiesHistogram:
-		return target.FromSLOsIndicatorPropertiesHistogram(ind)
-	case kbapi.SLOsIndicatorPropertiesTimesliceMetric:
-		return target.FromSLOsIndicatorPropertiesTimesliceMetric(ind)
-	default:
-		return fmt.Errorf("unhandled indicator type: %T", v)
-	}
-}
-
-// ResponseIndicatorToCreateIndicator converts the response indicator union type to the
-// create request indicator union type.
-func ResponseIndicatorToCreateIndicator(s kbapi.SLOsSloWithSummaryResponse_Indicator) (kbapi.SLOsCreateSloRequest_Indicator, error) {
-	var ret kbapi.SLOsCreateSloRequest_Indicator
-	return ret, applyResponseIndicator(s, &ret)
-}
-
-// ResponseIndicatorToUpdateIndicator converts the response indicator union type to the
-// update request indicator union type.
-func ResponseIndicatorToUpdateIndicator(s kbapi.SLOsSloWithSummaryResponse_Indicator) (kbapi.SLOsUpdateSloRequest_Indicator, error) {
-	var ret kbapi.SLOsUpdateSloRequest_Indicator
-	return ret, applyResponseIndicator(s, &ret)
 }
 
 // TransformGroupBy converts a slice of group-by field names to the kbapi union type.
-func TransformGroupBy(groupBy []string, supportsGroupByList bool) *kbapi.SLOsGroupBy {
+func TransformGroupBy(groupBy []string, supportsGroupByList bool) *kbapi.KibanaHTTPAPIsSLOGroupBy {
 	if groupBy == nil {
 		return nil
 	}
 
-	var gb kbapi.SLOsGroupBy
-	if supportsGroupByList {
-		if err := gb.FromSLOsGroupBy1(groupBy); err != nil {
-			return nil
-		}
-		return &gb
+	var raw []byte
+	var err error
+	switch {
+	case supportsGroupByList:
+		raw, err = json.Marshal(groupBy)
+	case len(groupBy) == 0:
+		return nil
+	default:
+		raw, err = json.Marshal(groupBy[0])
 	}
-
-	if len(groupBy) == 0 {
+	if err != nil {
 		return nil
 	}
 
-	if err := gb.FromSLOsGroupBy0(groupBy[0]); err != nil {
+	var gb kbapi.KibanaHTTPAPIsSLOGroupBy
+	if err := gb.UnmarshalJSON(raw); err != nil {
 		return nil
 	}
 	return &gb
 }
 
 // TransformGroupByFromResponse converts the kbapi GroupBy union back to a string slice.
-func TransformGroupByFromResponse(groupBy kbapi.SLOsGroupBy) []string {
-	if s, err := groupBy.AsSLOsGroupBy0(); err == nil {
-		return []string{s}
+func TransformGroupByFromResponse(groupBy kbapi.KibanaHTTPAPIsSLOGroupBy) []string {
+	raw, err := groupBy.MarshalJSON()
+	if err != nil || len(raw) == 0 || string(raw) == "null" {
+		return nil
 	}
 
-	if arr, err := groupBy.AsSLOsGroupBy1(); err == nil {
-		return arr
+	var single string
+	if err := json.Unmarshal(raw, &single); err == nil {
+		return []string{single}
+	}
+
+	var list []string
+	if err := json.Unmarshal(raw, &list); err == nil {
+		return list
 	}
 
 	return nil
+}
+
+// NewSloTimeWindow builds the kbapi time window union from the window type
+// ("rolling" or "calendarAligned") and its duration.
+func NewSloTimeWindow(windowType, duration string) (kbapi.KibanaHTTPAPIsSLOTimeWindow, error) {
+	raw, err := json.Marshal(map[string]string{"type": windowType, "duration": duration})
+	if err != nil {
+		return kbapi.KibanaHTTPAPIsSLOTimeWindow{}, err
+	}
+
+	var tw kbapi.KibanaHTTPAPIsSLOTimeWindow
+	if err := tw.UnmarshalJSON(raw); err != nil {
+		return kbapi.KibanaHTTPAPIsSLOTimeWindow{}, err
+	}
+	return tw, nil
+}
+
+// SloTimeWindowParts returns the window type and duration held by the kbapi
+// time window union.
+func SloTimeWindowParts(tw kbapi.KibanaHTTPAPIsSLOTimeWindow) (windowType, duration string, err error) {
+	raw, err := tw.MarshalJSON()
+	if err != nil {
+		return "", "", err
+	}
+
+	var parts struct {
+		Type     string `json:"type"`
+		Duration string `json:"duration"`
+	}
+	if err := json.Unmarshal(raw, &parts); err != nil {
+		return "", "", err
+	}
+	return parts.Type, parts.Duration, nil
 }

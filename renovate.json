@@ -4,7 +4,8 @@
     "local>elastic/renovate-config"
   ],
   "labels": [
-    "no-changelog"
+    "no-changelog",
+    "dependencies"
   ],
   "customManagers": [
     {
@@ -84,6 +85,17 @@
       "groupName": "goreleaser",
       "matchDepNames": [
         "goreleaser/goreleaser"
+      ]
+    },
+    {
+      "description": "HCSEC-2026-64 (https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844): HashiCorp asks users to avoid automated upgrades of Terraform, providers and other HashiCorp software while its CI investigation continues. Every HashiCorp update (github.com/hashicorp/* Go modules, the Terraform CLI in .terraform-version, hashicorp/* providers in Terraform configs, hashicorp/* GitHub Actions) needs a human to review and merge it. Keep this rule last so no earlier rule turns automerge back on. Remove it once HashiCorp closes the advisory.",
+      "matchPackageNames": [
+        "/^github\\.com/hashicorp//",
+        "/^hashicorp//"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "hashicorp-security-hold"
       ]
     }
   ],

@@ -34,6 +34,14 @@ func newFleetConfigFromFramework(ctx context.Context, cfg ProviderConfiguration,
 	var diags fwdiags.Diagnostics
 	config := kibanaCfg.toFleetConfig()
 
+	// Clear inherited headers before fleet.headers is applied so that an explicit
+	// endpoint (configured or FLEET_ENDPOINT) never discards the Fleet block's own headers.
+	configuredEndpoint := ""
+	if len(cfg.Fleet) > 0 {
+		configuredEndpoint = cfg.Fleet[0].Endpoint.ValueString()
+	}
+	config = config.clearHeadersForExplicitEndpoint(configuredEndpoint)
+
 	if len(cfg.Fleet) > 0 {
 		fleetCfg := cfg.Fleet[0]
 
@@ -51,6 +59,25 @@ func newFleetConfigFromFramework(ctx context.Context, cfg ProviderConfiguration,
 
 		if typeutils.IsKnown(fleetCfg.Insecure) {
 			config.Insecure = fleetCfg.Insecure.ValueBool()
+		}
+
+		if fleetCfg.Headers.IsUnknown() {
+			config.Headers = nil
+		} else if !fleetCfg.Headers.IsNull() {
+			var headers map[string]string
+			diags.Append(fleetCfg.Headers.ElementsAs(ctx, &headers, true)...)
+			if diags.HasError() {
+				return fleetConfig{}, diags
+			}
+			trimmed, headerDiags := validateConnectionHeaders(headers, "Fleet")
+			diags.Append(headerDiags...)
+			if diags.HasError() {
+				return fleetConfig{}, diags
+			}
+			if len(trimmed) == 0 {
+				trimmed = nil
+			}
+			config.Headers = trimmed
 		}
 
 		var caCerts []string
@@ -83,5 +110,15 @@ func (c fleetConfig) withEnvironmentOverrides() fleetConfig {
 		c.CACerts = strings.Split(v, ",")
 	}
 
+	return c
+}
+
+// clearHeadersForExplicitEndpoint drops inherited Kibana headers when a Fleet
+// endpoint is explicitly configured (non-empty configuredEndpoint or
+// FLEET_ENDPOINT). Presence only; endpoint values are never compared.
+func (c fleetConfig) clearHeadersForExplicitEndpoint(configuredEndpoint string) fleetConfig {
+	if configuredEndpoint != "" || os.Getenv("FLEET_ENDPOINT") != "" {
+		c.Headers = nil
+	}
 	return c
 }
