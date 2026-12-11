@@ -45,17 +45,10 @@ func updateInferenceEndpoint(ctx context.Context, client *clients.ElasticsearchS
 
 	// The Update API rejects an empty request. Without anything to send, such
 	// as when only timeouts changed, there is nothing to update.
-	if len(update.ServiceSettings) > 0 || len(update.TaskSettings) > 0 || update.ChunkingSettings != nil {
-		diags.Append(elasticsearch.UpdateInferenceEndpoint(ctx, client, resourceID, plan.TaskType.ValueString(), update)...)
-		if diags.HasError() {
-			return entitycore.WriteResult[Data]{Model: plan}, diags
-		}
+	if len(update.ServiceSettings) == 0 && len(update.TaskSettings) == 0 && update.ChunkingSettings == nil {
+		return entitycore.WriteResult[Data]{Model: plan}, diags
 	}
 
-	// State now holds the configured service_settings, so a key they lack is
-	// a removal, also when they equal the settings an import took.
-	if req.Private != nil {
-		diags.Append(req.Private.SetKey(ctx, importedSettingsPrivateStateKey, nil)...)
-	}
+	diags.Append(elasticsearch.UpdateInferenceEndpoint(ctx, client, resourceID, plan.TaskType.ValueString(), update)...)
 	return entitycore.WriteResult[Data]{Model: plan}, diags
 }

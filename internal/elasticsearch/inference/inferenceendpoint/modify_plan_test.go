@@ -19,8 +19,10 @@ package inferenceendpoint
 
 import (
 	"context"
+	"encoding/json"
 	"testing"
 
+	estypes "github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/customtypes"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
@@ -502,6 +504,64 @@ func TestValidatePlannedSettings(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+// TestDropImportRecord verifies that planning drops the record of an import
+// once the configuration lists exactly the service_settings in state.
+func TestDropImportRecord(t *testing.T) {
+	t.Parallel()
+
+	const reported = `{"model_id":"gpt-4o","url":"http://localhost/v1","rate_limit":{"requests_per_minute":500}}`
+	state := testInferenceEndpointModel(reported, "", "")
+
+	tests := []struct {
+		name       string
+		plan       Data
+		wantRecord bool
+	}{
+		{name: "configured settings equal to the ones in state", plan: testInferenceEndpointModel(reported, "", "")},
+		{name: "configured settings with a credential", plan: testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, "", ""), wantRecord: true},
+		{
+			name:       "configured settings in another key order",
+			plan:       testInferenceEndpointModel(`{"model_id":"gpt-4o","rate_limit":{"requests_per_minute":500},"url":"http://localhost/v1"}`, "", ""),
+			wantRecord: true,
+		},
+		{name: "settings not known yet", plan: withUnknownServiceSettings(testInferenceEndpointModel("", "", "")), wantRecord: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			private := testPrivateState{importedSettingsPrivateStateKey: settingsFingerprint(state.ServiceSettings)}
+
+			diags := dropImportRecord(context.Background(), state, tt.plan, private)
+
+			require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
+			_, kept := private[importedSettingsPrivateStateKey]
+			assert.Equal(t, tt.wantRecord, kept)
+		})
+	}
+}
+
+// TestFromAPIModel_TaskSettingsJSONNull verifies that task_settings that are
+// JSON null stay so when Elasticsearch reports default task settings, as after
+// a replacement planned for jsonencode(null).
+func TestFromAPIModel_TaskSettingsJSONNull(t *testing.T) {
+	t.Parallel()
+
+	data := testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o"}`, `null`, "")
+	endpoint := &estypes.InferenceEndpointInfo{
+		InferenceId:     testInferenceID,
+		Service:         "openai",
+		ServiceSettings: json.RawMessage(`{"model_id":"gpt-4o"}`),
+		TaskSettings:    json.RawMessage(`{"user":"default"}`),
+	}
+
+	diags := data.fromAPIModel(context.Background(), endpoint)
+
+	require.False(t, diags.HasError(), "unexpected diagnostics: %s", diags)
+	assert.Equal(t, jsontypes.NewNormalizedValue(`null`), data.TaskSettings)
 }
 
 // TestPlanningConnection verifies that the version is read through the

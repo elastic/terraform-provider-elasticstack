@@ -202,7 +202,8 @@ func (data *Data) fromAPIModel(_ context.Context, endpoint *estypes.InferenceEnd
 			return diags
 		}
 
-		if len(endpoint.TaskSettings) > 0 {
+		// JSON null configures no key, so there is nothing to keep.
+		if len(endpoint.TaskSettings) > 0 && stateTS != nil {
 			var apiTS map[string]any
 			if err := json.Unmarshal(endpoint.TaskSettings, &apiTS); err != nil {
 				diags.AddError("Invalid task_settings JSON", fmt.Sprintf("Error parsing API task_settings: %s", err))

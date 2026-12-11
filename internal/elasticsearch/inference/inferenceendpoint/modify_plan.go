@@ -144,6 +144,10 @@ func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	resp.Diagnostics.Append(dropImportRecord(ctx, state, plan, resp.Private)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	if plan.ServiceSettings.Equal(state.ServiceSettings) && plan.TaskSettings.Equal(state.TaskSettings) && plan.ChunkingSettings.Equal(state.ChunkingSettings) {
 		return
 	}
@@ -176,6 +180,18 @@ func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource
 	paths, diags := settingsRequiringReplace(ctx, state, plan, imported, support)
 	resp.Diagnostics.Append(diags...)
 	resp.RequiresReplace = append(resp.RequiresReplace, paths...)
+}
+
+// dropImportRecord drops the record of an import from the planned private
+// state when the configuration lists exactly the service_settings in state: a
+// key it removes later is then a removal, not a default that Elasticsearch
+// added. Terraform keeps the planned private state once the plan is applied,
+// also when the read after the update fails and state keeps its prior value.
+func dropImportRecord(ctx context.Context, state, plan Data, private entitycore.PrivateStateStorage) diag.Diagnostics {
+	if !plan.ServiceSettings.Equal(state.ServiceSettings) {
+		return nil
+	}
+	return private.SetKey(ctx, importedSettingsPrivateStateKey, nil)
 }
 
 // planningConnection returns the elasticsearch_connection to read the

@@ -250,7 +250,7 @@ Before `9.5.0` the Inference Update API rejects a request that carries `chunking
 
 ### Requirement: Plan — imported state (REQ-031)
 
-After an import, state holds the `service_settings` that Elasticsearch reports, with the defaults it added and without credentials. While state holds those settings, a key of them that the configuration lacks SHALL NOT count as removed. A key whose configured value differs from the reported one SHALL be handled as REQ-029 says. A successful update SHALL end this, because state then holds the configured settings.
+After an import, state holds the `service_settings` that Elasticsearch reports, with the defaults it added and without credentials. While state holds those settings, a key of them that the configuration lacks SHALL NOT count as removed. A key whose configured value differs from the reported one SHALL be handled as REQ-029 says. A plan whose `service_settings` equal those in state SHALL end this once it is applied.
 
 #### Scenario: First plan after an import
 
