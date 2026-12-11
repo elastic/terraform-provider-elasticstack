@@ -34,11 +34,14 @@ Approach B (parent-level `Computed` + `Default` schema objects for `windows`/`ma
 explicitly rejected for this change.
 
 - **Create**: capture the bootstrap POST response's policy data (currently discarded after the
-  bootstrap call in `create.go:93`). Deep-merge the user's configured `policy` payload onto it, so any
-  OS block the plan leaves unconfigured is filled with Kibana's own bootstrap default for that block.
-  Send the merged policy in the finalize PUT.
-- **Update**: apply the same deep-merge, using a `GET` of the current policy (performed before the
-  `PUT`) as the defaults base instead of a bootstrap response.
+  bootstrap call in `create.go:93`). For each top-level OS block (`windows`, `mac`, `linux`) the user's
+  configured `policy` payload omits, add that block from the bootstrap response to the finalize PUT.
+  Configured OS blocks are sent exactly as built and are never merged with server data.
+- **Update**: do the same for omitted OS blocks, sourcing them from a `GET` of the current policy
+  performed before the `PUT`, but only when the OS attribute was also null in prior state. When the
+  stored policy cannot supply a block (a legacy truncated policy), or the practitioner just removed a
+  previously configured OS block, send a minimal `{memory_protection, behavior_protection}` block
+  built from the schema defaults. Kibana 9.6.0 accepts and stores such a block.
 - **Read and state**: no schema change. `policy.windows`/`policy.mac`/`policy.linux` remain
   Optional-only with no default. When a top-level OS attribute is null in the model passed into
   `populateModelFromAPI` (the plan model on create/update, the prior state model on a refresh read),
@@ -57,9 +60,15 @@ explicitly rejected for this change.
   endpoint package version, e.g. `"8.14.0"`) remains unrelated to and distinct from the Kibana/Stack
   version used for `EnforceVersionRequirements` gating.
 - **Compatibility**: no state upgrader. Existing policies created or last updated on Stack <= 9.5 may
-  already have truncated `mac`/`linux` server-side (the silent-drop bug above). The next `apply` after
-  upgrading the provider restores Kibana's defaults for those blocks server-side; Terraform state for
-  those attributes does not change, because they were — and remain — null in configuration and state.
+  already have truncated `mac`/`linux` server-side (the silent-drop bug above). The next apply that
+  performs an update (a real configuration change, or `terraform apply -replace=<address>`) writes
+  those blocks server-side; an apply with an empty plan sends no request and repairs nothing, because
+  Terraform does not call `Update`. Terraform state for those attributes does not change, because they
+  were — and remain — null in configuration and state.
+
+Review note: the issue's direction worded the merge as a recursive "deep-merge". That was narrowed to
+filling absent top-level OS blocks only, because the PUT replaces the stored policy and a recursive
+overlay would resurrect nested fields removed from configuration (see design Decision 1).
 
 Not breaking: no schema change, no new version gate, and no plan diff for configurations that already
 apply cleanly today. Configurations that configure only a subset of `policy.{windows,mac,linux}` start
@@ -75,8 +84,8 @@ _None — this fixes the request/state handling of the existing Defend policy ca
 ### Modified Capabilities
 
 - `fleet-elastic-defend-integration-policy`:
-  - REQ-009 (create finalize) and REQ-010 (update) now deep-merge Kibana-sourced defaults for any
-    unconfigured top-level OS block before sending the finalize/update request.
+  - REQ-009 (create finalize) and REQ-010 (update) now fill any unconfigured top-level OS block from
+    Kibana-sourced data (or a minimal fallback) before sending the finalize/update request.
   - REQ-011 (read/import mapping) now keeps an unconfigured top-level OS attribute null in state
     ("sticky null") instead of mapping the server's synthesized default object back, except on import,
     which has no prior state to stick to.
@@ -90,24 +99,27 @@ _None — this fixes the request/state handling of the existing Defend policy ca
 - **Changed code**:
   - `internal/fleet/elastic_defend_integration_policy/common.go`: extract the typed-input `policy` map
     from a `*kbapi.PackagePolicy` response into a reusable helper (shared with the existing extraction
-    inline in `populateModelFromAPI`); add a deep-merge helper that overlays a configured policy map
-    onto a Kibana-sourced defaults map; thread a `defaults map[string]any` parameter through
+    inline in `populateModelFromAPI`); add a helper that fills absent top-level OS blocks from a
+    Kibana-sourced defaults map or a minimal fallback block; thread a `defaults map[string]any` parameter through
     `buildFinalizeInputConfig`/`buildPolicyPayload`; change `mapPolicyFromAPI` to accept the prior
     `policy` object and apply the sticky-null rule per OS attribute.
   - `internal/fleet/elastic_defend_integration_policy/create.go`: extract policy data from
-    `bootstrapPolicy` and pass it as the merge defaults base for the finalize request.
+    `bootstrapPolicy` and pass it as the defaults source for the finalize request.
   - `internal/fleet/elastic_defend_integration_policy/update.go`: add a `GetDefendPackagePolicy` call
-    before building the update request; pass its policy data as the merge defaults base.
+    before building the update request; pass its policy data as the defaults source, together with the
+    prior state's per-OS nullness.
   - `internal/fleet/elastic_defend_integration_policy/read.go`: no behavioral change beyond what
     `populateModelFromAPI`'s new sticky-null handling already provides; the import-vs-refresh
     distinction is based on whether the incoming model's `policy` object is itself known/non-null.
 - **New/changed tests**:
-  - Unit tests for the deep-merge helper and for sticky-null mapping (import-shaped null `policy` vs.
+  - Unit tests for the OS-block fill helper (including truncated-source and removed-block fallback)
+    and for sticky-null mapping (import-shaped null `policy` vs.
     refresh-shaped model with some OS attributes null).
   - Unit test asserting the finalize/update payload always contains all three OS blocks, each with
     `memory_protection` and `behavior_protection` present.
-  - Acceptance test updates to `TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace` and a
-    new windows-only/linux-only coverage case, per the delta spec scenarios.
+  - Acceptance test updates to `TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace`, a
+    linux-only case, a configure-then-remove case, and a legacy-truncated-policy upgrade case that
+    runs only on Stack versions that still accept a truncated PUT (< 9.6), per the delta spec scenarios.
 - **Docs**: schema reference docs for `policy.windows`/`policy.mac`/`policy.linux` gain a note on the
   sticky-null/import asymmetry; no schema shape change.
 - **Out of scope**: any `Computed`+`Default` schema change to `policy.windows`/`policy.mac`/

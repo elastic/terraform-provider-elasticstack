@@ -27,6 +27,11 @@ comment's own (provisional, low-confidence) recommendation of Approach B — see
 [Deviation from the research comment's recommendation](#deviation-from-the-research-comments-recommendation)
 below.
 
+One part of that direction was narrowed after review: it worded the merge as a recursive
+"deep-merge" of configured policy onto Kibana data. Decision 1 fills only absent top-level OS blocks,
+because the finalize/update PUT replaces the stored policy and a recursive overlay would resurrect
+nested fields the practitioner removed from configuration. Approach A itself is unchanged.
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -49,9 +54,9 @@ below.
 
 - Adding `Computed` + `Default` schema objects at the `policy.windows`/`policy.mac`/`policy.linux`
   level (Approach B). Rejected by explicit human direction.
-- A state upgrader or any migration tooling for existing resources. Existing truncated `mac`/`linux`
-  policy data on the server is corrected by the next ordinary `apply`, not by a one-time migration
-  step.
+- A state upgrader or any migration tooling for existing resources, or an explicit mechanism that
+  forces a repair `PUT` on an otherwise empty plan. Existing truncated `mac`/`linux` policy data on
+  the server is corrected by the next apply that performs an update, not by a one-time migration step.
 - Filing a Kibana issue for the underlying crash message, or any Kibana-side change. Out of scope for
   a Terraform-provider-only fix.
 - Changing `advanced_settings` handling (`mergeAdvancedSettingsIntoPolicy`,
@@ -61,52 +66,64 @@ below.
 
 ## Decisions
 
-### 1. Deep-merge the configured policy onto a Kibana-sourced defaults map, not a per-OS block swap
+### 1. Fill only absent top-level OS blocks; never merge into a configured OS block
 
-Add a pure helper (name TBD during implementation, e.g. `mergePolicyDefaults(defaults, configured
-map[string]any) map[string]any`) that recursively overlays `configured` onto `defaults`: for each key
-present in `configured`, if both sides hold a `map[string]any` at that key, recurse; otherwise the
-`configured` value wins outright (including when `configured` explicitly sets a key to a value that
-differs in type from `defaults`). Keys present only in `defaults` pass through unchanged. This is a
-full deep merge, not just a top-level OS key substitution, so it also naturally fills in any
-leaf-level gap between what the typed schema's builders emit and what Kibana's own default object
-contains — not only the entirely-missing-OS-key case this issue is about.
+Add a pure helper (name TBD during implementation, e.g. `fillMissingOSBlocks(policy, defaults
+map[string]any)`) that, for each of `windows`, `mac` and `linux`, adds that block to the outbound
+`policy` map **only when the key is absent** from the map `buildPolicyPayload` produced. A block that
+is present is sent exactly as the typed builders produced it; no key from `defaults` is ever copied
+into it.
 
-Why: the human direction specifies "deep-merge the user's configured policy onto it", and a full deep
-merge is more robust than special-casing only the three top-level OS keys — it also covers the (less
-likely, but possible) case of an optional leaf within a *configured* OS block that the typed builders
-don't emit a value for.
+Why: the finalize/update `PUT` replaces the stored policy (verified on Kibana 9.6.0: sending a
+`windows` block without `device_control` after one with it leaves `device_control` absent). A
+recursive overlay onto server data would copy a previously stored `device_control` (or any other
+Optional-only nested object) back into the payload after the practitioner removed it from
+configuration. The server would keep it, the read path would map it back while the plan holds null, and
+the result would be an "inconsistent result after apply" error or permanent drift. It would also
+contradict REQ-006, which keeps optional nested objects out of the payload unless configured. Configured
+OS blocks are already complete for the two keys Kibana requires, because `memory_protection` and
+`behavior_protection` are `Computed` with schema defaults on every OS, so nothing inside a configured
+block needs filling.
 
-Alternative considered: only substitute an entire OS block's default when that block's builder
-returns `nil`, leaving configured OS blocks untouched. Rejected because it does not satisfy "deep
-merge" as directed, and a full merge is not meaningfully more code.
+Alternative considered: a full recursive deep merge of the configured policy onto the Kibana-sourced
+defaults, as the original human direction on the issue worded it. Rejected for the reasons above. The
+intent of that direction (use Kibana's own data rather than a hand-maintained copy of its defaults) is
+preserved for absent blocks; only the merge depth changes.
 
-### 2. Source the defaults map from the bootstrap response (create) and a pre-PUT GET (update)
+### 2. Where an absent block's content comes from: bootstrap response, then stored policy, then minimal fallback
 
-- **Create**: `create.go:62` already captures `bootstrapPolicy` from `CreateDefendPackagePolicy` and
-  currently discards everything but the id, space IDs, and private-state fields. Extract its typed
-  `policy` payload (reusing the same extraction logic `populateModelFromAPI` already uses inline at
-  `common.go:171-196`, pulled out into a shared helper — e.g. `extractPolicyDataFromResponse(policy
-  *kbapi.PackagePolicy) map[string]any`) and pass it as the defaults base into
-  `buildFinalizeInputConfig`/`buildPolicyPayload` for the finalize call at `create.go:93`.
-- **Update**: `update.go` does not currently fetch the policy before building the update request — it
-  only loads `version`/`artifact_manifest` from private state (`loadPrivateState`, `update.go:61`).
-  Add a `fleetclient.GetDefendPackagePolicy` call before `buildFinalizeRequest` (`update.go:81`),
-  extract its `policy` payload with the same shared helper, and pass it as the defaults base. This is
-  an additional Fleet API call on every update; see
-  [Risks / Trade-offs](#risks--trade-offs).
+Resolve each absent OS block in this order:
 
-Why: both the bootstrap response and a pre-update GET reflect what Kibana itself considers the correct
-default shape for an OS block the user hasn't configured, avoiding any hand-maintained copy of
-Kibana's defaults in Go (which Approach B would have required, and which the research comment flagged
-as a maintenance burden).
+1. **Create**: the block from the bootstrap response's `policy` payload. `create.go:62` already holds
+   `bootstrapPolicy` and discards everything but the id, space IDs and private-state fields. Extract
+   its typed `policy` payload (reusing the extraction `populateModelFromAPI` already performs inline at
+   `common.go:171-196`, pulled out into a shared helper, e.g. `extractPolicyDataFromResponse(policy
+   *kbapi.PackagePolicy) map[string]any`) and pass it as `defaults` for the finalize call at
+   `create.go:93`.
+2. **Update**: the block from a `GetDefendPackagePolicy` call made before `buildFinalizeRequest`
+   (`update.go:81`; `update.go` currently loads only `version`/`artifact_manifest` from private state at
+   `update.go:61`), but only when the OS attribute was **also null in the prior state**. This preserves
+   whatever Kibana (or an out-of-band change) holds for a block the practitioner never configured.
+3. **Fallback**: a minimal block containing only `memory_protection` and `behavior_protection`, built
+   from the provider's existing schema defaults (`memoryProtectionDefaultValue`,
+   `behaviorProtectionDefaultValue` in `schema.go`) serialized with the same helpers the builders use.
+   It is used when (a) the source block is missing or lacks either required key, which is exactly the
+   case for a legacy truncated policy whose stored `policy` has no `mac`/`linux`; or (b) the OS
+   attribute was non-null in the prior state and is null in the plan, because the stored block then
+   holds the configuration the practitioner just removed and must not be re-sent.
 
-Alternative considered: hard-code the known-good default shape for `memory_protection` and
-`behavior_protection` (the two keys confirmed required) directly in Go, skipping the extra GET on
-update. Rejected: it reintroduces exactly the kind of hand-maintained Kibana-default duplication this
-approach was chosen to avoid, and does not fill in anything beyond the two keys already confirmed —
-whereas the real server response may include additional required-but-undiscovered keys on some stack
-version, which the probe did not exhaustively enumerate.
+Why: a `GET` returns what is stored, not Kibana's defaults, so it cannot be the only source. For a
+legacy truncated policy both the configured payload and the `GET` response lack `mac` and `linux`, so a
+`GET`-only design would still send an incomplete payload and get a 400 on 9.6.0 (review finding on this
+proposal). The fallback closes that gap using the two keys the probes confirmed Kibana requires. A
+probe against Kibana 9.6.0 confirmed that `windows` plus `mac` and `linux` blocks containing only those
+two keys is accepted and stored.
+
+Cost: an additional Fleet API call on every update; see [Risks / Trade-offs](#risks--trade-offs).
+
+Alternative considered: always send the fallback on update and skip the `GET`. Rejected: it would
+reduce a fully-populated `mac`/`linux` block created at bootstrap to a sparse one on the first update
+of every windows-only resource, losing stored defaults for no reason.
 
 ### 3. Sticky-null Read: force an OS attribute null when it was null in the model passed into `populateModelFromAPI`, unless the whole `policy` object is absent (import)
 
@@ -163,20 +180,24 @@ already resolved several of them (see notes after the list).
   latency/cost increase on every update, not just ones that touch OS-level policy settings. No
   alternative that avoids this was identified without reintroducing hand-maintained Kibana defaults
   (see Decision 2).
-- **Deep merge touches more than the three top-level OS keys.** Because the merge is a full recursive
-  overlay rather than a top-level-key-only substitution, a latent difference between what the typed
-  schema's builders emit for a *configured* OS block and what Kibana's own default response contains
-  at some nested leaf could silently change the outbound payload for that leaf too. This is intended
-  (see Decision 1) but widens the surface somewhat versus a narrower, OS-key-only substitution.
+- **The fallback block is sparse.** When neither the bootstrap response nor the pre-update `GET` can
+  supply an OS block, the resource sends a minimal `{memory_protection, behavior_protection}` block.
+  Kibana 9.6.0 accepts and stores it (verified), but how the Endpoint agent treats an OS block that
+  lacks the other default keys (`events`, `malware`, `logging`, ...) is unverified. This is still no
+  worse than the status quo on Stack <= 9.5, where the whole block is silently absent.
+- **Removing a previously configured OS block resets it to the fallback.** When the prior state had a
+  non-null OS attribute and the plan is null, the resource deliberately ignores the stored block (it
+  holds the removed configuration) and sends the minimal fallback, so configuration removal takes
+  effect. The result is a sparse block rather than Kibana's full default; see the previous bullet.
 - **Sticky-null Read depends on `model.Policy` always being known and non-null outside of import.**
   This holds today because `policy` is `Required`, but a future schema change that makes any part of
   this optional at a higher level would need to revisit the "import vs. refresh" distinction in
   Decision 3.
-- **No state upgrader means existing truncated policies are corrected silently on next apply.** A user
-  running `terraform plan` immediately after upgrading the provider (with no config or state change)
-  should see no diff, because the correction happens server-side during the finalize/update request
-  construction, not in what is read back into state for unconfigured attributes. This needs explicit
-  acceptance-test coverage (see `tasks.md`) rather than being asserted here.
+- **No state upgrader, and no repair without an update.** Terraform does not call `Update` for an
+  empty plan, and Read only maps state, so an existing truncated policy is repaired by the next apply
+  that actually changes the resource, not by an unchanged `terraform apply`. Practitioners who want to
+  repair immediately can run `terraform apply -replace=<address>` or make any configuration change.
+  A `terraform plan` after upgrading shows no diff either way.
 
 ## Open questions
 
@@ -203,13 +224,14 @@ into the original text._
 
 **Resolution notes (from human direction, not part of the original research comment):**
 
-- The verification probe and the update-path defaulting question are resolved by the human direction's
-  root-cause writeup on the issue: replaying the PUT confirmed `windows`/`mac`/`linux` each need
-  `memory_protection` and `behavior_protection` present, and that sending the full server-returned
-  policy succeeds on both 9.5.x and 9.6.0. `tasks.md` still calls for acceptance coverage that
-  exercises this end-to-end against a real stack, since the human direction's probe was manual.
-  Confirming the update-specific sequence (create seeds the server, a later update's GET reads back
-  what create seeded) end-to-end is part of that acceptance coverage, not a remaining design gap.
+- The verification probe is resolved by the human direction's root-cause writeup on the issue: replaying
+  the PUT confirmed `windows`/`mac`/`linux` each need `memory_protection` and `behavior_protection`
+  present, and that sending the full server-returned policy succeeds on both 9.5.x and 9.6.0. A further
+  probe on 9.6.0 confirmed that a block containing only those two keys is accepted and stored.
+- The update-path defaulting question is **not** resolved by a pre-`PUT` `GET` alone: a `GET` returns
+  only what is stored, so for a legacy truncated policy it cannot supply the missing blocks (review
+  finding on this proposal). Decision 2 therefore defines a minimal fallback block for that case.
+  `tasks.md` still calls for acceptance coverage of the create-then-update sequence on a real stack.
 - The import/refresh state consistency question is resolved by human direction choosing Approach A
   with the sticky-null Read design in Decision 3 and the explicit, tested asymmetry in Decision 4.
 - The version-requirement question (pre-existing vs. 9.6.0-specific) is resolved by human direction's
