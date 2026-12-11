@@ -19,7 +19,6 @@ package panelkit
 
 import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/validators"
-	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -55,7 +54,7 @@ func PanelConfigBlock(opts PanelConfigBlockOpts) schema.Attribute {
 	panelTypes := []string{opts.PanelType}
 
 	vs := []validator.Object{
-		objectvalidator.ConflictsWith(SiblingTypedPanelConfigConflictPathsExcept(opts.BlockName, siblings)...),
+		validators.ConflictsWith(SiblingTypedPanelConfigConflictPathsExcept(opts.BlockName, siblings)...),
 		validators.AllowedIfDependentPathExpressionOneOf(typePath, panelTypes, validators.AllowedIfOptions{}),
 	}
 	if opts.Required {

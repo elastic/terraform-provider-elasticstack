@@ -565,7 +565,10 @@ func TestGetElasticsearchClient_EntityLocalMissingEndpoint(t *testing.T) {
 	scoped, diags := factory.GetElasticsearchClient(ctx, list)
 	require.True(t, diags.HasError(), "factory must fail when elasticsearch_connection has no endpoints")
 	assert.Nil(t, scoped)
-	assert.Equal(t, elasticsearchClientNotConfiguredError, diags[0].Detail())
+	assert.Equal(t, elasticsearchConnectionBlockNotConfiguredError, diags[0].Detail())
+	assert.NotEqual(t, elasticsearchClientNotConfiguredError, diags[0].Detail())
+	assert.Contains(t, diags[0].Detail(), "replaces")
+	assert.NotContains(t, diags[0].Detail(), "elasticsearch.endpoints")
 }
 
 // --- Entity-local kibana_connection with missing endpoint ---
@@ -573,8 +576,9 @@ func TestGetElasticsearchClient_EntityLocalMissingEndpoint(t *testing.T) {
 // has no endpoints, matching the provider-default missing-endpoint path.
 
 func TestGetKibanaClient_EntityLocalMissingEndpoint(t *testing.T) {
-	// Prevent KIBANA_ENDPOINT env var from supplying a fallback endpoint.
+	// Prevent KIBANA_ENDPOINT / FLEET_ENDPOINT env vars from supplying a fallback endpoint.
 	t.Setenv("KIBANA_ENDPOINT", "")
+	t.Setenv("FLEET_ENDPOINT", "")
 
 	ctx := context.Background()
 	factory := newTestFactory(t)
@@ -600,7 +604,11 @@ func TestGetKibanaClient_EntityLocalMissingEndpoint(t *testing.T) {
 	scoped, diags := factory.GetKibanaClient(ctx, list)
 	require.True(t, diags.HasError(), "factory must fail when kibana_connection has no endpoints")
 	assert.Nil(t, scoped)
-	assert.Equal(t, kibanaFleetClientNotConfiguredError, diags[0].Detail())
+	assert.Equal(t, kibanaFleetConnectionBlockNotConfiguredError, diags[0].Detail())
+	assert.NotEqual(t, kibanaFleetClientNotConfiguredError, diags[0].Detail())
+	assert.Contains(t, diags[0].Detail(), "replaces")
+	assert.NotContains(t, diags[0].Detail(), "kibana.endpoints")
+	assert.NotContains(t, diags[0].Detail(), "fleet.endpoint")
 }
 
 // --- Task 4.3: factory-level endpoint validation and accessor smoke tests ---

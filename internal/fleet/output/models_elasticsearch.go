@@ -64,7 +64,7 @@ func (model outputModel) toAPICreateElasticsearchModel(ctx context.Context) (kba
 
 func (model outputModel) toAPIUpdateElasticsearchModel(ctx context.Context) (kbapi.UpdateOutputUnion, diag.Diagnostics) {
 	return model.toAPIUpdateSimpleOutput(ctx, func(f commonUpdateOutputBody) (kbapi.UpdateOutputUnion, error) {
-		outputType := kbapi.Elasticsearch
+		outputType := kbapi.KibanaHTTPAPIsUpdateOutputElasticsearchTypeElasticsearch
 		body := kbapi.KibanaHTTPAPIsUpdateOutputElasticsearch{
 			Type:                 &outputType,
 			CaSha256:             f.CaSha256,

@@ -320,7 +320,7 @@ func getPanelSchema() schema.NestedAttributeObject {
 		Optional:   true,
 		Computed:   true,
 		Validators: []validator.String{
-			stringvalidator.ConflictsWith(
+			validators.ConflictsWith(
 				panelkit.SiblingTypedPanelConfigConflictPathsExcept("config_json", names)...,
 			),
 			validators.AllowedIfDependentPathExpressionOneOf(path.MatchRelative().AtParent().AtName(attrPanelType), []string{panelTypeVis, panelTypeMarkdown}, validators.AllowedIfOptions{}),
