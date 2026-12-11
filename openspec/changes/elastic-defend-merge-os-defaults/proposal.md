@@ -59,7 +59,7 @@ explicitly rejected for this change.
   resource with the same config (which keeps unconfigured OS attributes null): `ImportStateVerify`
   must ignore the OS attributes a test's create fixture leaves unconfigured. This mirrors the existing
   `ImportStateVerifyIgnore` entries for `force`/`description` in
-  `acc_test.go:792-796` and is documented in the delta spec rather than left implicit.
+  the import step of `acc_test.go` and is documented in the delta spec rather than left implicit.
 - **Versioning**: the fix applies unconditionally on all supported Stack versions — the payload gap is
   a pre-existing provider bug, not a 9.6.0-specific behavior change, and 9.6.0 only started surfacing
   it as an error instead of silently truncating the stored policy. `integration_version` (the Defend
@@ -67,7 +67,8 @@ explicitly rejected for this change.
   version used for `EnforceVersionRequirements` gating.
 - **Compatibility**: no state upgrader. Existing policies created or last updated on Stack <= 9.5 may
   already have truncated `mac`/`linux` server-side (the silent-drop bug above). The next apply that
-  performs an update (a real configuration change, or `terraform apply -replace=<address>`) writes
+  performs an update (any configuration change that produces one, for example a trivial change to
+  `description`; `-replace` would destroy and recreate the policy) writes
   those blocks server-side; an apply with an empty plan sends no request and repairs nothing, because
   Terraform does not call `Update`. Terraform state for those attributes does not change, because they
   were — and remain — null in configuration and state.
@@ -79,14 +80,23 @@ REQ-015's sentence that absent keys are "unmanaged" when the map is configured i
 ownership, which is what the provider already does: a configured map, including `{}`, removes any advanced
 setting not in it, for every OS.
 
+Spec corrections: the main spec's REQ-009 and REQ-010 say `artifact_manifest` SHALL NOT be sent and that
+`version` is resent on update. The code does the opposite (`common.go` echoes `artifact_manifest`, which
+Kibana requires; `update.go` sets `Version = nil`). Because this change restates those requirements in
+full, they are corrected to match shipped behavior. No code change is implied.
+
 Review note: the issue's direction worded the merge as a recursive "deep-merge". That was narrowed to
 filling absent top-level OS blocks only, because the PUT replaces the stored policy and a recursive
 overlay would resurrect nested fields removed from configuration (see design Decision 1).
 
-Not breaking: no schema change, no new version gate, and no plan diff for configurations that already
+Mostly non-breaking: no schema change, no new version gate, and no plan diff for configurations that already
 apply cleanly today. Configurations that configure only a subset of `policy.{windows,mac,linux}` start
 applying successfully on 9.6.0 (and continue to apply successfully on earlier versions) instead of
-failing or silently losing server-side data.
+failing or silently losing `mac`/`linux` data. Top-level `policy` keys other than the three OS blocks
+(`meta`, `global_*`) are still not sent, as today. Two behaviors do change for existing
+configurations, both stated in this proposal: removing `advanced_settings` no longer clears server
+values, and `artifact_manifest`/`version` handling in REQ-009/REQ-010 is corrected to match what the
+resource already does.
 
 ## Capabilities
 
@@ -102,8 +112,9 @@ _None — this fixes the request/state handling of the existing Defend policy ca
   - REQ-011 (read/import mapping) now keeps an unconfigured top-level OS attribute null in state
     ("sticky null") instead of mapping the server's synthesized default object back, except on import,
     which has no prior state to stick to.
-  - REQ-015 (advanced settings) is clarified: with `advanced_settings` null the stored `advanced`
-    subtree is carried into the payload so the replace-style PUT no longer deletes it.
+  - REQ-015 (advanced settings) is modified: with `advanced_settings` null the stored `advanced`
+    subtree is carried into the payload so the replace-style PUT no longer deletes it, and a configured
+    map is stated to own the advanced settings of every OS.
   - New requirements cover the payload-completeness guarantee (all three OS blocks always present with
     `memory_protection` and `behavior_protection`), the import/refresh state asymmetry and its test
     handling, the unconditional version-gating decision, and upgrade compatibility for existing
@@ -121,13 +132,13 @@ _None — this fixes the request/state handling of the existing Defend policy ca
   - `internal/fleet/elastic_defend_integration_policy/create.go`: extract policy data from
     `bootstrapPolicy` and pass it as the defaults source for the finalize request.
   - `internal/fleet/elastic_defend_integration_policy/update.go`: add a `GetDefendPackagePolicy` call
-    before building the update request; pass its policy data as the defaults source, together with the
-    prior state's per-OS nullness.
+    before building the update request; pass its policy data as the defaults source. An error or a nil
+    result fails the update with no PUT.
   - `internal/fleet/elastic_defend_integration_policy/read.go`: no behavioral change beyond what
     `populateModelFromAPI`'s new sticky-null handling already provides; the import-vs-refresh
     distinction is based on whether the incoming model's `policy` object is itself known/non-null.
 - **New/changed tests**:
-  - Unit tests for the OS-block fill helper (including truncated-source and removed-block fallback)
+  - Unit tests for the OS-block fill helper (including truncated-source and partial-block fallback, and `advanced` stripping)
     and for sticky-null mapping (import-shaped null `policy` vs.
     refresh-shaped model with some OS attributes null).
   - Unit test asserting the finalize/update payload always contains all three OS blocks, each with

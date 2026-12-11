@@ -48,7 +48,7 @@ nested fields the practitioner removed from configuration. Approach A itself is 
   prior configuration to stick to; the resulting asymmetry versus a freshly-created resource with a
   partial config is explicit, documented, and handled in acceptance tests via
   `ImportStateVerifyIgnore`.
-- The fix applies unconditionally, on every supported Stack version — no new minimum-version gate.
+- The fix applies unconditionally, on every Stack version the resource supports — no new minimum-version gate. It was verified on 9.5.5 and 9.6.0 only.
 
 **Non-Goals:**
 
@@ -59,10 +59,15 @@ nested fields the practitioner removed from configuration. Approach A itself is 
   the server is corrected by the next apply that performs an update, not by a one-time migration step.
 - Filing a Kibana issue for the underlying crash message, or any Kibana-side change. Out of scope for
   a Terraform-provider-only fix.
-- Changing `advanced_settings` handling (`mergeAdvancedSettingsIntoPolicy`,
-  `internal/fleet/elastic_defend_integration_policy/advanced_settings.go:143-173`). The new
-  OS-block-defaulting merge happens independently of, and before, the existing advanced-settings
-  merge in `buildPolicyPayload`.
+- Changing `mergeAdvancedSettingsIntoPolicy` itself
+  (`internal/fleet/elastic_defend_integration_policy/advanced_settings.go:143-173`). Decision 2a adds a
+  null-map carry-over around it and so changes one observable behavior (removing `advanced_settings` no
+  longer clears server values), but the helper's own logic and the semantics of a non-null map are
+  unchanged. The OS-block filling runs before it in `buildPolicyPayload`.
+- Preserving top-level `policy` keys other than `windows`/`mac`/`linux` (`meta`,
+  `global_manifest_version`, `global_telemetry_enabled`). The PUT already drops them on every
+  create/update; this is unchanged. They are optional for Kibana's validation (verified), and only
+  `mac`/`linux` are restored by this change.
 
 ## Decisions
 
@@ -132,6 +137,18 @@ legacy truncated policy both the configured payload and the `GET` response lack 
 `GET`-only design would still send an incomplete payload and get a 400 on 9.6.0 (review finding on this
 proposal). Steps 2 and 3 close that gap using the two keys the probes confirmed Kibana requires: Kibana
 9.6.0 accepts a block containing only those two keys, and rejects a block missing either one.
+
+Helper contract: the fill runs first and takes the current `advanced_settings` null-ness, e.g.
+`fillMissingOSBlocks(policy, defaults map[string]any, advancedSettingsNull bool)`, because it must strip
+`advanced` from copied blocks when the map is non-null. The `advanced` carry-over (Decision 2a) runs
+after it, so it never creates an `advanced`-only block. The two-object fallback is produced by calling
+the existing `buildCommonPolicyPayloadFields` (`common.go:328`) with the default `memory_protection` and
+`behavior_protection` objects, since there is no standalone serializer for them.
+
+Failure modes on update: if the pre-update `GetDefendPackagePolicy` returns an error, or a nil result
+(policy not found), the update fails with an error diagnostic and sends no `PUT`. This differs from Read,
+which removes the resource from state on nil (`read.go:60-62`); an update has no basis for assuming the
+policy was deleted, and `create.go` likewise errors.
 
 Cost: an additional Fleet API call on every update; see [Risks / Trade-offs](#risks--trade-offs).
 
@@ -210,7 +227,7 @@ it did. This is accepted as correct, documented behavior (not a bug to eliminate
 - There is no principled way for an import-triggered read to know what the *original* Terraform
   configuration intended, since none exists at import time.
 - `ImportStateVerify` already carries a small set of attribute exceptions for comparable reasons
-  (`force`, `description` — `acc_test.go:792-796`); adding the unconfigured OS attributes to that list
+  (`force`, `description`, already in the `ImportStateVerifyIgnore` list of the import step in `acc_test.go`); adding the unconfigured OS attributes to that list
   for tests whose fixtures only configure a subset of OSes is consistent with existing precedent.
 
 ## Deviation from the research comment's recommendation
@@ -241,6 +258,11 @@ already resolved several of them (see notes after the list).
   unmanaged (Decision 2). After `terraform import` into a configuration that sets fewer OSes, the first
   plan shows `mac`/`linux` going to null (the REQ-020 asymmetry); applying it sends the stored blocks
   back unchanged and leaves state null, with no protection change.
+- **The pre-update `GET` and the `PUT` are not atomic.** `update.go` already sends no `version`
+  (`updateReq.Version = nil`, last-write-wins). A change made by someone else between the `GET` and the
+  `PUT` is overwritten by the stale stored `mac`/`linux`/`advanced` data for blocks the configuration does
+  not manage. The window is small, the resource already has the same last-write-wins exposure for every
+  other field, and adding optimistic concurrency here was not judged worth it.
 - **Removing `advanced_settings` no longer clears server values.** It used to, as a side effect of the
   replace-style PUT, contradicting REQ-015. Decision 2a makes the behavior match REQ-015, so a
   practitioner relying on removal to clear settings must now set `advanced_settings = {}` instead.
@@ -251,7 +273,7 @@ already resolved several of them (see notes after the list).
 - **No state upgrader, and no repair without an update.** Terraform does not call `Update` for an
   empty plan, and Read only maps state, so an existing truncated policy is repaired by the next apply
   that actually changes the resource, not by an unchanged `terraform apply`. Practitioners who want to
-  repair immediately can run `terraform apply -replace=<address>` or make any configuration change.
+  repair immediately can make any configuration change that produces an update, such as a trivial change to `description`. `terraform apply -replace` is unsuitable because it destroys and recreates the policy.
   A `terraform plan` after upgrading shows no diff either way.
 
 ## Open questions

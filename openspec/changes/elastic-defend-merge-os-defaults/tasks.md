@@ -6,7 +6,7 @@
       into a reusable helper, e.g. `extractPolicyDataFromResponse(policy *kbapi.PackagePolicy)
       map[string]any`. Update `populateModelFromAPI` to call it.
 - [ ] 1.2 Add a pure, unit-testable helper, e.g. `fillMissingOSBlocks(policy, defaults
-      map[string]any)`, that for each of `windows`/`mac`/`linux` handles only OS keys absent from
+      map[string]any, advancedSettingsNull bool)`, that for each of `windows`/`mac`/`linux` handles only OS keys absent from
       `policy`: take `defaults[os]` as the base, add only a missing `memory_protection` and/or
       `behavior_protection` object from the schema defaults, and use the two-object fallback when
       `defaults[os]` is absent. Never copy keys into a block already present in `policy`. Handle
@@ -82,9 +82,9 @@
 ## 6. Acceptance tests
 
 - [ ] 6.1 Extend `TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace`
-      (`acc_test.go:735-818`), whose `create`/`explicit_policy_id` fixtures configure only
+      (the `policyIDReplace` test in `acc_test.go`), whose `create`/`explicit_policy_id` fixtures configure only
       `policy.windows`, with `ImportStateVerifyIgnore` entries for `policy.mac`/`policy.linux` on its
-      existing `ImportState` step (`acc_test.go:786-796`), per REQ-020. Confirm the test applies
+      existing `ImportState` step, per REQ-020, and add a check that `policy.mac` is populated after import. Confirm the test applies
       cleanly on 9.6.0 (the failure in #5586) and continues to pass on the oldest supported stack
       version the acceptance matrix covers.
 - [ ] 6.2 Add a step, or a new test, asserting that after the initial create in
@@ -97,11 +97,16 @@
 - [ ] 6.3a Add a configure-then-remove acceptance step: apply with `policy.windows.device_control`
       set, then remove it and assert it is null in state, absent from the stored policy (direct Fleet
       GET), and the following plan is empty.
+- [ ] 6.3e Add a whole-OS removal acceptance step: apply with `policy.mac` set to non-default values, then
+      remove `policy.mac` and assert via direct GET that the stored `mac` block is unchanged and that
+      `policy.mac` is null in state with an empty following plan.
 - [ ] 6.3b Add a legacy-truncated-policy upgrade test. Create the resource, use the acceptance Fleet
       client to `PUT` a windows-only policy directly to produce the truncated server state, then apply
       a config change that produces an update and assert via direct GET that `mac` and `linux` are
-      present afterwards. Kibana 9.6+ rejects the truncating `PUT`, so skip this test when the stack is
-      >= 9.6.0 (`versionutils`). The same behavior is covered on every version by the truncated-`defaults`
+      present afterwards. Kibana 9.6+ rejects the truncating `PUT`, so run this test only on stacks below
+      9.6.0 (`versionutils.SkipIfUnsupportedConstraints` with a `< 9.6.0` constraint). Add a `PlanOnly`
+      step right after the truncating `PUT` asserting an empty plan, and a direct GET asserting the server
+      policy is still truncated (REQ-022 empty-plan scenario). The same behavior is covered on every version by the truncated-`defaults`
       case in 5.2.
 - [ ] 6.3c Add an acceptance step that sets `windows.advanced` out of band via the Fleet client, applies a
       config change with `advanced_settings` unset, and asserts via direct GET that the stored value
@@ -109,7 +114,11 @@
       Then configure `advanced_settings = {}` and assert apply succeeds with the state map equal to the
       plan (no carried keys leak into state).
       Also set `advanced_settings`, apply, remove the attribute, and assert via direct GET that the
-      stored value is retained and state is null.
+      stored value is retained and state is null. After the `advanced_settings = {}` step also assert via direct
+      GET that the server-only `windows.advanced` value was removed, and add a case with a `linux`-only map
+      asserting the same for `windows.advanced` (REQ-015 whole-map ownership). Any out-of-band `PUT` used to
+      set these values must itself contain all three OS blocks with `memory_protection` and
+      `behavior_protection`, or Kibana 9.6 rejects it; follow the out-of-band precedent in `acc_test.go`.
 - [ ] 6.3d Add an import-then-apply acceptance step: import a policy with full OS blocks into a
       windows-only configuration, apply, and assert via direct GET that `mac` and `linux` protection
       modes are unchanged and the following plan is empty.
@@ -128,8 +137,13 @@
       `schema.go` to note that leaving an OS unconfigured keeps it null in state even though Kibana
       stores a real default object for it server-side, that `terraform import` populates whatever OS
       blocks the server has (no sticky-null suppression on import), and that an existing truncated
-      policy is repaired by the next apply that performs an update (or `terraform apply
-      -replace=<address>`), not by an apply with an empty plan. Regenerate provider docs per
+      policy is repaired by the next apply that performs an update (for example a trivial change to
+      `description`; not `-replace`, which recreates the policy), not by an apply with an empty plan. Also
+      update the `advanced_settings` description in `schema.go` to say that removing it no longer clears
+      server values, that `advanced_settings = {}` clears them, and that a configured map owns the advanced
+      settings of every OS. The changelog is generated automatically from merged PRs
+      (`dev-docs/high-level/contributing.md`), so call out the `advanced_settings` removal behavior change in
+      the implementing PR's title or description. Regenerate provider docs per
       `dev-docs/high-level/documentation.md` if the description change affects generated docs.
 
 ## 8. Validation
