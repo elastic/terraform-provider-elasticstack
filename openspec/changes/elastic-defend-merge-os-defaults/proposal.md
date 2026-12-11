@@ -38,10 +38,15 @@ explicitly rejected for this change.
   configured `policy` payload omits, add that block from the bootstrap response to the finalize PUT.
   Configured OS blocks are sent exactly as built and are never merged with server data.
 - **Update**: do the same for omitted OS blocks, sourcing them from a `GET` of the current policy
-  performed before the `PUT`, but only when the OS attribute was also null in prior state. When the
-  stored policy cannot supply a block (a legacy truncated policy), or the practitioner just removed a
-  previously configured OS block, send a minimal `{memory_protection, behavior_protection}` block
-  built from the schema defaults. Kibana 9.6.0 accepts and stores such a block.
+  performed before the `PUT`. An unconfigured OS block is treated as unmanaged: its stored block is sent
+  back unchanged, adding only a missing `memory_protection` or `behavior_protection` object built from
+  the schema defaults. When no stored block exists (a legacy truncated policy), a minimal
+  `{memory_protection, behavior_protection}` block is sent. Kibana 9.6.0 accepts and stores such a
+  block.
+- **Advanced settings**: the replace-style PUT deletes a stored `policy.<os>.advanced` subtree that is
+  not sent (verified on 9.6.0), which contradicts REQ-015 for configured OS blocks. The stored subtree is
+  therefore carried into every OS block whose advanced settings are not managed for the request. This is
+  the only server data copied into a configured block.
 - **Read and state**: no schema change. `policy.windows`/`policy.mac`/`policy.linux` remain
   Optional-only with no default. When a top-level OS attribute is null in the model passed into
   `populateModelFromAPI` (the plan model on create/update, the prior state model on a refresh read),

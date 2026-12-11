@@ -71,8 +71,8 @@ nested fields the practitioner removed from configuration. Approach A itself is 
 Add a pure helper (name TBD during implementation, e.g. `fillMissingOSBlocks(policy, defaults
 map[string]any)`) that, for each of `windows`, `mac` and `linux`, adds that block to the outbound
 `policy` map **only when the key is absent** from the map `buildPolicyPayload` produced. A block that
-is present is sent exactly as the typed builders produced it; no key from `defaults` is ever copied
-into it.
+is present is sent exactly as the typed builders produced it; no key from `defaults` is copied
+into it, with the single exception of the stored `advanced` subtree described in Decision 2a.
 
 Why: the finalize/update `PUT` replaces the stored policy (verified on Kibana 9.6.0: sending a
 `windows` block without `device_control` after one with it leaves `device_control` absent). A
@@ -90,34 +90,41 @@ defaults, as the original human direction on the issue worded it. Rejected for t
 intent of that direction (use Kibana's own data rather than a hand-maintained copy of its defaults) is
 preserved for absent blocks; only the merge depth changes.
 
-### 2. Where an absent block's content comes from: bootstrap response, then stored policy, then minimal fallback
+### 2. An unconfigured OS block is unmanaged: keep what Kibana holds, add only what is missing
 
-Resolve each absent OS block in this order:
+Resolve each OS block that the configured payload omits as follows:
 
-1. **Create**: the block from the bootstrap response's `policy` payload. `create.go:62` already holds
-   `bootstrapPolicy` and discards everything but the id, space IDs and private-state fields. Extract
-   its typed `policy` payload (reusing the extraction `populateModelFromAPI` already performs inline at
-   `common.go:171-196`, pulled out into a shared helper, e.g. `extractPolicyDataFromResponse(policy
-   *kbapi.PackagePolicy) map[string]any`) and pass it as `defaults` for the finalize call at
-   `create.go:93`.
-2. **Update**: the block from a `GetDefendPackagePolicy` call made before `buildFinalizeRequest`
-   (`update.go:81`; `update.go` currently loads only `version`/`artifact_manifest` from private state at
-   `update.go:61`), but only when the OS attribute was **also null in the prior state**. This preserves
-   whatever Kibana (or an out-of-band change) holds for a block the practitioner never configured.
-3. **Fallback**: a minimal block containing only `memory_protection` and `behavior_protection`, built
-   from the provider's existing schema defaults (`memoryProtectionDefaultValue`,
-   `behaviorProtectionDefaultValue` in `schema.go`) serialized with the same helpers the builders use.
-   It is used when (a) the source block is missing or lacks either required key, which is exactly the
-   case for a legacy truncated policy whose stored `policy` has no `mac`/`linux`; or (b) the OS
-   attribute was non-null in the prior state and is null in the plan, because the stored block then
-   holds the configuration the practitioner just removed and must not be re-sent.
+1. Take the stored block as the base. On **create** that is the block from the bootstrap response's
+   `policy` payload. `create.go:62` already holds `bootstrapPolicy` and discards everything but the id,
+   space IDs and private-state fields. Extract its typed `policy` payload (reusing the extraction
+   `populateModelFromAPI` already performs inline at `common.go:171-196`, pulled into a shared helper,
+   e.g. `extractPolicyDataFromResponse(policy *kbapi.PackagePolicy) map[string]any`) and pass it as
+   `defaults` for the finalize call at `create.go:93`. On **update** it is the block from a
+   `GetDefendPackagePolicy` call made before `buildFinalizeRequest` (`update.go:81`; `update.go`
+   currently loads only `version`/`artifact_manifest` from private state at `update.go:61`).
+2. If the stored block exists but lacks `memory_protection` or `behavior_protection`, add **only the
+   missing object(s)**, built from the provider's schema defaults (`memoryProtectionDefaultValue`,
+   `behaviorProtectionDefaultValue` in `schema.go`) serialized with the helpers the builders use. Every
+   other stored key and value in that block is preserved.
+3. If there is no stored block at all (a legacy truncated policy), send a minimal block containing
+   exactly `memory_protection` and `behavior_protection` from the same defaults.
+
+There is deliberately no "removed from configuration" case. Stored state cannot distinguish an OS
+block the practitioner removed from one that `terraform import` populated (REQ-011 maps every server
+block on import, and REQ-020 documents that asymmetry). Treating a non-null prior state with a null
+plan as a removal would, on the first apply after importing into a windows-only configuration, replace
+the stored `mac` and `linux` blocks with the sparse fallback, whose protection modes are all `off`. That
+silently lowers effective protection for OSes the practitioner never configured. Instead an
+unconfigured OS block is unmanaged, as `description` and unset `advanced_settings` already are: the
+provider leaves the server value in place and the attribute becomes (or stays) null in state. A
+practitioner who removes a configured OS block therefore keeps that OS's stored settings on the
+server; to change them they must configure the block.
 
 Why: a `GET` returns what is stored, not Kibana's defaults, so it cannot be the only source. For a
 legacy truncated policy both the configured payload and the `GET` response lack `mac` and `linux`, so a
 `GET`-only design would still send an incomplete payload and get a 400 on 9.6.0 (review finding on this
-proposal). The fallback closes that gap using the two keys the probes confirmed Kibana requires. A
-probe against Kibana 9.6.0 confirmed that `windows` plus `mac` and `linux` blocks containing only those
-two keys is accepted and stored.
+proposal). Steps 2 and 3 close that gap using the two keys the probes confirmed Kibana requires: Kibana
+9.6.0 accepts a block containing only those two keys, and rejects a block missing either one.
 
 Cost: an additional Fleet API call on every update; see [Risks / Trade-offs](#risks--trade-offs).
 
@@ -125,42 +132,27 @@ Alternative considered: always send the fallback on update and skip the `GET`. R
 reduce a fully-populated `mac`/`linux` block created at bootstrap to a sparse one on the first update
 of every windows-only resource, losing stored defaults for no reason.
 
-### 3. Sticky-null Read: force an OS attribute null when it was null in the model passed into `populateModelFromAPI`, unless the whole `policy` object is absent (import)
+Alternative considered: treat prior-non-null, plan-null as a removal and reset the block to the
+fallback. Rejected for the import reason above.
 
-`populateModelFromAPI(ctx, model, policy)` is called with `model` being the plan model (create,
-update) or the prior state model (read/refresh) — in every case except a fresh import, `model.Policy`
-is already known and non-null (the schema's `policy` attribute is `Required`). Before overwriting
-`model.Policy`, capture `model.Policy`'s per-OS attribute nullness (`Windows`/`Mac`/`Linux`), and pass
-that into `mapPolicyFromAPI` so it forces the corresponding attribute to `types.ObjectNull(...)`
-regardless of what the API response contains — *unless* `model.Policy` itself is null or unknown
-(the import case, where there is no prior configuration to stick to), in which case every OS block the
-server returns is mapped normally.
+### 2a. One exception: carry stored `advanced` into every OS block whose advanced settings are unmanaged
 
-Why: this is the only read-time signal available that distinguishes "configuration intentionally
-leaves this OS unconfigured" from "import has no configuration yet" without adding new private state
-or schema. It reuses the existing in-resource pattern of consulting the incoming model before
-overwriting a field (e.g. the `Description` handling at `common.go:76-78`), rather than introducing a
-new mechanism.
+REQ-015 requires that server-only advanced settings survive an update when `advanced_settings` is unset.
+The replace-style `PUT` does not do that on its own: a probe on Kibana 9.6.0 showed that sending
+`policy.windows` without `advanced` deletes a previously stored `windows.advanced` subtree, even though
+the OS block is configured. Today `mergeAdvancedSettingsIntoPolicy` returns immediately for unset
+settings, so nothing carries the stored subtree over.
 
-Alternative considered: track "which OS blocks were ever configured" in provider-managed private
-state, refreshed on every write, and consult that on read instead of the incoming model's nullness.
-Rejected as unnecessary complexity — the incoming model already carries exactly this information in
-every call site that matters (plan model on write, state model on refresh), and private state would
-only be needed if some call site lost access to prior configuration, which none does.
+So, before `mergeAdvancedSettingsIntoPolicy` runs, copy the stored `policy.<os>.advanced` subtree
+(from the bootstrap response or the pre-update `GET`) into the outbound block for every OS that is not
+referenced by the configured or prior `advanced_settings` (`osesFromAdvancedSettings`), whether or not
+that OS block is otherwise configured. `advanced` is the only key ever copied into a configured block.
+For an OS that is referenced, `mergeAdvancedSettingsIntoPolicy` continues to own the subtree exactly as
+today, so this change does not alter `advanced_settings` semantics. This makes the existing REQ-015
+guarantee true on the wire; it does not widen the typed schema.
 
-### 4. Import/refresh asymmetry is accepted and tested explicitly, not resolved by special-casing import
-
-A freshly imported resource has no prior `policy` to stick to, so its first read populates every OS
-block the server has — while a resource created from a config that leaves some OS block unconfigured
-keeps that block null forever (every subsequent read is sticky against its own prior state). Importing
-the exact same remote policy therefore produces a different `policy.{mac,linux}` shape than creating
-it did. This is accepted as correct, documented behavior (not a bug to eliminate), because:
-
-- There is no principled way for an import-triggered read to know what the *original* Terraform
-  configuration intended, since none exists at import time.
-- `ImportStateVerify` already carries a small set of attribute exceptions for comparable reasons
-  (`force`, `description` — `acc_test.go:792-796`); adding the unconfigured OS attributes to that list
-  for tests whose fixtures only configure a subset of OSes is consistent with existing precedent.
+This reaches the stored subtree through the same `defaults` map as Decision 2, so no extra request is
+made.
 
 ## Deviation from the research comment's recommendation
 
@@ -180,15 +172,16 @@ already resolved several of them (see notes after the list).
   latency/cost increase on every update, not just ones that touch OS-level policy settings. No
   alternative that avoids this was identified without reintroducing hand-maintained Kibana defaults
   (see Decision 2).
-- **The fallback block is sparse.** When neither the bootstrap response nor the pre-update `GET` can
-  supply an OS block, the resource sends a minimal `{memory_protection, behavior_protection}` block.
-  Kibana 9.6.0 accepts and stores it (verified), but how the Endpoint agent treats an OS block that
-  lacks the other default keys (`events`, `malware`, `logging`, ...) is unverified. This is still no
-  worse than the status quo on Stack <= 9.5, where the whole block is silently absent.
-- **Removing a previously configured OS block resets it to the fallback.** When the prior state had a
-  non-null OS attribute and the plan is null, the resource deliberately ignores the stored block (it
-  holds the removed configuration) and sends the minimal fallback, so configuration removal takes
-  effect. The result is a sparse block rather than Kibana's full default; see the previous bullet.
+- **The fallback block uses the schema defaults, whose protection modes are `off`.** It applies only
+  when no stored block exists (a legacy truncated policy) or the stored block lacks a required object;
+  create takes full blocks from the bootstrap response. Kibana 9.6.0 accepts and stores it, and Fleet
+  passes it to the agent policy unchanged. How the Endpoint agent treats the keys such a block omits was
+  not tested.
+- **Removing a configured OS block leaves its server settings in place.** The block becomes null in
+  state (sticky-null), but its stored values are not reset, because an unconfigured OS block is
+  unmanaged (Decision 2). After `terraform import` into a configuration that sets fewer OSes, the first
+  plan shows `mac`/`linux` going to null (the REQ-020 asymmetry); applying it sends the stored blocks
+  back unchanged and leaves state null, with no protection change.
 - **Sticky-null Read depends on `model.Policy` always being known and non-null outside of import.**
   This holds today because `policy` is `Required`, but a future schema change that makes any part of
   this optional at a higher level would need to revisit the "import vs. refresh" distinction in

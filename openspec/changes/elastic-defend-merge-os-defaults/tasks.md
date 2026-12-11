@@ -6,14 +6,18 @@
       into a reusable helper, e.g. `extractPolicyDataFromResponse(policy *kbapi.PackagePolicy)
       map[string]any`. Update `populateModelFromAPI` to call it.
 - [ ] 1.2 Add a pure, unit-testable helper, e.g. `fillMissingOSBlocks(policy, defaults
-      map[string]any, priorNonNull map[string]bool)`, that for each of `windows`/`mac`/`linux` adds the
-      block only when the key is absent from `policy`. Source order: `defaults[os]` when present with
-      both `memory_protection` and `behavior_protection` and the OS was not removed from configuration
-      (prior non-null, now absent); otherwise the minimal fallback. Never copy any key into a block
-      already present in `policy`. Handle `nil`/empty inputs without panicking.
+      map[string]any)`, that for each of `windows`/`mac`/`linux` handles only OS keys absent from
+      `policy`: take `defaults[os]` as the base, add only a missing `memory_protection` and/or
+      `behavior_protection` object from the schema defaults, and use the two-object fallback when
+      `defaults[os]` is absent. Never copy keys into a block already present in `policy`. Handle
+      `nil`/empty inputs without panicking.
+- [ ] 1.2a Add a helper that copies `defaults[os].advanced` into `policy[os]` for each OS not returned by
+      `osesFromAdvancedSettings` over the configured and prior settings, creating no other keys in an
+      existing block. Run it before `mergeAdvancedSettingsIntoPolicy`.
 - [ ] 1.3 Add the minimal fallback block builder: `{memory_protection, behavior_protection}` serialized
       from `memoryProtectionDefaultValue()`/`behaviorProtectionDefaultValue()` (`schema.go`) with the
-      same helpers the per-OS builders use, so the wire shape matches a configured block's.
+      same helpers the per-OS builders use, so the wire shape matches a configured block's. It also
+      supplies a single missing object when the stored block lacks only one of the two.
 
 ## 2. Create: fill absent OS blocks from the bootstrap response
 
@@ -21,9 +25,9 @@
       data with the helper from 1.1.
 - [ ] 2.2 Thread a `defaults map[string]any` parameter through `buildFinalizeRequest` →
       `buildFinalizeInputConfig` → `buildPolicyPayload` (`common.go:583-728`), and in
-      `buildPolicyPayload`, call the helper from 1.2 after the typed builders and before
+      `buildPolicyPayload`, call the helpers from 1.2 and 1.2a after the typed builders and before
       `mergeAdvancedSettingsIntoPolicy`, so `policy.windows`/`policy.mac`/`policy.linux` are always
-      present in the result. On create there is no prior state, so nothing is treated as removed.
+      present in the result.
 - [ ] 2.3 Pass the bootstrap-extracted defaults from `create.go:93`'s `buildFinalizeRequest` call.
 
 ## 3. Update: fetch current policy and fill absent blocks before the PUT
@@ -34,8 +38,6 @@
       exist during update).
 - [ ] 3.2 Extract that response's policy data with the helper from 1.1 and pass it as the `defaults`
       parameter added in 2.2.
-- [ ] 3.3 From the prior state (`req.State`), compute which OS attributes were non-null and pass that
-      so an OS block removed from configuration uses the fallback instead of the stored block.
 
 ## 4. Read: sticky-null mapping for unconfigured OS attributes
 
@@ -53,11 +55,12 @@
 
 ## 5. Unit tests
 
-- [ ] 5.1 Unit tests for `fillMissingOSBlocks`: absent OS block filled from `defaults`; present OS
-      block left unchanged even when `defaults` holds extra keys such as `device_control`; `defaults`
-      missing the OS block, or lacking `memory_protection` or `behavior_protection`, uses the fallback;
-      OS removed from configuration (prior non-null) uses the fallback even when `defaults` holds a full
-      block; `nil` defaults; `nil`/empty policy.
+- [ ] 5.1 Unit tests for `fillMissingOSBlocks`: absent OS block taken from `defaults` unchanged; present
+      OS block left unchanged even when `defaults` holds extra keys such as `device_control`; stored block
+      missing only `behavior_protection` keeps its other keys and gains only that object; `defaults`
+      missing the OS block uses the two-object fallback; `nil` defaults; `nil`/empty policy. Unit tests
+      for the `advanced` carry-over: carried for an unreferenced OS in both a configured and an
+      unconfigured block; not carried for an OS referenced by configured or prior `advanced_settings`.
 - [ ] 5.2 Unit test asserting that `buildPolicyPayload` (or the finalize/update payload built around
       it), given a configuration that sets only `policy.windows` and a `defaults` map modeling a
       bootstrap/GET response with all three OS blocks populated, produces a `policy` map containing
@@ -96,6 +99,13 @@
       present afterwards. Kibana 9.6+ rejects the truncating `PUT`, so skip this test when the stack is
       >= 9.6.0 (`versionutils`). The same behavior is covered on every version by the truncated-`defaults`
       case in 5.2.
+- [ ] 6.3c Add an acceptance step that sets `windows.advanced` out of band via the Fleet client, applies a
+      config change with `advanced_settings` unset, and asserts via direct GET that the stored value
+      survived.
+- [ ] 6.3d Add an import-then-apply acceptance step: import a policy with full OS blocks into a
+      windows-only configuration, apply, and assert via direct GET that `mac` and `linux` protection
+      modes are unchanged and the following plan is empty.
+
 - [ ] 6.4 Add a new acceptance test (or a step) covering a linux-only configuration (`policy.linux`
       set, `policy.windows`/`policy.mac` unconfigured), as the symmetric case where `windows` — not
       `mac`/`linux` — is the omitted block, confirming the merge logic isn't accidentally

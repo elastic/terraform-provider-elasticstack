@@ -69,14 +69,32 @@ On update, the resource SHALL send the Defend-specific typed package policy shap
 - **AND** `policy.windows.device_control` SHALL be null in state after apply, with no
   inconsistent-result error and no subsequent plan diff
 
-#### Scenario: Removing a whole OS block from configuration resets it to the minimal block
+#### Scenario: Removing a whole OS block from configuration leaves the stored block unchanged
 
 - **GIVEN** an existing Defend resource whose configuration sets `policy.mac` with non-default values
 - **WHEN** the practitioner removes `policy.mac` from configuration and runs `terraform apply`
-- **THEN** the update `policy.mac` payload SHALL be the minimal block of `memory_protection` and
-  `behavior_protection` built from the schema defaults, and SHALL NOT contain the removed values from
-  the stored policy
-- **AND** `policy.mac` SHALL be null in state after apply
+- **THEN** the update `policy.mac` payload SHALL be the stored `mac` block fetched before the update,
+  unchanged
+- **AND** `policy.mac` SHALL be null in state after apply, with no subsequent plan diff
+
+#### Scenario: Update preserves stored advanced settings when advanced_settings is unset
+
+- **GIVEN** an existing Defend resource whose configuration sets `policy.windows` and does not set
+  `advanced_settings`
+- **AND** the stored policy has `windows.advanced.kernel.connect` set out of band
+- **WHEN** the practitioner changes `policy.windows.malware.mode` and runs `terraform apply`
+- **THEN** the update `policy.windows` payload SHALL include the stored `advanced` subtree unchanged
+- **AND** the stored `windows.advanced.kernel.connect` value SHALL be unchanged after apply
+
+#### Scenario: Update after import into a partial configuration does not change unconfigured OS blocks
+
+- **GIVEN** a Defend package policy on the server with full `windows`, `mac` and `linux` blocks, imported
+  with no prior state, and a configuration that sets only `policy.windows`
+- **WHEN** the practitioner applies that configuration
+- **THEN** the update payload SHALL contain the stored `mac` and `linux` blocks unchanged, including
+  their protection modes
+- **AND** `policy.mac` and `policy.linux` SHALL be null in state after apply, with no subsequent plan
+  diff
 
 ### Requirement: Read and import map only modeled fields to state (REQ-011)
 
@@ -120,11 +138,15 @@ On read and import, the resource SHALL parse the Defend-specific package policy 
 
 ### Requirement: Defend policy payloads always include all three OS blocks (REQ-019)
 
-Every finalize (create) and update request body built by the resource SHALL include a `policy.windows`, `policy.mac`, and `policy.linux` key, regardless of which of those are configured in Terraform. The resource SHALL add an OS block to the outbound `policy` payload only when the payload built from configuration omits that key; an OS block present in the configured payload SHALL be sent exactly as built, and no key from any Kibana-sourced data SHALL be copied into it. For each omitted OS block, the resource SHALL source its content in this order:
+Every finalize (create) and update request body built by the resource SHALL include a `policy.windows`, `policy.mac`, and `policy.linux` key, regardless of which of those are configured in Terraform. An OS block present in the payload built from configuration SHALL be sent exactly as built, with one exception: the stored `advanced` subtree SHALL be carried into every OS block whose advanced settings are not managed by `advanced_settings` for the request (REQ-015). No other key from any Kibana-sourced data SHALL be copied into a configured OS block.
 
-1. On create, the block from the bootstrap response's `policy` payload.
-2. On update, the block from a package policy fetched before the update request, provided the corresponding OS attribute was also null in the prior state.
-3. Otherwise, a minimal block containing exactly `memory_protection` and `behavior_protection`, built from the provider's schema defaults. This fallback SHALL be used when the source block in 1 or 2 is missing or lacks either key, and when the OS attribute was non-null in the prior state and is null in the plan (the stored block then holds configuration that was removed).
+An OS block that the configured payload omits is unmanaged and SHALL be resolved as follows:
+
+1. The base is the stored block: from the bootstrap response on create, or from a package policy fetched before the update request on update. All of its keys and values SHALL be preserved.
+2. If the stored block lacks `memory_protection` or `behavior_protection`, only the missing object(s) SHALL be added, built from the provider's schema defaults.
+3. If there is no stored block, the block SHALL contain exactly `memory_protection` and `behavior_protection`, built from the provider's schema defaults.
+
+The resource SHALL NOT treat an OS attribute that is non-null in prior state and null in the plan as a removal that resets the stored block, because `terraform import` populates every server OS block (REQ-011) and the two cases cannot be distinguished.
 
 Each of the three OS blocks in the outbound payload SHALL contain at minimum a `memory_protection` and a `behavior_protection` object, since Kibana's policy validation reads those paths unconditionally for all three OS keys.
 
@@ -146,8 +168,10 @@ This requirement applies unconditionally — it is not gated by a minimum Elasti
 - **AND** the bootstrap or pre-update response's `policy.windows` contains a `device_control` object
   and a different `malware.mode`
 - **WHEN** the resource builds the finalize or update request
-- **THEN** the outbound `policy.windows` SHALL be exactly the block built from configuration, with
+- **THEN** the outbound `policy.windows` SHALL be the block built from configuration, with
   `malware.mode` equal to `"prevent"` and no `device_control` key
+- **AND** the only key that MAY differ from the configured block is `advanced`, carried from the stored
+  policy per REQ-015
 
 #### Scenario: Sparse create with a single configured OS
 
@@ -156,6 +180,16 @@ This requirement applies unconditionally — it is not gated by a minimum Elasti
 - **THEN** the outbound `policy` payload SHALL contain `linux` built from configuration, and `windows`
   and `mac` sourced from the bootstrap response, each containing `memory_protection` and
   `behavior_protection`
+
+#### Scenario: A stored block missing one required object keeps its other values
+
+- **GIVEN** a Defend resource configuration that sets only `policy.windows`
+- **AND** the stored `mac` block contains `memory_protection.mode = "prevent"` and `malware` settings but
+  no `behavior_protection`
+- **WHEN** the resource builds the update request
+- **THEN** the outbound `mac` block SHALL keep `memory_protection.mode = "prevent"` and the `malware`
+  settings
+- **AND** SHALL gain only a `behavior_protection` object built from the schema defaults
 
 ### Requirement: Import and refresh state asymmetry for unconfigured OS blocks (REQ-020)
 
