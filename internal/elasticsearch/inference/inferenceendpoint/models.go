@@ -21,6 +21,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	estypes "github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
@@ -58,6 +59,11 @@ func (data *Data) toAPIModel(_ context.Context) (*estypes.InferenceEndpoint, dia
 		var ss map[string]any
 		if err := json.Unmarshal([]byte(data.ServiceSettings.ValueString()), &ss); err != nil {
 			diags.AddError("Invalid service_settings JSON", fmt.Sprintf("Error parsing service_settings: %s", err))
+			return nil, diags
+		}
+		if ss == nil {
+			// JSON null decodes into a nil map without an error.
+			diags.AddError("Invalid service_settings JSON", "service_settings must be a JSON object, got null")
 			return nil, diags
 		}
 		b, err := json.Marshal(ss)
@@ -103,8 +109,71 @@ func (data *Data) toAPIModel(_ context.Context) (*estypes.InferenceEndpoint, dia
 	return endpoint, diags
 }
 
-func (data *Data) toUpdateModel(ctx context.Context) (*estypes.InferenceEndpoint, diag.Diagnostics) {
-	return data.toAPIModel(ctx)
+// toUpdateModel builds the Inference Update API request from the plan. Where
+// the API takes the changed service settings on their own, service_settings
+// carries only the top-level keys whose planned value differs from prior, and
+// is left empty when none differ. Before 9.5.0 the API rejects
+// chunking_settings, so they are left out: a change of them is planned as a
+// replacement.
+func (data *Data) toUpdateModel(ctx context.Context, prior *Data, support updateSupport) (*estypes.InferenceEndpoint, diag.Diagnostics) {
+	endpoint, diags := data.toAPIModel(ctx)
+	if diags.HasError() {
+		return nil, diags
+	}
+	if !support.from950 {
+		endpoint.ChunkingSettings = nil
+	}
+	if !support.changedServiceSettingsOnly(data.Service.ValueString()) {
+		return endpoint, diags
+	}
+
+	planned, ok := decodeSettings(data.ServiceSettings)
+	if !ok {
+		return endpoint, diags
+	}
+	var stored map[string]any
+	if prior != nil {
+		stored, _ = decodeSettings(prior.ServiceSettings)
+	}
+	changed, err := changedServiceSettings(stored, planned)
+	if err != nil {
+		diags.AddError("JSON Marshal Error", fmt.Sprintf("Error marshaling service_settings: %s", err))
+		return nil, diags
+	}
+	endpoint.ServiceSettings = changed
+
+	return endpoint, diags
+}
+
+// serviceSettingsUpdatedTogether lists the service settings that the Update API
+// accepts only as a complete group. AWS credentials have to be rotated as a
+// pair: an update carrying one of them without the other is rejected.
+var serviceSettingsUpdatedTogether = [][]string{
+	{"access_key", "secret_key"},
+}
+
+// changedServiceSettings returns the changed settings of planned (see
+// changedSettings) as a JSON object, or nil when there are none. When one key
+// of a serviceSettingsUpdatedTogether group changed, the planned values of the
+// whole group are returned.
+func changedServiceSettings(prior, planned map[string]any) (json.RawMessage, error) {
+	changed := changedSettings(prior, planned)
+	if len(changed) == 0 {
+		return nil, nil
+	}
+
+	for _, group := range serviceSettingsUpdatedTogether {
+		if !slices.ContainsFunc(group, func(key string) bool { _, ok := changed[key]; return ok }) {
+			continue
+		}
+		for _, key := range group {
+			if plannedValue := planned[key]; plannedValue != nil {
+				changed[key] = plannedValue
+			}
+		}
+	}
+
+	return json.Marshal(changed)
 }
 
 func (data *Data) fromAPIModel(_ context.Context, endpoint *estypes.InferenceEndpointInfo) diag.Diagnostics {
@@ -133,7 +202,8 @@ func (data *Data) fromAPIModel(_ context.Context, endpoint *estypes.InferenceEnd
 			return diags
 		}
 
-		if len(endpoint.TaskSettings) > 0 {
+		// JSON null configures no key, so there is nothing to keep.
+		if len(endpoint.TaskSettings) > 0 && stateTS != nil {
 			var apiTS map[string]any
 			if err := json.Unmarshal(endpoint.TaskSettings, &apiTS); err != nil {
 				diags.AddError("Invalid task_settings JSON", fmt.Sprintf("Error parsing API task_settings: %s", err))
