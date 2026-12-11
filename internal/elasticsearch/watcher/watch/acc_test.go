@@ -866,6 +866,9 @@ func TestResourceWatch_triggerScheduleDefaults(t *testing.T) {
 			watchTriggerStep(watchID, `{"schedule":{"weekly":{"at":"17:00"}}}`, true),
 			watchTriggerStep(watchID, `{"schedule":{"monthly":{"on":15}}}`, true),
 			watchTriggerStep(watchID, `{"schedule":{"yearly":{}}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"weekly":[]}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"monthly":[]}}`, true),
+			watchTriggerStep(watchID, `{"schedule":{"yearly":[]}}`, true),
 		},
 	})
 }

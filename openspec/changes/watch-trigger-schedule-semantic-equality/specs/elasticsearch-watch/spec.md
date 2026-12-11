@@ -11,7 +11,7 @@ Within `schedule`, canonicalization SHALL:
 - map week days (names, three-letter abbreviations, `1`–`7`, case-insensitive) to `SUN`…`SAT` and months (names, abbreviations, `1`–`12`, `first`, `last`) to `JAN`…`DEC`;
 - map month days `first_day` to `1`, `last_day` to `32`, and whole-number strings to numbers; other strings (for example `NaN` or `1e1`) SHALL be kept as written;
 - resolve every day time that parses (`"noon"`, `"midnight"`, `"h:mm"`/`"hh:mm"`, or an object with `hour` and `minute`) to an object with `hour` and `minute` as number arrays, an absent `hour` or `minute` being `0`, which is the identity Elasticsearch's `DayTimes` uses for equality;
-- fill the default Elasticsearch applies when a field is absent or an empty array: `hourly.minute` `0`; midnight for `daily.at` and the `at` of each `weekly`, `monthly` and `yearly` entry; `MON` for `weekly` `on`; `1` for `monthly` and `yearly` `on`; `JAN` for `yearly` `in`;
+- fill the default Elasticsearch applies when a field is absent or an empty array: `hourly.minute` `0`; midnight for `daily.at` and the `at` of each `weekly`, `monthly` and `yearly` entry; `MON` for `weekly` `on`; `1` for `monthly` and `yearly` `on`; `JAN` for `yearly` `in`; an empty `weekly`, `monthly` or `yearly` array SHALL become one entry with these defaults;
 - de-duplicate and sort the values Elasticsearch keeps as sets (`hourly.minute`, and the days, months and day times of `weekly`, `monthly` and `yearly` entries); week days and months SHALL sort in calendar order. `daily.at` SHALL keep its order and duplicates, as Elasticsearch stores it as a list.
 
 Spellings of the same time (`"noon"`, `"12:00"`, `{"hour":12}`) SHALL therefore collapse into one entry for `weekly`, `monthly` and `yearly`, where Elasticsearch stores only one of them. Day-time strings that do not parse SHALL be kept as written. Values the function cannot interpret, triggers without `schedule`, and the `cron`, `interval` and `timezone` fields SHALL be left unchanged. The function SHALL NOT mutate the tree it was given. As for REQ-031, canonicalization SHALL only be used for semantic equality; `fromAPIModel` SHALL store the Get Watch trigger as returned, and the Framework SHALL keep the prior value in state when the values are equal.
@@ -40,7 +40,7 @@ Spellings of the same time (`"noon"`, `"12:00"`, `{"hour":12}`) SHALL therefore 
 
 #### Scenario: Omitted schedule fields do not cause apply inconsistency
 
-- **GIVEN** a watch `trigger` that omits a schedule field or sets it to an empty array, such as `{"schedule":{"weekly":{"on":"friday"}}}`, `{"schedule":{"daily":{}}}` or `{"schedule":{"daily":{"at":[]}}}`
+- **GIVEN** a watch `trigger` that omits a schedule field or sets it to an empty array, such as `{"schedule":{"weekly":{"on":"friday"}}}`, `{"schedule":{"daily":{}}}`, `{"schedule":{"daily":{"at":[]}}}` or `{"schedule":{"weekly":[]}}`
 - **WHEN** the resource is applied and the Get Watch response returns the field with Elasticsearch's default, such as `{"schedule":{"weekly":[{"on":["FRI"],"at":["midnight"]}]}}`
 - **THEN** the apply SHALL succeed without a "Provider produced inconsistent result after apply" error
 - **AND** a subsequent `terraform plan` SHALL show no changes

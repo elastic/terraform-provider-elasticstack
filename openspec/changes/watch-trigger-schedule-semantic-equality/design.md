@@ -17,7 +17,8 @@ months and times into sets (`EnumSet`, sorted `int[]`, `HashSet<DayTimes>`).
   `daily.at` is a list in Elasticsearch (order and duplicates are kept on 9.6), so it is not sorted and a
   reorder stays a diff.
 - **Fill Elasticsearch's defaults.** An absent or empty field gets the value Elasticsearch fills in (minute
-  `0`, midnight, `MON`, day `1`, `JAN`) before canonicalizing. Because day times are resolved to
+  `0`, midnight, `MON`, day `1`, `JAN`) before canonicalizing. An empty `weekly`, `monthly` or `yearly`
+  array becomes one default entry, as the schedule parsers do with `times.isEmpty()`. Because day times are resolved to
   `{"hour":[…],"minute":[…]}`, it does not matter whether a version renders the default as `"midnight"` or
   as an object.
 - **Whole numbers only.** Numeric strings are parsed with `strconv.Atoi`, so `NaN`, `Inf` and `1e1` stay

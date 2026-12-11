@@ -175,6 +175,21 @@ func TestCanonicalizeWatchTrigger(t *testing.T) {
 			expected: `{"schedule":{"yearly":[{"in":["JAN"],"on":[1],"at":[{"hour":[0],"minute":[0]}]}]}}`,
 		},
 		{
+			name:     "empty weekly array gets one MON midnight entry",
+			config:   `{"schedule":{"weekly":[]}}`,
+			expected: `{"schedule":{"weekly":[{"on":["MON"],"at":[{"hour":[0],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "empty monthly array gets one day 1 midnight entry",
+			config:   `{"schedule":{"monthly":[]}}`,
+			expected: `{"schedule":{"monthly":[{"on":[1],"at":[{"hour":[0],"minute":[0]}]}]}}`,
+		},
+		{
+			name:     "empty yearly array gets one JAN day 1 midnight entry",
+			config:   `{"schedule":{"yearly":[]}}`,
+			expected: `{"schedule":{"yearly":[{"in":["JAN"],"on":[1],"at":[{"hour":[0],"minute":[0]}]}]}}`,
+		},
+		{
 			name:     "only whole-number strings become numbers",
 			config:   `{"schedule":{"hourly":{"minute":["10","NaN","Inf","1e1","1.5"]}}}`,
 			expected: `{"schedule":{"hourly":{"minute":[10,"1.5","1e1","Inf","NaN"]}}}`,
@@ -326,6 +341,18 @@ func TestWatchTriggerSemanticEquals(t *testing.T) {
 			config: `{"schedule":{"yearly":{}}}`,
 			stored: `{"schedule":{"yearly":[{"in":["JAN"],"on":[1],"at":["midnight"]}]}}`,
 			equal:  true,
+		},
+		{
+			name:   "empty weekly array matches stored default entry",
+			config: `{"schedule":{"weekly":[]}}`,
+			stored: `{"schedule":{"weekly":[{"on":["MON"],"at":["midnight"]}]}}`,
+			equal:  true,
+		},
+		{
+			name:   "empty monthly array is a diff from a non-default entry",
+			config: `{"schedule":{"monthly":[]}}`,
+			stored: `{"schedule":{"monthly":[{"on":[15],"at":["midnight"]}]}}`,
+			equal:  false,
 		},
 		{
 			name:   "NaN minute is a diff, not an error",

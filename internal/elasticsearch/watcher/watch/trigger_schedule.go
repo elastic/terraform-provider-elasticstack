@@ -113,7 +113,8 @@ const (
 //     Daily times are a list in Elasticsearch, so their order and duplicates
 //     are kept.
 //   - Absent or empty fields get the default Elasticsearch fills in: minute 0,
-//     midnight, MON, day 1 and JAN.
+//     midnight, MON, day 1 and JAN. An empty weekly, monthly or yearly array
+//     becomes one entry with those defaults.
 //
 // Values the provider cannot interpret are left untouched, so Elasticsearch
 // keeps reporting configuration errors. The input is never mutated.
@@ -180,9 +181,13 @@ func setDefault(entry map[string]any, key string, def any) {
 
 // canonicalTimesList handles weekly, monthly and yearly: a single object or an
 // array of objects, each with an "at" set of day times plus the fields
-// canonicalized by fn.
+// canonicalized by fn. An empty array becomes one default entry, as
+// Elasticsearch does when it parses the schedule.
 func canonicalTimesList(v any, fn func(map[string]any)) any {
 	items := asList(v)
+	if len(items) == 0 {
+		items = []any{map[string]any{}}
+	}
 	out := make([]any, 0, len(items))
 	for _, item := range items {
 		entry, ok := item.(map[string]any)
