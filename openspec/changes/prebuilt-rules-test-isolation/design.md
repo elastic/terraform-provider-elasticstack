@@ -32,11 +32,11 @@ comment's recommendation as the final scope, with the following refinements that
 the research comment's own variants where they differ:
 
 - The isolated-space fixture wires `space_id` via an attribute reference
-  (`elasticstack_kibana_space.test.space_id`), not the looser var-correlation the existing `in_space`
-  fixture uses today, matching the repo's own convention elsewhere (e.g.
+  (`elasticstack_kibana_space.test.space_id`), not the independent `var.space_id` reads the original `in_space`
+  fixture used (that fixture has since been removed as a duplicate, see Decision 1), matching the repo's own convention elsewhere (e.g.
   `security_detection_rule`'s `..._QueryMinimalWithSpace` fixture).
 - The deterministic rule selector uses a single `FindRules` call with a large `per_page` and picks the
-  first eligible rule (`immutable == true` or `rule_source.type == "external"`), failing via `require.NotEmpty` if none is found. This is narrower
+  first eligible rule (`immutable == true` or `rule_source.type == "external"`), failing with a descriptive assertion if none is found. This is narrower
   than the research comment's Approach A write-up, which additionally proposed a page-looping helper
   (to handle spaces with more rules than any single `per_page` value) plus a dedicated unit test for
   that helper. The human direction explicitly places "a paginated-selector helper and its unit test"
@@ -64,9 +64,8 @@ overriding its spine.
 - Assert the actual `_status` counter deltas the delete/reinstall cycle is supposed to produce, not
   just "the plan is non-empty", so a future regression in rule selection is caught even if some other
   counter happens to produce a nonzero plan diff.
-- Apply the existing 9.4.x/9.5.x custom-space install-failure constraint
-  (`prebuiltRulesInSpaceConstraints`) to the converted `"default"` entry, since it now installs into a
-  new custom space.
+- Remove the 9.4.x/9.5.x `prebuiltRulesInSpaceConstraints` skip: the failure it guarded against was a
+  fixture ordering race (see Decision 2), fixed by wiring the install resource to the space resource.
 
 **Non-Goals:**
 - Hard-coding a known bundled `rule_id` (explicitly out of scope per human direction).
@@ -89,41 +88,45 @@ Add `elasticstack_kibana_space.test` to
 `testdata/TestAccResourcePrebuiltRules/default/create/main.tf` and update the install resource in
 that fixture to reference `elasticstack_kibana_space.test.space_id` instead of `var.space_id`
 directly. `testAccResourcePrebuiltRules(t, spaceID)` continues to receive a `spaceID` value (now a
-randomly-generated one for the `"default"` table entry, mirroring `"in_space"`'s
-`"security_rules" + sdkacctest.RandStringFromCharSet(...)"` pattern) and passes it through
+randomly-generated one, `"security_rules" + sdkacctest.RandStringFromCharSet(...)`) and passes it through
 `ConfigVariables` as today; the only fixture-level change is that the space itself is now
 provider-created rather than assumed to pre-exist.
 
 Using an attribute reference rather than two independent `var.space_id` reads (as `in_space`'s
-existing fixture does) gives Terraform an explicit dependency edge between the space and the install
+original fixture did) gives Terraform an explicit dependency edge between the space and the install
 resource, matching the convention already used by `security_detection_rule`'s
 `..._QueryMinimalWithSpace` fixture and the APM `source_map` space fixture. This also means the
-`"default"` table entry's own name in the test table ("default") no longer refers to the Kibana
-`default` space — it continues to label the *original/no-special-configuration* row of the table, as
-opposed to `"in_space"`, which exercises `space_id` as an explicit resource attribute concern. The
-entry keeps its name (it is referenced by name in the issue and CI history) and gets a code comment
-noting it no longer targets the Kibana `default` space.
+`"default"` subtest's name no longer refers to the Kibana `default` space. It keeps its name (it is
+referenced by name in the issue and CI history) and gets a code comment noting it no longer targets
+the Kibana `default` space.
+
+The `"in_space"` table entry is removed: once `"default"` runs in its own random space with the same
+fixture, the two were byte-identical and ran the same three-step scenario twice, doubling the cost for
+no extra coverage.
 
 Why: this directly removes the shared-space dependency that makes the collision possible in the first
-place, independent of execution timing between the two test binaries, and reuses an
-already-passing, in-package pattern (`in_space`) rather than inventing a new one.
+place, independent of execution timing between the two test binaries, and reuses the
+existing in-package pattern (random space ID plus a space resource) rather than inventing a new one.
 
-Trade-off, acknowledged: because the converted entry carries `prebuiltRulesInSpaceConstraints` (Decision 2),
-it is skipped on 9.4.x/9.5.x, so delete/reinstall coverage on those versions is dropped. Also, after this change, no test in this package exercises a prebuilt-rule
+Trade-off, acknowledged: after this change, no test in this package exercises a prebuilt-rule
 delete-and-reinstall cycle against the literal Kibana `default` space.
 `TestAccResourcePrebuiltRulesDefaultSpaceID` still exercises default-space *install* behavior, but it
 is single-step and create-only. This loss is accepted because reproducing the collision safely in the
 real default space (with Defend potentially present) is the exact problem being fixed.
 
-### 2. Apply `prebuiltRulesInSpaceConstraints` to the converted `"default"` entry
+### 2. Remove `prebuiltRulesInSpaceConstraints`; fix the root cause with an attribute reference
 
-`prebuiltRulesInSpaceConstraints` (`< 9.4.0` or `>= 9.6.0-0`) exists because installing the full
-prepackaged rule set into a new custom space fails on 9.4.x/9.5.x (`elastic/kibana#285497`). It is
-currently applied only to the `"in_space"` table entry because `"default"` doesn't use a custom space
-today. Once `"default"` is converted to use an isolated space, the same failure mode applies to it, so
-the table entry's `constraints` field is set to `prebuiltRulesInSpaceConstraints` exactly as
-`"in_space"`'s is. `TestAccResourcePrebuiltRulesDefaultSpaceID` keeps no constraint, since it continues
-to target the real default space and is unaffected by this failure mode.
+`prebuiltRulesInSpaceConstraints` (`< 9.4.0` or `>= 9.6.0-0`) skipped the `"in_space"` entry (since removed as a duplicate) and
+`TestAccResourcePrebuiltRulesSpaceIDForcesReplace` on 9.4.x/9.5.x, attributing a 400 from
+`PUT /s/{space}/api/detection_engine/rules/prepackaged` to a Kibana bug (`elastic/kibana#285497`).
+Investigation showed the 400 ("deprecated rule stub ... is not a valid detection engine rule") is what
+Kibana returns when the target space does not exist. It reproduces on 9.5.5 and 9.6.0 with a plain
+`PUT` to a missing space, while the same call to an existing space returns 200 on both. The old
+`in_space` fixture read `var.space_id` independently for `elasticstack_kibana_space.test` and the
+install resource, so Terraform could run the install before the space was created. Using
+`space_id = elasticstack_kibana_space.test.space_id` in the remaining `default` fixture creates the
+dependency edge, and the version guard is no longer needed. `TestAccResourcePrebuiltRulesSpaceIDForcesReplace` already used
+`depends_on`, so only its guard is removed.
 
 ### 3. Deterministic rule selection: single large-`per_page` request, first eligible rule, explicit failure on none found
 
@@ -133,7 +136,7 @@ select the first entry whose `rule_source.type` is `external` or whose `immutabl
 `rule_source` check is the fallback if a Kibana version stops returning it) (accessed the same way the existing code already accesses `id` — marshal the
 union-typed `SecurityDetectionsAPIRuleResponse` entry to JSON and unmarshal into a `map[string]any`,
 since the generated client models this field as a discriminated union with no direct struct field
-access) is `true`. If no such rule is found, fail the test immediately with `require.NotEmpty` (or an
+access) is `true`. If no such rule is found, fail the test immediately with a descriptive assertion (e.g. `require.True` or `require.NotEmpty`; or an
 equivalent assertion with a descriptive message identifying the space and rule count), replacing the
 current unchecked `Data[0]` access that would otherwise panic with an index-out-of-range on an empty
 page.
@@ -159,10 +162,11 @@ non-blocking for this reason.
 Inside the step 2 `PreConfig` (step 2 is `PlanOnly`, so `Check` functions do not run), before calling
 `deleteSingleDetectionRule`, read `_status` (via `kibanaoapi.GetPrebuiltRulesStatus` with the client
 from `clients.NewAcceptanceTestingKibanaScopedClient()`, scoped to the subtest's space) and capture
-`rules_installed` and `rules_not_installed`. After the delete, read `_status` again and assert:
+all five counters. After the delete, poll `_status` (for up to 30 seconds, to tolerate counter lag behind the
+rule delete) until it shows:
 `rules_not_installed` increased by exactly 1, `rules_installed` decreased by exactly 1, and
-`rules_not_updated`, `timelines_not_installed`, and `timelines_not_updated` are unchanged from their
-pre-delete values. This replaces (or supplements, depending on implementation convenience) the current
+`rules_not_updated`, `timelines_not_installed`, and `timelines_not_updated` unchanged from their
+pre-delete values, failing with the last mismatch otherwise. This supplements the current
 step 2 assertion, which only checks `ExpectNonEmptyPlan: true` via the Terraform plan.
 
 Why: this is what actually proves the selected rule was a tracked, bundled prebuilt rule — not merely

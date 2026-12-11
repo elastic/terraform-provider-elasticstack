@@ -39,13 +39,17 @@ deterministic given the shard layout).
   `security_detection_rule`'s `..._QueryMinimalWithSpace` fixture. This removes the shared-space
   dependency with `elastic_defend_integration_policy` entirely, regardless of install/execution
   timing.
-- Apply the existing `prebuiltRulesInSpaceConstraints` (`< 9.4.0` or `>= 9.6.0-0`, guarding against a
-  known 9.4.x/9.5.x custom-space install failure) to the converted `"default"` table entry, since it
-  now installs into a new custom space just like `"in_space"` does.
+- Remove the `prebuiltRulesInSpaceConstraints` version guard (`< 9.4.0` or `>= 9.6.0-0`) from the
+  prebuilt-rules acceptance tests. The 9.4.x/9.5.x "custom-space install failure"
+  (`elastic/kibana#285497`) was a Terraform ordering race: the `in_space` fixture read
+  `var.space_id` for both the space and the install resource, so the install could run before the
+  space existed, and Kibana returns that 400 for a non-existent space. Wiring the install resource to
+  `elasticstack_kibana_space.test.space_id` in both fixtures removes the race, so the tests run on
+  all supported versions (verified on 9.5.5 and 9.6.x).
 - Make `deleteSingleDetectionRule` select a rule deterministically: request a single page
   (e.g. `per_page=500`), and pick the first rule with `immutable == true` or
-  `rule_source.type == "external"`, failing the test via
-  `require.NotEmpty` (with a clear message) instead of indexing `Data[0]` directly. This is correct
+  `rule_source.type == "external"`, failing the test with a
+  descriptive assertion message instead of indexing `Data[0]` directly. This is correct
   once the subtest's own space is no longer also written to by anything else.
 - Strengthen the subtest's assertions around the delete/reinstall cycle to check the `_status` delta
   directly, inside the step 2 `PreConfig`: after `deleteSingleDetectionRule` runs, `rules_not_installed` increases by exactly 1 and
@@ -53,8 +57,7 @@ deterministic given the shard layout).
   counters (`rules_not_updated`, `timelines_not_installed`, `timelines_not_updated`) are unchanged —
   rather than only checking that the plan is non-empty.
 - `TestAccResourcePrebuiltRulesDefaultSpaceID` is left unchanged: it already targets the real default
-  space, is create-only (no destructive delete/reinstall cycle), and carries no custom-space version
-  constraint.
+  space and is create-only (no destructive delete/reinstall cycle).
 
 Not breaking: this is an acceptance-test-only change. No Terraform schema, resource behavior, or
 version-support contract of `elasticstack_kibana_install_prebuilt_rules` changes.
@@ -77,16 +80,17 @@ _None — this adds an acceptance-test isolation requirement to an existing test
 ### Modified Capabilities
 
 - `acceptance-test-isolation`: adds REQ-ACC-003 (`TestAccResourcePrebuiltRules`'s `"default"` subtest
-  runs against an isolated, dedicated Kibana space, not the literal `default` space, with the same
-  custom-space version constraint as `"in_space"`) and REQ-ACC-004 (`deleteSingleDetectionRule` selects
+  runs against an isolated, dedicated Kibana space wired by attribute reference, not the literal
+  `default` space, and no prebuilt-rules test is skipped by a custom-space version constraint; the
+  redundant `"in_space"` entry is removed) and REQ-ACC-004 (`deleteSingleDetectionRule` selects
   a rule deterministically and the test asserts the resulting `_status` counter delta).
 
 ## Impact
 
 - `internal/kibana/prebuilt_rules/acc_test.go`: `deleteSingleDetectionRule` deterministic selection
-  and `require.NotEmpty` failure path; `TestAccResourcePrebuiltRules`'s `"default"` table entry gains
-  the `prebuiltRulesInSpaceConstraints` version guard (the entry is therefore skipped on 9.4.x/9.5.x,
-  where it runs today, so delete/reinstall coverage on those versions is dropped); `testAccResourcePrebuiltRules` gains `_status`
+  and an explicit failure path; `TestAccResourcePrebuiltRules`'s `"default"` table entry is
+  isolated, and the `prebuiltRulesInSpaceConstraints` guard and its unit test are removed (the tests
+  now run on 9.4.x/9.5.x too); `testAccResourcePrebuiltRules` gains `_status`
   delta assertions around the delete step.
 - `internal/kibana/prebuilt_rules/testdata/TestAccResourcePrebuiltRules/default/create/main.tf`: adds
   an `elasticstack_kibana_space.test` resource and wires the install resource's `space_id` to

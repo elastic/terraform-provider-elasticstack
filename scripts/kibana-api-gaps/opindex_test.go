@@ -18,6 +18,9 @@
 package main
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -77,4 +80,59 @@ func TestOpIndexReportsConstructorsWithoutLiteralPath(t *testing.T) {
 	_, err := buildOpIndex(mod.pkg(t, "badctor/literalless"))
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "NewOpRequest")
+}
+
+func TestReadConstructorOperationPath(t *testing.T) {
+	tests := []struct {
+		name     string
+		pathStmt string
+		wantPath string
+	}{
+		{"legacy Sprintf literal", `operationPath := fmt.Sprintf("/api/widgets")`, "/api/widgets"},
+		{"legacy Sprintf with param", `operationPath := fmt.Sprintf("/api/widgets/%s", pathParam0)`, "/api/widgets/%s"},
+		{"bare literal", `operationPath := "/api/widgets"`, "/api/widgets"},
+		{"raw string literal", "operationPath := `/api/widgets`", "/api/widgets"},
+		{"trailing param", `operationPath := "/api/widgets/" + pathParam0`, "/api/widgets/%s"},
+		{"middle param", `operationPath := "/api/widgets/" + pathParam0 + "/_update"`, "/api/widgets/%s/_update"},
+		{"two params", `operationPath := "/api/s/" + pathParam0 + "/w/" + pathParam1`, "/api/s/%s/w/%s"},
+		{"consecutive params", `operationPath := "/api/" + pathParam0 + pathParam1`, "/api/%s%s"},
+		{"leading param", `operationPath := pathParam0 + "/x"`, "%s/x"},
+		{"call operand is not a path", `operationPath := "/api/" + escape(pathParam0)`, ""},
+		{"non-string literal is not a path", `operationPath := 42`, ""},
+		{"non-concatenation operator is not a path", `operationPath := "/api/" - pathParam0`, ""},
+		{"reassignment is ignored", `operationPath = "." + operationPath`, ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			src := "package p\nfunc NewThingRequest() {\n" + tt.pathStmt + "\n_ = http.MethodGet\n}\n"
+			file, err := parser.ParseFile(token.NewFileSet(), "p.go", src, 0)
+			require.NoError(t, err)
+			fn, ok := file.Decls[0].(*ast.FuncDecl)
+			require.True(t, ok)
+
+			info := readConstructor(fn)
+			assert.Equal(t, tt.wantPath, info.path)
+			assert.Equal(t, "GET", info.httpVerb)
+		})
+	}
+}
+
+func TestReadConstructorKeepsDefinitionOverLaterReassignment(t *testing.T) {
+	src := `package p
+func NewThingRequest() {
+	operationPath := "/api/widgets/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+	_ = http.MethodDelete
+}
+`
+	file, err := parser.ParseFile(token.NewFileSet(), "p.go", src, 0)
+	require.NoError(t, err)
+	fn, ok := file.Decls[0].(*ast.FuncDecl)
+	require.True(t, ok)
+
+	info := readConstructor(fn)
+	assert.Equal(t, "/api/widgets/%s", info.path)
+	assert.Equal(t, "DELETE", info.httpVerb)
 }

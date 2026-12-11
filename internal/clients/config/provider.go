@@ -62,4 +62,5 @@ type FleetConnection struct {
 	Endpoint    types.String `tfsdk:"endpoint"`
 	Insecure    types.Bool   `tfsdk:"insecure"`
 	CACerts     types.List   `tfsdk:"ca_certs"`
+	Headers     types.Map    `tfsdk:"headers"`
 }
