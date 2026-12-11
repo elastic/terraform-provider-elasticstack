@@ -442,6 +442,9 @@ func Test_populateWatcherJSONDefaults_httpRequestBody(t *testing.T) {
 			"in chain": {"chain": map[string]any{"inputs": []any{
 				map[string]any{"s": map[string]any{"simple": map[string]any{"webhook": map[string]any{"body": src}}}},
 			}}},
+			"http request in chain": {"chain": map[string]any{"inputs": []any{
+				map[string]any{"s": map[string]any{"simple": map[string]any{"http": map[string]any{"request": map[string]any{"body": src}}}}},
+			}}},
 		} {
 			assert.Equal(t, in, populateWatcherInputJSONDefaults(in), name)
 		}
@@ -523,16 +526,20 @@ func TestJSONWithDefaultsValue_StringSemanticEquals_webhookBodyDefaults(t *testi
 
 	ctx := context.Background()
 	const (
-		bodyBare    = `{"webhook":{"body":{"source":{"x":1}}}}`
-		bodyFilled  = `{"webhook":{"body":{"source":{"x":1},"lang":"mustache","options":{"content_type":"application/json;charset=utf-8"}}}}`
-		bodyOther   = `{"webhook":{"body":{"source":{"x":1},"lang":"other","options":{"content_type":"application/json;charset=utf-8"}}}}`
-		stringBare  = `{"webhook":{"body":{"source":"{}"}}}`
-		stringLang  = `{"webhook":{"body":{"source":"{}","lang":"mustache"}}}`
-		stringOpts  = `{"webhook":{"body":{"source":"{}","lang":"mustache","options":{"content_type":"application/json;charset=utf-8"}}}}`
-		simpleBare  = `{"simple":{"webhook":{"body":{"source":{"x":1}}}}}`
-		simpleLang  = `{"simple":{"webhook":{"body":{"source":{"x":1},"lang":"mustache"}}}}`
-		simpleBody  = `{"simple":{"body":{"source":{"x":1}}}}`
-		simpleBodyL = `{"simple":{"body":{"source":{"x":1},"lang":"mustache"}}}`
+		bodyBare     = `{"webhook":{"body":{"source":{"x":1}}}}`
+		bodyFilled   = `{"webhook":{"body":{"source":{"x":1},"lang":"mustache","options":{"content_type":"application/json;charset=utf-8"}}}}`
+		bodyOther    = `{"webhook":{"body":{"source":{"x":1},"lang":"other","options":{"content_type":"application/json;charset=utf-8"}}}}`
+		stringBare   = `{"webhook":{"body":{"source":"{}"}}}`
+		stringLang   = `{"webhook":{"body":{"source":"{}","lang":"mustache"}}}`
+		stringOpts   = `{"webhook":{"body":{"source":"{}","lang":"mustache","options":{"content_type":"application/json;charset=utf-8"}}}}`
+		simpleBare   = `{"simple":{"webhook":{"body":{"source":{"x":1}}}}}`
+		simpleLang   = `{"simple":{"webhook":{"body":{"source":{"x":1},"lang":"mustache"}}}}`
+		simpleBody   = `{"simple":{"body":{"source":{"x":1}}}}`
+		simpleBodyL  = `{"simple":{"body":{"source":{"x":1},"lang":"mustache"}}}`
+		chainSimple  = `{"chain":{"inputs":[{"s":{"simple":{"webhook":{"body":{"source":{"x":1}}}}}}]}}`
+		chainSimpleL = `{"chain":{"inputs":[{"s":{"simple":{"webhook":{"body":{"source":{"x":1},"lang":"mustache"}}}}}]}}`
+		chainNamed   = `{"chain":{"inputs":[{"simple":{"http":{"request":{"body":{"source":{"x":1}}}}}}]}}`
+		chainNamedF  = `{"chain":{"inputs":[{"simple":{"http":{"request":{"body":{"source":{"x":1},"lang":"mustache","options":{"content_type":"application/json;charset=utf-8"}}}}}}]}}`
 	)
 
 	tests := []struct {
@@ -549,6 +556,8 @@ func TestJSONWithDefaultsValue_StringSemanticEquals_webhookBodyDefaults(t *testi
 		{name: "string source does not equal injected options", prior: stringBare, next: stringOpts, wantEqual: false},
 		{name: "simple payload with a webhook key: adding lang is a real change on input", prior: simpleBare, next: simpleLang, isInput: true, wantEqual: false},
 		{name: "simple payload with a bare body: adding lang is a real change on input", prior: simpleBody, next: simpleBodyL, isInput: true, wantEqual: false},
+		{name: "chain-nested simple payload: adding lang is a real change on input", prior: chainSimple, next: chainSimpleL, isInput: true, wantEqual: false},
+		{name: "chain sub-input named simple holding http: injected defaults are equal on input", prior: chainNamed, next: chainNamedF, isInput: true, wantEqual: true},
 	}
 
 	for _, tt := range tests {
