@@ -500,8 +500,17 @@ func TestAccResourceInferenceEndpointUpdateReachesServiceValidation(t *testing.T
 				ConfigVariables:          vars("fake-key-2", "a"),
 				ExpectError:              updateReachedServiceValidation,
 			},
+			// The rejected update left the state as it was: the original
+			// configuration plans no change, so the next diff is taken against
+			// the settings the endpoint still has.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables:          vars("fake-key-1", "a"),
+				PlanOnly:                 true,
+			},
 			// Unchanged service_settings with configured task_settings sends
-			// only task_settings. The failed rotation left the state as it was.
+			// only task_settings.
 			{
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),

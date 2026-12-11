@@ -198,7 +198,9 @@ func changedServiceSettings(prior, planned string) (json.RawMessage, error) {
 
 // removedSettingsWarning returns a warning when the plan drops settings that
 // prior state has: top-level keys of service_settings or task_settings with a
-// non-null value, or the whole chunking_settings. The Inference Update API
+// non-null value, or the whole chunking_settings (also when state holds it as
+// `{}`, which the defaults-aware type keeps for an object of defaults). The
+// Inference Update API
 // merges an update into the stored settings, so the endpoint keeps them while
 // state drops them, and later plans do not show the difference. A changed
 // chunking_settings object replaces the stored one, so keys removed from it
@@ -216,7 +218,7 @@ func removedSettingsWarning(prior *Data, plan Data) diag.Diagnostics {
 	if taskKeys := removedKeys(prior.TaskSettings, plan.TaskSettings); len(taskKeys) > 0 {
 		removed = append(removed, "task_settings keys "+quoteKeys(taskKeys))
 	}
-	if len(decodeSettings(prior.ChunkingSettings.Normalized)) > 0 && plan.ChunkingSettings.IsNull() {
+	if typeutils.IsKnown(prior.ChunkingSettings) && plan.ChunkingSettings.IsNull() {
 		removed = append(removed, "chunking_settings")
 	}
 	if len(removed) == 0 {

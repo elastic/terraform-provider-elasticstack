@@ -385,6 +385,13 @@ func TestUpdateInferenceEndpoint_RemovedSettingsWarning(t *testing.T) {
 			wantWarning:   []string{"chunking_settings"},
 		},
 		{
+			name:          "chunking_settings held as an empty object removed",
+			serverVersion: versionPartial,
+			prior:         testInferenceEndpointModel(settings, "", `{}`),
+			plan:          testInferenceEndpointModel(settings, "", ""),
+			wantWarning:   []string{"chunking_settings"},
+		},
+		{
 			name:           "before 9.5.0 a removed key is reported as well",
 			serverVersion:  versionBeforeCheck,
 			prior:          testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o","organization_id":"org-1"}`, "", ""),

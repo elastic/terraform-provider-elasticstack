@@ -20,8 +20,8 @@
 - [x] 2.6 Confirm with an API key that has only `manage_inference` that an update on 9.4.2 fails with a 403 before task 1.4 and succeeds with it, and on 9.5.6 with `amazonbedrock` that an update of `secret_key` alone is rejected by Elasticsearch before task 1.5
 - [x] 2.7 Unit tests for `service_settings = null`: no Update API request on 9.5.0 and before it, and an error from the conversion shared with create; confirm on Elasticsearch 9.5.6 that it rejects `"service_settings": null` on create and on update
 - [x] 2.8 Unit tests that a removed `task_settings` sends no request and that a rejected update returns the API error; confirm on Elasticsearch 9.5.6 that an update cannot remove a stored `task_settings` key
-- [x] 2.9 Unit tests for the removed-settings warning: removed `service_settings` and `task_settings` keys, removed `task_settings` and `chunking_settings`, before 9.5.0, no warning for null prior values, keys removed from `chunking_settings`, nothing removed, and a rejected update
-- [x] 2.10 Acceptance test `TestAccResourceInferenceEndpointUpdateReachesServiceValidation` (9.5.0 and later, no real key): the endpoint `url` points at a closed local port; rotating `api_key` and changing `task_settings` must fail at the validation call, not with settings unknown to the service; confirm it fails before the change
+- [x] 2.9 Unit tests for the removed-settings warning: removed `service_settings` and `task_settings` keys, removed `task_settings` and `chunking_settings` (also `chunking_settings` held as `{}`), before 9.5.0, no warning for null prior values, keys removed from `chunking_settings`, nothing removed, and a rejected update
+- [x] 2.10 Acceptance test `TestAccResourceInferenceEndpointUpdateReachesServiceValidation` (9.5.0 and later, no real key): the endpoint `url` points at a closed local port; rotating `api_key` and changing `task_settings` must fail at the validation call, not with settings unknown to the service, and a plan-only step after the rejected rotation must be empty; confirm it fails before the change
 
 ## 3. Documentation and validation
 
