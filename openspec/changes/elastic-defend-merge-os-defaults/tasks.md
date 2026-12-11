@@ -108,6 +108,8 @@
       survived.
       Then configure `advanced_settings = {}` and assert apply succeeds with the state map equal to the
       plan (no carried keys leak into state).
+      Also set `advanced_settings`, apply, remove the attribute, and assert via direct GET that the
+      stored value is retained and state is null.
 - [ ] 6.3d Add an import-then-apply acceptance step: import a policy with full OS blocks into a
       windows-only configuration, apply, and assert via direct GET that `mac` and `linux` protection
       modes are unchanged and the following plan is empty.

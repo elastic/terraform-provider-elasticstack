@@ -159,6 +159,70 @@ On read and import, the resource SHALL parse the Defend-specific package policy 
 - **THEN** `policy.windows`, `policy.mac`, and `policy.linux` SHALL all be populated in state from the
   API response, including OS blocks the eventual configuration may not set
 
+### Requirement: Advanced settings map attribute (REQ-015)
+
+The resource SHALL expose an optional `advanced_settings` attribute of type `map(string)`. Keys
+SHALL use Elastic's documented advanced-setting names with OS prefix and dot notation (for example
+`linux.advanced.artifacts.global.base_url`, `windows.advanced.kernel.connect`,
+`mac.advanced.harden.self_protect`) as defined in
+[Elastic Defend advanced settings](https://www.elastic.co/docs/reference/security/defend-advanced-settings).
+Values SHALL be opaque strings passed through to the Defend policy payload; the provider SHALL NOT
+attempt to validate setting semantics or coerce types beyond string encoding.
+
+The provider SHALL translate flat Terraform map keys into the nested `policy.{os}.advanced`
+structure expected by the Fleet typed Defend config envelope, and SHALL flatten nested advanced
+objects back into dot-notation keys on read. Keys MUST begin with one of `linux.`, `mac.`, or
+`windows.` followed by `.advanced.`; keys that do not match this pattern SHALL produce a plan-time
+or apply-time validation error.
+
+When `advanced_settings` is null or unset in configuration, the provider SHALL NOT derive any
+advanced settings from Terraform and SHALL NOT clear advanced settings that exist only on the server
+(matching the unmanaged-field pattern used for `description`). Because the typed update replaces the
+stored policy, the provider SHALL carry the stored `policy.{os}.advanced` subtree from the server into the
+create-finalize and update payloads so that those settings survive; this also applies when
+`advanced_settings` was set in prior state and has just been removed from configuration, which leaves the
+stored values in place rather than clearing them (REQ-019). When `advanced_settings` is
+configured (including an empty map), the provider SHALL send only the configured keys on
+create/update and SHALL treat absent keys as unmanaged within the advanced-settings surface.
+
+#### Scenario: Air-gapped artifact base URL
+
+- GIVEN `advanced_settings = { "linux.advanced.artifacts.global.base_url" = "http://10.0.0.33" }`
+- WHEN create or update runs
+- THEN the typed Defend policy payload SHALL include
+  `policy.linux.advanced.artifacts.global.base_url = "http://10.0.0.33"`
+
+#### Scenario: Multiple OS advanced settings in one map
+
+- GIVEN `advanced_settings` with distinct keys for `linux`, `mac`, and `windows` artifact base URLs
+- WHEN create or update runs
+- THEN each value SHALL be placed under the corresponding `policy.{os}.advanced` subtree
+- AND keys for different operating systems SHALL NOT overwrite one another
+
+#### Scenario: Invalid advanced setting key rejected
+
+- GIVEN `advanced_settings` containing key `artifacts.global.base_url` without an OS prefix
+- WHEN Terraform validates or applies the configuration
+- THEN the provider SHALL return an error diagnostic
+- AND no package policy SHALL be modified
+
+#### Scenario: Unset advanced settings leaves server values intact
+
+- GIVEN an existing Defend package policy with advanced settings configured in Kibana
+- AND a Terraform configuration that does not set `advanced_settings`
+- WHEN update runs changing only a modeled `policy` field
+- THEN the update payload SHALL NOT include an `advanced` subtree derived from Terraform
+- AND the update payload SHALL carry the stored `advanced` subtree for each OS unchanged
+- AND server-side advanced settings outside Terraform management SHALL remain unchanged
+
+#### Scenario: Empty advanced settings map clears managed keys
+
+- GIVEN a Terraform configuration with `advanced_settings = {}`
+- WHEN update runs
+- THEN the provider SHALL send advanced settings as empty for each OS that had previously managed
+  advanced keys in state
+- AND keys previously managed by Terraform SHALL be removed from the Defend policy
+
 ## ADDED Requirements
 
 ### Requirement: Defend policy payloads always include all three OS blocks (REQ-019)

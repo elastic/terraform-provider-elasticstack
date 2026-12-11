@@ -238,6 +238,9 @@ already resolved several of them (see notes after the list).
   unmanaged (Decision 2). After `terraform import` into a configuration that sets fewer OSes, the first
   plan shows `mac`/`linux` going to null (the REQ-020 asymmetry); applying it sends the stored blocks
   back unchanged and leaves state null, with no protection change.
+- **Removing `advanced_settings` no longer clears server values.** It used to, as a side effect of the
+  replace-style PUT, contradicting REQ-015. Decision 2a makes the behavior match REQ-015, so a
+  practitioner relying on removal to clear settings must now set `advanced_settings = {}` instead.
 - **Sticky-null Read depends on `model.Policy` always being known and non-null outside of import.**
   This holds today because `policy` is `Required`, but a future schema change that makes any part of
   this optional at a higher level would need to revisit the "import vs. refresh" distinction in

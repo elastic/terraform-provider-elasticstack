@@ -72,6 +72,10 @@ explicitly rejected for this change.
   Terraform does not call `Update`. Terraform state for those attributes does not change, because they
   were — and remain — null in configuration and state.
 
+Behavior change to note: removing `advanced_settings` from configuration after it was set used to clear
+the server values as a side effect of the replace-style PUT, contrary to REQ-015. It now leaves them in
+place, as REQ-015 already specified. A practitioner who wants to clear them sets `advanced_settings = {}`.
+
 Review note: the issue's direction worded the merge as a recursive "deep-merge". That was narrowed to
 filling absent top-level OS blocks only, because the PUT replaces the stored policy and a recursive
 overlay would resurrect nested fields removed from configuration (see design Decision 1).
@@ -95,6 +99,8 @@ _None — this fixes the request/state handling of the existing Defend policy ca
   - REQ-011 (read/import mapping) now keeps an unconfigured top-level OS attribute null in state
     ("sticky null") instead of mapping the server's synthesized default object back, except on import,
     which has no prior state to stick to.
+  - REQ-015 (advanced settings) is clarified: with `advanced_settings` null the stored `advanced`
+    subtree is carried into the payload so the replace-style PUT no longer deletes it.
   - New requirements cover the payload-completeness guarantee (all three OS blocks always present with
     `memory_protection` and `behavior_protection`), the import/refresh state asymmetry and its test
     handling, the unconditional version-gating decision, and upgrade compatibility for existing
