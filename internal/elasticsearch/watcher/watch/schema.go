@@ -62,7 +62,7 @@ func watchSchema(_ context.Context) schema.Schema {
 			"trigger": schema.StringAttribute{
 				MarkdownDescription: "The trigger that defines when the watch should run.",
 				Required:            true,
-				CustomType:          jsontypes.NormalizedType{},
+				CustomType:          watchTriggerType(),
 			},
 			"input": schema.StringAttribute{
 				MarkdownDescription: "The input that defines the input that loads the data for the watch." + watcherJSONDefaultsDescription,

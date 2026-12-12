@@ -39,7 +39,7 @@ type Data struct {
 	ID                     types.String                                      `tfsdk:"id"`
 	WatchID                types.String                                      `tfsdk:"watch_id"`
 	Active                 types.Bool                                        `tfsdk:"active"`
-	Trigger                jsontypes.Normalized                              `tfsdk:"trigger"`
+	Trigger                customtypes.JSONWithDefaultsValue[map[string]any] `tfsdk:"trigger"`
 	Input                  customtypes.JSONWithDefaultsValue[map[string]any] `tfsdk:"input"`
 	Condition              customtypes.JSONWithDefaultsValue[map[string]any] `tfsdk:"condition"`
 	Actions                customtypes.JSONWithDefaultsValue[map[string]any] `tfsdk:"actions"`
@@ -134,7 +134,7 @@ func (d *Data) fromAPIModel(_ context.Context, watch *models.Watch, priorActions
 		diags.AddError("JSON Marshal Error", fmt.Sprintf("Error marshaling trigger: %s", err))
 		return diags
 	}
-	d.Trigger = jsontypes.NewNormalizedValue(trigger)
+	d.Trigger = watchTriggerValue(trigger)
 
 	if watch.Body.Input == nil {
 		d.Input = watcherJSONValue(`{"none":{}}`)
