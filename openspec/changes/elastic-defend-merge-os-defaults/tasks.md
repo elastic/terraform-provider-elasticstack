@@ -139,7 +139,7 @@
 
 ## 7. Documentation
 
-- [x] 7.1 Update the `policy.windows`/`policy.mac`/`policy.linux` attribute descriptions in
+- [ ] 7.1 Update the `policy.windows`/`policy.mac`/`policy.linux` attribute descriptions in
       `schema.go` to note that leaving an OS unconfigured keeps it null in state even though Kibana
       stores a real default object for it server-side, that `terraform import` populates whatever OS
       blocks the server has (no sticky-null suppression on import), and that an existing truncated
