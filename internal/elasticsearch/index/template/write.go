@@ -22,15 +22,19 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/elasticsearch"
+	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+const resourceTypeName = "elasticstack_elasticsearch_index_template"
+
 // writeIndexTemplate handles both Create (req.Prior == nil) and Update. It returns
 // a config-derived seed model (ID and elasticsearch_connection filled in) so the
 // envelope read-after-write path can call readIndexTemplate without plan Unknown
-// placeholder drift.
+// placeholder drift. Create writes with create=true so that an index template
+// that already exists on the cluster is never replaced.
 func writeIndexTemplate(ctx context.Context, client *clients.ElasticsearchScopedClient, req entitycore.WriteRequest[Model]) (entitycore.WriteResult[Model], diag.Diagnostics) {
 	var diags diag.Diagnostics
 	plan := req.Plan
@@ -41,28 +45,37 @@ func writeIndexTemplate(ctx context.Context, client *clients.ElasticsearchScoped
 		return entitycore.WriteResult[Model]{}, diags
 	}
 
+	priorForRead := req.Config
+	priorForRead.ElasticsearchConnection = plan.ElasticsearchConnection
+
 	if req.Prior != nil {
 		applyAllowCustomRouting8xWorkaround(ctx, *req.Prior, req.Config, indexTemplate)
+
+		diags.Append(elasticsearch.PutIndexTemplate(ctx, client, indexTemplate)...)
+		if diags.HasError() {
+			return entitycore.WriteResult[Model]{}, diags
+		}
+
+		priorForRead.ID = req.Prior.ID
+		return entitycore.WriteResult[Model]{Model: priorForRead}, diags
 	}
 
-	diags.Append(elasticsearch.PutIndexTemplate(ctx, client, indexTemplate)...)
+	id, idDiags := client.ID(ctx, plan.Name.ValueString())
+	diags.Append(idDiags...)
 	if diags.HasError() {
 		return entitycore.WriteResult[Model]{}, diags
 	}
 
-	priorForRead := req.Config
-	priorForRead.ElasticsearchConnection = plan.ElasticsearchConnection
-
-	if req.Prior == nil {
-		id, idDiags := client.ID(ctx, plan.Name.ValueString())
-		diags.Append(idDiags...)
-		if diags.HasError() {
-			return entitycore.WriteResult[Model]{}, diags
-		}
-		priorForRead.ID = types.StringValue(id.String())
-	} else {
-		priorForRead.ID = req.Prior.ID
+	alreadyExists, createDiags := elasticsearch.CreateIndexTemplate(ctx, client, indexTemplate)
+	diags.Append(createDiags...)
+	if diags.HasError() {
+		return entitycore.WriteResult[Model]{}, diags
+	}
+	if alreadyExists {
+		diags.Append(diagutil.AlreadyExistsDiagnostic(resourceTypeName, "index template", plan.Name.ValueString(), id.String()))
+		return entitycore.WriteResult[Model]{}, diags
 	}
 
+	priorForRead.ID = types.StringValue(id.String())
 	return entitycore.WriteResult[Model]{Model: priorForRead}, diags
 }

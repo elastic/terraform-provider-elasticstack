@@ -21,6 +21,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -32,6 +33,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -559,6 +561,86 @@ func TestAccResourceSecurityRolePreservesStaleCompositeIDOnUpdate(t *testing.T) 
 			},
 		},
 	})
+}
+
+func TestAccResourceSecurityRoleCreateFailsIfExists(t *testing.T) {
+	roleName := sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum)
+	resourceName := "elasticstack_elasticsearch_security_role.test"
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceSecurityRoleDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				PreConfig: func() {
+					mutateRoleOutOfBand(t, roleName, `{
+  "cluster": ["all"],
+  "metadata": {"version": 1}
+}`)
+					t.Cleanup(func() { deleteRoleOutOfBand(t, roleName) })
+				},
+				ConfigDirectory: acctest.NamedTestCaseDirectory("conflicting"),
+				ConfigVariables: config.Variables{
+					"role_name": config.StringVariable(roleName),
+				},
+				ExpectError: regexp.MustCompile(fmt.Sprintf(
+					`(?s)Security\s+role\s+"%[1]s"\s+already\s+exists.*not\s+in\s+the\s+Terraform\s+state.*`+
+						`terraform import elasticstack_elasticsearch_security_role\.<name> '[^'/]+/%[1]s'.*id = "[^"/]+/%[1]s"`,
+					roleName,
+				)),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("existing"),
+				ConfigVariables: config.Variables{
+					"role_name": config.StringVariable(roleName),
+				},
+				ResourceName:       resourceName,
+				ImportState:        true,
+				ImportStatePersist: true,
+				ImportStateIdFunc:  roleImportID(roleName),
+				ImportStateCheck: func(is []*terraform.InstanceState) error {
+					if len(is) != 1 {
+						return fmt.Errorf("expected 1 imported instance, got %d", len(is))
+					}
+					attrs := is[0].Attributes
+					if attrs["cluster.#"] != "1" || attrs["cluster.0"] != "all" {
+						return fmt.Errorf("the existing role was modified by the failed create: %v", attrs)
+					}
+					return nil
+				},
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("existing"),
+				ConfigVariables: config.Variables{
+					"role_name": config.StringVariable(roleName),
+				},
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "name", roleName),
+					resource.TestCheckTypeSetElemAttr(resourceName, "cluster.*", "all"),
+				),
+			},
+		},
+	})
+}
+
+func roleImportID(roleName string) resource.ImportStateIdFunc {
+	return func(_ *terraform.State) (string, error) {
+		client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+		if err != nil {
+			return "", err
+		}
+		clusterID, diags := client.ClusterID(context.Background())
+		if diags.HasError() {
+			return "", fmt.Errorf("failed to get cluster uuid: %s", diags[0].Summary())
+		}
+		return fmt.Sprintf("%s/%s", *clusterID, roleName), nil
+	}
 }
 
 func mutateRoleOutOfBand(t *testing.T, roleName, body string) {

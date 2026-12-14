@@ -31,9 +31,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// writeUser handles both Create (req.Prior == nil) and Update (req.Prior !=
-// nil); the security user PUT API is idempotent and the prior is only used to
-// detect password rotation and pick the correct password source.
+// writeUser puts the user. It is the Update callback (req.Prior != nil), and
+// the Create callback (req.Prior == nil) calls it once createUser has checked
+// that the user does not exist yet. The prior is only used to detect password
+// rotation and pick the correct password source.
 func writeUser(ctx context.Context, client *clients.ElasticsearchScopedClient, req entitycore.WriteRequest[Data]) (entitycore.WriteResult[Data], diag.Diagnostics) {
 	var diags diag.Diagnostics
 	plan := req.Plan

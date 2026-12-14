@@ -42,7 +42,7 @@ func newUserResource() *userResource {
 			Schema: GetSchema,
 			Read:   readUser,
 			Delete: deleteUser,
-			Create: writeUser,
+			Create: createUser,
 			Update: writeUser,
 		}),
 	}

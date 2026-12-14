@@ -45,7 +45,7 @@ func newRoleResource() *roleResource {
 			Schema: getSchemaFactory,
 			Read:   readRole,
 			Delete: deleteRole,
-			Create: writeRole,
+			Create: createRole,
 			Update: writeRole,
 		}),
 	}

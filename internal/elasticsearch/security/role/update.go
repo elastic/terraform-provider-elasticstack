@@ -32,8 +32,9 @@ var (
 	MinSupportedDescriptionVersion   = version.Must(version.NewVersion("8.15.0"))
 )
 
-// writeRole handles both Create and Update; the role PUT API is idempotent so
-// the same callback serves both lifecycle methods.
+// writeRole puts the role definition. It is the Update callback, and the
+// Create callback calls it once createRole has checked that the role does not
+// exist yet.
 func writeRole(ctx context.Context, client *clients.ElasticsearchScopedClient, req entitycore.WriteRequest[Data]) (entitycore.WriteResult[Data], diag.Diagnostics) {
 	var diags diag.Diagnostics
 	data := req.Plan

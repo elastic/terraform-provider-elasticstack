@@ -21,8 +21,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"net/http"
+	"strings"
 
+	"github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/models"
@@ -87,18 +91,53 @@ func DeleteComponentTemplate(ctx context.Context, apiClient *clients.Elasticsear
 }
 
 func PutIndexTemplate(ctx context.Context, apiClient *clients.ElasticsearchScopedClient, template *models.IndexTemplate) fwdiags.Diagnostics {
-	typedClient := apiClient.GetESClient()
-
-	templateBytes, err := json.Marshal(template)
-	if err != nil {
-		return diagutil.FrameworkDiagFromError(err)
-	}
-
-	_, err = typedClient.Indices.PutIndexTemplate(template.Name).Raw(bytes.NewReader(templateBytes)).Do(ctx)
-	if err != nil {
+	if err := putIndexTemplate(ctx, apiClient, template, false); err != nil {
 		return diagutil.FrameworkDiagFromError(err)
 	}
 	return nil
+}
+
+// CreateIndexTemplate writes the index template with create=true, so that
+// Elasticsearch rejects the request instead of replacing a template that
+// already exists. alreadyExists reports that rejection; other errors are
+// returned as diagnostics.
+func CreateIndexTemplate(ctx context.Context, apiClient *clients.ElasticsearchScopedClient, template *models.IndexTemplate) (alreadyExists bool, diags fwdiags.Diagnostics) {
+	err := putIndexTemplate(ctx, apiClient, template, true)
+	if isIndexTemplateAlreadyExistsError(err) {
+		return true, nil
+	}
+	if err != nil {
+		return false, diagutil.FrameworkDiagFromError(err)
+	}
+	return false, nil
+}
+
+func putIndexTemplate(ctx context.Context, apiClient *clients.ElasticsearchScopedClient, template *models.IndexTemplate, create bool) error {
+	templateBytes, err := json.Marshal(template)
+	if err != nil {
+		return err
+	}
+
+	req := apiClient.GetESClient().Indices.PutIndexTemplate(template.Name).Raw(bytes.NewReader(templateBytes))
+	if create {
+		req = req.Create(true)
+	}
+	_, err = req.Do(ctx)
+	return err
+}
+
+// isIndexTemplateAlreadyExistsError reports whether err is the rejection of a
+// create=true Put index template request: Elasticsearch answers 400
+// illegal_argument_exception "index template [<name>] already exists".
+func isIndexTemplateAlreadyExistsError(err error) bool {
+	var esErr *types.ElasticsearchError
+	if !errors.As(err, &esErr) || esErr == nil {
+		return false
+	}
+	return esErr.Status == http.StatusBadRequest &&
+		esErr.ErrorCause.Type == "illegal_argument_exception" &&
+		esErr.ErrorCause.Reason != nil &&
+		strings.Contains(*esErr.ErrorCause.Reason, "already exists")
 }
 
 func GetIndexTemplate(ctx context.Context, apiClient *clients.ElasticsearchScopedClient, templateName string) (*models.IndexTemplateResponse, fwdiags.Diagnostics) {
