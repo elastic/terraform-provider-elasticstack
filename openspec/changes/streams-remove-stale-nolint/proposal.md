@@ -32,8 +32,11 @@ suppresses a live `modernize` finding and carries an explanatory comment. Only t
 
 - Delete the trailing `//nolint:modernize` comment on the `Settings` field of `StreamIngestSettings`
   in `internal/clients/kibanaoapi/streams.go:69`, per explicit human direction on the triggering
-  issue. The field declaration itself (`Settings StreamIngestSettings
-  \`json:"settings,omitempty"\``) is unchanged — only the trailing comment is removed.
+  issue, **and** drop `omitempty` from the field's JSON tag (`json:"settings"`). Removing only the
+  comment is not sufficient: the directive is unused only on `golang.org/x/tools` v0.54.0 (the bump in
+  #5599). On v0.53.0, which `main` still uses, `modernize` reports `omitzero: Omitempty has no effect
+  on nested struct fields` once the directive is gone. `omitempty` never omits a struct-typed value,
+  so dropping it does not change the marshaled JSON, and the line is clean under both versions.
 - No other line in `streams.go`, no other `//nolint` directive anywhere else in the repository, and
   no `.golangci.yaml` setting changes as part of this change.
 
