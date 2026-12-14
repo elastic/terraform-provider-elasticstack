@@ -22,5 +22,5 @@
       `golangci-lint run ./internal/clients/kibanaoapi/...`) locally and confirm the
       `nolintlint`/`modernize` finding at `streams.go:69` no longer appears, and that no new lint
       finding is introduced on the now-uncommented line.
-- [ ] 2.3 At implementation time, confirm the `lint` job in the resulting pull request's CI run
+- [x] 2.3 At implementation time, confirm the `lint` job in the resulting pull request's CI run
       passes `make check-lint`.
