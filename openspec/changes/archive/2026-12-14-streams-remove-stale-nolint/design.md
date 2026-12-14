@@ -64,16 +64,21 @@ directive.
 
 ## Decisions
 
-### 1. Remove only the trailing comment, not the field or its JSON tag
+### 1. Remove the trailing comment and drop the no-op `omitempty`
 
-The fix is textual and minimal: delete ` //nolint:modernize` from the end of line 69, leaving
+Deleting only ` //nolint:modernize` is not enough. Whether `modernize` flags line 69 depends on the
+`golang.org/x/tools` version the lint plugin is built against: v0.53.0 (current `main`) reports
+`omitzero: Omitempty has no effect on nested struct fields`, while v0.54.0 (#5599) does not, which is
+why `nolintlint` calls the directive unused there. Removing just the comment therefore moves the
+failure from #5599 onto `main`. The line becomes
 
 ```go
-Settings     StreamIngestSettings `json:"settings,omitempty"`
+Settings     StreamIngestSettings `json:"settings"`
 ```
 
-unchanged otherwise. No alternative was considered — the human direction specifies exactly this
-edit, and the field's JSON behavior (`settings,omitempty`) is unrelated to the lint directive.
+which no version flags. `omitempty` never omits a struct-typed value, so the marshaled JSON is
+unchanged. `omitzero` was rejected because it would omit `settings` from the request when it is the
+zero value, which changes what is sent to Kibana.
 
 ## Risks / Trade-offs
 
