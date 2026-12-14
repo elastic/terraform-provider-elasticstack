@@ -101,7 +101,7 @@
 - [x] 6.3a Add a configure-then-remove acceptance step: apply with `policy.windows.device_control`
       set, then remove it and assert it is null in state, absent from the stored policy (direct Fleet
       GET), and the following plan is empty.
-- [ ] 6.3b Add a legacy-truncated-policy upgrade test. Create the resource, use the acceptance Fleet
+- [x] 6.3b Add a legacy-truncated-policy upgrade test. Create the resource, use the acceptance Fleet
       client to `PUT` a windows-only policy directly to produce the truncated server state, then apply
       a config change that produces an update and assert via direct GET that `mac` and `linux` are
       present afterwards. Kibana 9.6+ rejects the truncating `PUT`, so run this test only on stacks below
