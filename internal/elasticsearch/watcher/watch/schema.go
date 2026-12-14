@@ -31,7 +31,8 @@ import (
 
 const watcherJSONDefaultsDescription = " Elasticsearch-injected search-request defaults" +
 	" (`rest_total_hits_as_int`, `search_type`, `indices`), script `lang`," +
-	" and logging-action `level` do not need to be set explicitly and will not cause spurious diffs."
+	" logging-action `level`, and the `lang` and `options.content_type` of a webhook action or `http` input" +
+	" request `body` given as an object with a `source`, do not need to be set explicitly and will not cause spurious diffs."
 
 // watchSchema returns the schema for the watch resource without the
 // elasticsearch_connection block; the envelope injects it.
@@ -68,7 +69,7 @@ func watchSchema(_ context.Context) schema.Schema {
 				MarkdownDescription: "The input that defines the input that loads the data for the watch." + watcherJSONDefaultsDescription,
 				Optional:            true,
 				Computed:            true,
-				CustomType:          watcherJSONType(),
+				CustomType:          watcherInputJSONType(),
 				Default:             stringdefault.StaticString(`{"none":{}}`),
 			},
 			"condition": schema.StringAttribute{
