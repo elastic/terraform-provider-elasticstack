@@ -24,3 +24,4 @@
       Kibana (e.g. 9.5.x) and a 9.6.0 Kibana, confirming the `missing_ref` step reports `--- PASS`
       on both and that the remaining checks (`success`, `errors.#`, `errors.0.error.type`,
       `errors.0.title`, `errors.0.meta.title`, `success_results.0.meta.icon`) are unaffected.
+      (Verified locally against 9.6.0-SNAPSHOT only; pre-9.6 is covered by CI matrix.)
