@@ -44,12 +44,29 @@ or add an import block to the configuration:
 
   import {
     to = %[3]s
-    id = %[5]q
+    id = %[5]s
   }
 
-Otherwise, use a name that is not taken on the cluster.`, objectKind, name, address, shellQuote(importID), importID)
+Otherwise, use a name that is not taken on the cluster.`, objectKind, name, address, shellQuote(importID), hclQuote(importID))
 	return fwdiag.NewErrorDiagnostic(summary, detail)
 }
+
+// hclQuote returns s as an HCL quoted string literal. Besides the usual
+// escapes, it doubles the template introducers so that a name containing
+// "${" or "%{" is taken literally rather than evaluated as a template.
+func hclQuote(s string) string {
+	return `"` + hclEscaper.Replace(s) + `"`
+}
+
+var hclEscaper = strings.NewReplacer(
+	`\`, `\\`,
+	`"`, `\"`,
+	"\n", `\n`,
+	"\r", `\r`,
+	"\t", `\t`,
+	"${", "$${",
+	"%{", "%%{",
+)
 
 func shellQuote(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"

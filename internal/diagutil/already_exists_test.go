@@ -54,4 +54,17 @@ Otherwise, use a name that is not taken on the cluster.`, d.Detail())
 		assert.Contains(t, d.Detail(), `terraform import elasticstack_elasticsearch_security_role.<name> 'abc123/it'\''s "mine"'`)
 		assert.Contains(t, d.Detail(), `id = "abc123/it's \"mine\""`)
 	})
+
+	t.Run("escapes HCL template introducers in the import block", func(t *testing.T) {
+		d := AlreadyExistsDiagnostic("elasticstack_elasticsearch_security_user", "security user", "user${1+1}%{if}", `abc123/user${1+1}%{if}`)
+
+		assert.Contains(t, d.Detail(), `id = "abc123/user$${1+1}%%{if}"`)
+		assert.Contains(t, d.Detail(), `terraform import elasticstack_elasticsearch_security_user.<name> 'abc123/user${1+1}%{if}'`)
+	})
+
+	t.Run("escapes backslashes and control characters in the import block", func(t *testing.T) {
+		d := AlreadyExistsDiagnostic("elasticstack_elasticsearch_index_template", "index template", "a\\b\tc", "abc123/a\\b\tc")
+
+		assert.Contains(t, d.Detail(), `id = "abc123/a\\b\tc"`)
+	})
 }
