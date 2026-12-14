@@ -137,7 +137,7 @@ func (d *Data) fromAPIModel(_ context.Context, watch *models.Watch, priorActions
 	d.Trigger = jsontypes.NewNormalizedValue(trigger)
 
 	if watch.Body.Input == nil {
-		d.Input = watcherJSONValue(`{"none":{}}`)
+		d.Input = watcherInputJSONValue(`{"none":{}}`)
 	} else {
 		var mergedInput any = watch.Body.Input
 		if typeutils.IsKnown(priorInput) {
@@ -155,7 +155,7 @@ func (d *Data) fromAPIModel(_ context.Context, watch *models.Watch, priorActions
 			diags.AddError("JSON Marshal Error", fmt.Sprintf("Error marshaling input: %s", err))
 			return diags
 		}
-		d.Input = watcherJSONValue(input)
+		d.Input = watcherInputJSONValue(input)
 	}
 
 	if watch.Body.Condition == nil {
