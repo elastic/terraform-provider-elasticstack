@@ -125,7 +125,9 @@ func resourceSchema() schema.Schema {
 			"advanced_settings": schema.MapAttribute{
 				Description: "Elastic Defend advanced settings as a map of setting name to value. Keys use Elastic's " +
 					"documented dot notation with OS prefix (for example `linux.advanced.artifacts.global.base_url`). " +
-					"See https://www.elastic.co/docs/reference/security/defend-advanced-settings for available settings.",
+					"See https://www.elastic.co/docs/reference/security/defend-advanced-settings for available settings. " +
+					"When set, the map owns the advanced settings of every OS: keys absent from it are removed from the server, " +
+					"and `{}` clears them all. When omitted (or removed from configuration), advanced settings stored on the server are left unchanged.",
 				ElementType: types.StringType,
 				Optional:    true,
 			},
@@ -139,8 +141,10 @@ func resourceSchema() schema.Schema {
 
 func policySchema() schema.Attribute {
 	return schema.SingleNestedAttribute{
-		Description: "Elastic Defend policy configuration.",
-		Required:    true,
+		Description: "Elastic Defend policy configuration. Unconfigured OS blocks are sent back to Kibana as it holds them, " +
+			"and `terraform import` populates every OS block the server has. A policy whose stored data is missing OS blocks " +
+			"is repaired by the next apply that performs an update (for example a change to `description`), not by an apply with an empty plan.",
+		Required: true,
 		Attributes: map[string]schema.Attribute{
 			policyOSWindows: windowsPolicySchema(),
 			policyOSMac:     macPolicySchema(),
@@ -340,7 +344,7 @@ func windowsPopupDefaultValue() types.Object {
 
 func windowsPolicySchema() schema.Attribute {
 	return schema.SingleNestedAttribute{
-		Description: "Windows-specific Elastic Defend policy settings.",
+		Description: "Windows-specific Elastic Defend policy settings. Leaving this OS unconfigured keeps it null in state, even though Kibana stores a default block for it.",
 		Optional:    true,
 		Attributes: map[string]schema.Attribute{
 			attrEvents: schema.SingleNestedAttribute{
@@ -491,7 +495,7 @@ func windowsPolicySchema() schema.Attribute {
 
 func macPolicySchema() schema.Attribute {
 	return schema.SingleNestedAttribute{
-		Description: "macOS-specific Elastic Defend policy settings.",
+		Description: "macOS-specific Elastic Defend policy settings. Leaving this OS unconfigured keeps it null in state, even though Kibana stores a default block for it.",
 		Optional:    true,
 		Attributes: map[string]schema.Attribute{
 			attrEvents: schema.SingleNestedAttribute{
@@ -579,7 +583,7 @@ func macPolicySchema() schema.Attribute {
 
 func linuxPolicySchema() schema.Attribute {
 	return schema.SingleNestedAttribute{
-		Description: "Linux-specific Elastic Defend policy settings.",
+		Description: "Linux-specific Elastic Defend policy settings. Leaving this OS unconfigured keeps it null in state, even though Kibana stores a default block for it.",
 		Optional:    true,
 		Attributes: map[string]schema.Attribute{
 			attrEvents: schema.SingleNestedAttribute{

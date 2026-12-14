@@ -518,7 +518,7 @@ func TestBuildFinalizeRequestIncludesArtifactManifest(t *testing.T) {
 		ArtifactManifest: artifactManifest,
 	}
 
-	req, diags := edip.BuildFinalizeRequest(ctx, model, nil, ps)
+	req, diags := edip.BuildFinalizeRequest(ctx, model, nil, nil, ps)
 	if diags.HasError() {
 		t.Fatalf("expected no diagnostics, got %v", diags)
 	}
@@ -760,7 +760,7 @@ func fullyModeledPolicy() map[string]any {
 	}
 }
 
-func populateFromPolicyData(t *testing.T, policyData map[string]any) *edip.ElasticDefendIntegrationPolicyModel {
+func populateFromPolicyData(ctx context.Context, t *testing.T, policyData map[string]any) *edip.ElasticDefendIntegrationPolicyModel {
 	t.Helper()
 
 	config := map[string]struct {
@@ -779,7 +779,7 @@ func populateFromPolicyData(t *testing.T, policyData map[string]any) *edip.Elast
 	policy := buildTestPackagePolicy("policy-123", "my-endpoint", "endpoint", "9.4.0", true, inputs)
 
 	model := &edip.ElasticDefendIntegrationPolicyModel{AdvancedSettings: types.MapNull(types.StringType)}
-	diags := edip.PopulateModelFromAPI(context.Background(), model, policy)
+	diags := edip.PopulateModelFromAPI(ctx, model, policy)
 	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
 	return model
 }
@@ -789,9 +789,9 @@ func populateFromPolicyData(t *testing.T, policyData map[string]any) *edip.Elast
 // newer event flags, is mapped into state and written back to the API payload.
 func TestPolicyRoundTripsAllModeledKeys(t *testing.T) {
 	want := fullyModeledPolicy()
-	model := populateFromPolicyData(t, want)
+	model := populateFromPolicyData(context.Background(), t, want)
 
-	got, diags := edip.BuildPolicyPayload(context.Background(), model, nil)
+	got, diags := edip.BuildPolicyPayload(context.Background(), model, nil, nil)
 	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
 	require.Equal(t, want, got)
 }
@@ -808,9 +808,9 @@ func TestPolicyOmitsUnconfiguredOptionalObjects(t *testing.T) {
 	delete(mac, "device_control")
 	delete(mac, "ransomware")
 
-	model := populateFromPolicyData(t, policyData)
+	model := populateFromPolicyData(context.Background(), t, policyData)
 
-	got, diags := edip.BuildPolicyPayload(context.Background(), model, nil)
+	got, diags := edip.BuildPolicyPayload(context.Background(), model, nil, nil)
 	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
 	require.Equal(t, policyData, got)
 }
@@ -851,7 +851,7 @@ func TestAdditionalDatastreamsPermissionsRequestMapping(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, tc.expected != nil, strings.Contains(string(body), "additional_datastreams_permissions"))
 
-			finalize, diags := edip.BuildFinalizeRequest(ctx, additionalPermsModel(tc.perms), nil, edip.DefendPrivateState{})
+			finalize, diags := edip.BuildFinalizeRequest(ctx, additionalPermsModel(tc.perms), nil, nil, edip.DefendPrivateState{})
 			require.False(t, diags.HasError())
 			require.Equal(t, tc.expected, finalize.AdditionalDatastreamsPermissions)
 			body, err = json.Marshal(finalize)
