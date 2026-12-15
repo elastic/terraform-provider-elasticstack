@@ -48,7 +48,7 @@ the `gate` job because `unit-test` is a required dependency.
 - A CI-level retry (e.g. `go tool gotestsum --rerun-fails`) for this or any other unit-test failure
   mode.
 - Any change to the acceptance matrix `test` job or the `lint` job; both already install a pinned
-  Terraform the same way this change adds to `unit-test`.
+  Terraform. Adding the fail-if-empty guard to them is left to a separate hardening change.
 - Any Go, schema, or documentation change. This is a workflow-only fix.
 
 ## Capabilities
