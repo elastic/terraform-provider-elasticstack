@@ -102,7 +102,7 @@ func TestUpdate_PreFetchFailure(t *testing.T) {
 			plan := newValue("after")
 
 			req := resource.UpdateRequest{
-				Plan:  tfsdk.Plan{Schema: plan.Schema, Raw: plan.Raw},
+				Plan:  tfsdk.Plan(plan),
 				State: state,
 			}
 			resp := resource.UpdateResponse{State: tfsdk.State{Schema: state.Schema, Raw: state.Raw.Copy()}}
