@@ -446,9 +446,9 @@ func TestAccResourceElasticDefendIntegrationPolicy_osBlocksAdvancedSettings(t *t
 // TestAccResourceElasticDefendIntegrationPolicy_osBlocksLegacyTruncated
 // repairs a policy whose stored data is truncated (windows only), as older
 // provider versions left them. Kibana 9.6+ rejects the truncating PUT, so
-// the test only runs from the resource's minimum version (8.14.0) up to 9.6.0.
+// the test only runs from the resource's minimum version (8.14.0) up to 9.6.0 on stateful clusters (serverless bypasses version constraints).
 func TestAccResourceElasticDefendIntegrationPolicy_osBlocksLegacyTruncated(t *testing.T) {
-	versionutils.SkipIfUnsupportedConstraints(t, version.MustConstraints(version.NewConstraint(">= 8.14.0, < 9.6.0")), versionutils.FlavorAny)
+	versionutils.SkipIfUnsupportedConstraints(t, version.MustConstraints(version.NewConstraint(">= 8.14.0, < 9.6.0")), versionutils.FlavorStateful)
 	name := sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)
 	base := osBlocksVars(name, nil)
 	updated := osBlocksVars(name, config.Variables{"windows_malware_mode": config.StringVariable("detect")})
