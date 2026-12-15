@@ -38,9 +38,9 @@
 
 ## 3. Validation
 
-- [ ] 3.1 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate pin-terraform-unit-test-job --type change`
+- [x] 3.1 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate pin-terraform-unit-test-job --type change`
       and resolve any reported issues.
-- [ ] 3.2 At implementation time (not in this proposal), open the resulting pull request's `Unit Test`
+- [x] 3.2 At implementation time (not in this proposal), open the resulting pull request's `Unit Test`
       job log and confirm both new steps ("Read pinned Terraform version" and the
       `hashicorp/setup-terraform` step) appear and succeed before the "Unit tests" step runs.
 - [ ] 3.3 At implementation time, re-run the `Unit Test` job a handful of times (e.g. via
