@@ -25,6 +25,7 @@ import (
 	kibanaoapi "github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
@@ -111,6 +112,9 @@ func updateDataView(
 		}
 		if !diags.HasError() {
 			delta := buildFieldAttrsMetadataDelta(planFA, stateFA)
+			if typeutils.IsKnown(planInner.RuntimeFieldMap) {
+				addRuntimeFieldAttrs(delta, planFA, planInner.RuntimeFieldMap.Elements())
+			}
 			if len(delta) > 0 {
 				diags.Append(
 					kibanaoapi.UpdateFieldMetadata(ctx, oapiClient, spaceID, viewID, delta)...,
@@ -145,6 +149,30 @@ func updateDataView(
 	planModel.ID = types.StringValue(compositeID.String())
 
 	return entitycore.KibanaWriteResult[dataViewModel]{Model: planModel}, diags
+}
+
+// addRuntimeFieldAttrs adds the planned field_attrs of every runtime field to delta, even when
+// unchanged. The update body always re-sends runtime_field_map, and Kibana resets a runtime
+// field's customLabel/count when it is re-sent, so unchanged attrs must be written again or the
+// next read-back would drop them ("element ... has vanished").
+func addRuntimeFieldAttrs(delta map[string]any, planFA map[string]fieldAttrModel, runtimeFields map[string]attr.Value) {
+	for name := range runtimeFields {
+		if _, already := delta[name]; already {
+			continue
+		}
+		entry, ok := planFA[name]
+		if !ok || (entry.CustomLabel.IsNull() && entry.Count.IsNull()) {
+			continue
+		}
+		payload := map[string]any{}
+		if !entry.CustomLabel.IsNull() {
+			payload[apiKeyCustomLabel] = entry.CustomLabel.ValueString()
+		}
+		if !entry.Count.IsNull() {
+			payload[attrCount] = entry.Count.ValueInt64()
+		}
+		delta[name] = payload
+	}
 }
 
 // clearedFieldAttrMetadataPayload is sent for fields removed from the plan so Kibana resets
