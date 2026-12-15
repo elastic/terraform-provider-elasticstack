@@ -383,7 +383,7 @@ func TestPopulateFromAPI_fieldAttrsAgainstPlan(t *testing.T) {
 			}, getDataViewAttrTypes(ctx), path.Root("data_view"), &diags),
 		}
 	}
-	label := func(s string) types.String { return types.StringValue(s) }
+	label := types.StringValue
 
 	tests := []struct {
 		name     string
