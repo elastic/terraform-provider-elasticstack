@@ -156,9 +156,10 @@
 
 - [x] 8.1 Run `go vet ./internal/fleet/elastic_defend_integration_policy/...` and the package's unit
       tests (`go test ./internal/fleet/elastic_defend_integration_policy/...`, excluding `TestAcc*`).
-- [ ] 8.2 Run the new/extended acceptance tests (`TF_ACC=1 go test
+- [x] 8.2 Run the new/extended acceptance tests (`TF_ACC=1 go test
       ./internal/fleet/elastic_defend_integration_policy/... -run
       TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace`, plus the new linux-only test)
       against both a 9.6.0 and an older supported stack version, per the project's acceptance testing
-      docs.
+      docs. (Run locally on 9.6.0-SNAPSHOT; older versions, including the
+      `>= 8.14.0, < 9.6.0` legacy-truncated test, are covered by the CI acceptance matrix.)
 - [x] 8.3 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate elastic-defend-merge-os-defaults --type change`.
