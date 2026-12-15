@@ -125,7 +125,9 @@ func resourceSchema() schema.Schema {
 			"advanced_settings": schema.MapAttribute{
 				Description: "Elastic Defend advanced settings as a map of setting name to value. Keys use Elastic's " +
 					"documented dot notation with OS prefix (for example `linux.advanced.artifacts.global.base_url`). " +
-					"See https://www.elastic.co/docs/reference/security/defend-advanced-settings for available settings.",
+					"See https://www.elastic.co/docs/reference/security/defend-advanced-settings for available settings. " +
+					"When set, this map owns the advanced settings of every OS. Removing the attribute does not clear values " +
+					"stored on the server; set `advanced_settings = {}` to clear them.",
 				ElementType: types.StringType,
 				Optional:    true,
 			},
@@ -340,8 +342,9 @@ func windowsPopupDefaultValue() types.Object {
 
 func windowsPolicySchema() schema.Attribute {
 	return schema.SingleNestedAttribute{
-		Description: "Windows-specific Elastic Defend policy settings.",
-		Optional:    true,
+		Description: "Windows-specific Elastic Defend policy settings. " +
+			"Leaving this OS unconfigured keeps it null in state even though Kibana stores a default block for it. `terraform import` populates every OS block the server has. A legacy policy whose stored data is missing OS blocks is repaired by the next apply that performs an update (for example a trivial change to `description`), not by an apply with an empty plan or by `-replace`, which recreates the policy.",
+		Optional: true,
 		Attributes: map[string]schema.Attribute{
 			attrEvents: schema.SingleNestedAttribute{
 				Description: "Windows event collection settings.",
@@ -491,8 +494,9 @@ func windowsPolicySchema() schema.Attribute {
 
 func macPolicySchema() schema.Attribute {
 	return schema.SingleNestedAttribute{
-		Description: "macOS-specific Elastic Defend policy settings.",
-		Optional:    true,
+		Description: "macOS-specific Elastic Defend policy settings. " +
+			"Leaving this OS unconfigured keeps it null in state even though Kibana stores a default block for it. `terraform import` populates every OS block the server has. A legacy policy whose stored data is missing OS blocks is repaired by the next apply that performs an update (for example a trivial change to `description`), not by an apply with an empty plan or by `-replace`, which recreates the policy.",
+		Optional: true,
 		Attributes: map[string]schema.Attribute{
 			attrEvents: schema.SingleNestedAttribute{
 				Description: "macOS event collection settings.",
@@ -579,8 +583,9 @@ func macPolicySchema() schema.Attribute {
 
 func linuxPolicySchema() schema.Attribute {
 	return schema.SingleNestedAttribute{
-		Description: "Linux-specific Elastic Defend policy settings.",
-		Optional:    true,
+		Description: "Linux-specific Elastic Defend policy settings. " +
+			"Leaving this OS unconfigured keeps it null in state even though Kibana stores a default block for it. `terraform import` populates every OS block the server has. A legacy policy whose stored data is missing OS blocks is repaired by the next apply that performs an update (for example a trivial change to `description`), not by an apply with an empty plan or by `-replace`, which recreates the policy.",
+		Optional: true,
 		Attributes: map[string]schema.Attribute{
 			attrEvents: schema.SingleNestedAttribute{
 				Description: "Linux event collection settings.",
