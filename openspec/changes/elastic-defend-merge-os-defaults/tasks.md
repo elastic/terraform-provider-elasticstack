@@ -139,7 +139,7 @@
 
 ## 7. Documentation
 
-- [x] 7.1 Update the `policy.windows`/`policy.mac`/`policy.linux` attribute descriptions in
+- [ ] 7.1 Update the `policy.windows`/`policy.mac`/`policy.linux` attribute descriptions in
       `schema.go` to note that leaving an OS unconfigured keeps it null in state even though Kibana
       stores a real default object for it server-side, that `terraform import` populates whatever OS
       blocks the server has (no sticky-null suppression on import), and that an existing truncated
@@ -156,10 +156,9 @@
 
 - [x] 8.1 Run `go vet ./internal/fleet/elastic_defend_integration_policy/...` and the package's unit
       tests (`go test ./internal/fleet/elastic_defend_integration_policy/...`, excluding `TestAcc*`).
-- [x] 8.2 Run the new/extended acceptance tests (`TF_ACC=1 go test
+- [ ] 8.2 Run the new/extended acceptance tests (`TF_ACC=1 go test
       ./internal/fleet/elastic_defend_integration_policy/... -run
       TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace`, plus the new linux-only test)
       against both a 9.6.0 and an older supported stack version, per the project's acceptance testing
-      docs. (Run locally on 9.6.0-SNAPSHOT; older versions, including the
-      `>= 8.14.0, < 9.6.0` legacy-truncated test, are covered by the CI acceptance matrix.)
+      docs.
 - [x] 8.3 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate elastic-defend-merge-os-defaults --type change`.
