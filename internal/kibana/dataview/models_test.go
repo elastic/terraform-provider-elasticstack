@@ -419,6 +419,17 @@ func TestPopulateFromAPI_fieldAttrsAgainstPlan(t *testing.T) {
 			},
 		},
 		{
+			// A module passing field_attrs = {} plans an empty, non-null map; Kibana's counts
+			// must not leak into state.
+			name:    "empty planned map ignores server counts",
+			planned: map[string]fieldAttrModel{},
+			response: map[string]kbapi.DataViewsFieldattrs{
+				"_id":        {Count: &countFive},
+				"@timestamp": {Count: &countFive},
+			},
+			expected: map[string]fieldAttrModel{},
+		},
+		{
 			// Out-of-band labels must still surface as drift.
 			name:    "keeps a labelled entry for a field not in the plan",
 			planned: map[string]fieldAttrModel{"host.name": {CustomLabel: label("Host"), Count: types.Int64Null()}},
