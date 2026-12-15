@@ -360,6 +360,93 @@ func TestPopulateFromAPI(t *testing.T) {
 	}
 }
 
+// TestPopulateFromAPI_fieldAttrsAgainstPlan covers how Kibana's field_attrs response is reconciled
+// with a non-null planned field_attrs, including popularity counts Kibana adds on its own.
+func TestPopulateFromAPI_fieldAttrsAgainstPlan(t *testing.T) {
+	ctx := context.Background()
+	var diags diag.Diagnostics
+	countFive := 5
+
+	modelWith := func(attrs map[string]fieldAttrModel) dataViewModel {
+		return dataViewModel{
+			ID:      types.StringValue("space/view-id"),
+			SpaceID: types.StringValue("space"),
+			DataView: typeutils.ObjectValueFrom(ctx, &innerModel{
+				ID:            types.StringValue("view-id"),
+				SourceFilters: types.ListNull(types.StringType),
+				FieldAttributes: FieldAttrsValue{
+					MapValue: typeutils.MapValueFrom(ctx, attrs, getFieldAttrElemType(), path.Root("data_view").AtName("field_attrs"), &diags),
+				},
+				RuntimeFieldMap: types.MapNull(getRuntimeFieldMapElemType(ctx)),
+				FieldFormats:    types.MapNull(getFieldFormatElemType(ctx)),
+				Namespaces:      types.ListNull(types.StringType),
+			}, getDataViewAttrTypes(ctx), path.Root("data_view"), &diags),
+		}
+	}
+	label := func(s string) types.String { return types.StringValue(s) }
+
+	tests := []struct {
+		name     string
+		planned  map[string]fieldAttrModel
+		response map[string]kbapi.DataViewsFieldattrs
+		expected map[string]fieldAttrModel
+	}{
+		{
+			// Regression: a count-only entry for a field the plan does not manage must not
+			// reach state, or apply fails with "new element ... has appeared".
+			name:    "drops server count-only entry for a field not in the plan",
+			planned: map[string]fieldAttrModel{"host.name": {CustomLabel: label("Host"), Count: types.Int64Null()}},
+			response: map[string]kbapi.DataViewsFieldattrs{
+				"host.name":  {CustomLabel: new("Host"), Count: &countFive},
+				"@timestamp": {Count: &countFive},
+			},
+			expected: map[string]fieldAttrModel{"host.name": {CustomLabel: label("Host"), Count: types.Int64Null()}},
+		},
+		{
+			// Documented workaround: an empty planned entry absorbs the server count.
+			name: "empty planned entry absorbs the server count",
+			planned: map[string]fieldAttrModel{
+				"host.name":  {CustomLabel: label("Host"), Count: types.Int64Null()},
+				"@timestamp": {CustomLabel: types.StringNull(), Count: types.Int64Null()},
+			},
+			response: map[string]kbapi.DataViewsFieldattrs{
+				"host.name":  {CustomLabel: new("Host"), Count: &countFive},
+				"@timestamp": {Count: &countFive},
+			},
+			expected: map[string]fieldAttrModel{
+				"host.name":  {CustomLabel: label("Host"), Count: types.Int64Null()},
+				"@timestamp": {CustomLabel: types.StringNull(), Count: types.Int64Null()},
+			},
+		},
+		{
+			// Out-of-band labels must still surface as drift.
+			name:    "keeps a labelled entry for a field not in the plan",
+			planned: map[string]fieldAttrModel{"host.name": {CustomLabel: label("Host"), Count: types.Int64Null()}},
+			response: map[string]kbapi.DataViewsFieldattrs{
+				"host.name": {CustomLabel: new("Host")},
+				"user.name": {CustomLabel: new("User"), Count: &countFive},
+			},
+			expected: map[string]fieldAttrModel{
+				"host.name": {CustomLabel: label("Host"), Count: types.Int64Null()},
+				"user.name": {CustomLabel: label("User"), Count: types.Int64Value(5)},
+			},
+		},
+	}
+
+	require.Empty(t, diags)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			model := modelWith(tt.planned)
+			resp := kbapi.DataViewsDataViewResponseObject{
+				DataView: &dataViewsDataViewResponseObjectInner{Id: new("view-id"), FieldAttrs: &tt.response},
+			}
+			require.Empty(t, model.populateFromAPI(ctx, &resp, "space"))
+			require.Equal(t, modelWith(tt.expected), model)
+		})
+	}
+}
+
 func TestToAPICreateModel(t *testing.T) {
 	ctx := context.Background()
 	var diags diag.Diagnostics

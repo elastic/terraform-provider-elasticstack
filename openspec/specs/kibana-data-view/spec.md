@@ -374,6 +374,14 @@ The `count` attribute SHALL remain `Optional` (not `Computed`). The provider SHA
 - WHEN `terraform plan` runs
 - THEN the plan SHALL show no changes
 
+#### Scenario: Server count-only entry for a field absent from the plan is not written to state
+
+- GIVEN a resource with `field_attrs = { "host.hostname" = { custom_label = "Host" } }` in configuration
+- AND Kibana returns `{ "host.hostname": { "customLabel": "Host", "count": 5 }, "@timestamp": { "count": 5 } }` after create or update
+- WHEN the provider reads the data view back to build state
+- THEN state SHALL NOT contain `@timestamp` (a count-only entry with no `custom_label` for a field the plan does not manage)
+- AND apply SHALL NOT fail with an inconsistent-result error
+
 ### Requirement: field_attrs write path via UpdateFieldMetadata (REQ-016)
 
 When `field_attrs` changes between prior state and plan, the provider SHALL apply those changes by calling the Kibana `POST /api/data_views/data_view/{viewId}/fields` endpoint (`UpdateFieldMetadata` wrapper). This call SHALL be made after the main data view update and after namespace reconciliation, within the same Update operation.
