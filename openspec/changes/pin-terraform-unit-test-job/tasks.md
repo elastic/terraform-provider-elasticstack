@@ -1,14 +1,19 @@
 ## 1. Add Terraform provisioning steps to the `unit-test` job
 
-- [ ] 1.1 In `.github/workflows/provider.yml`, in the `unit-test` job, after the existing "Get
+- [x] 1.1 In `.github/workflows/provider.yml`, in the `unit-test` job, after the existing "Get
       dependencies" step (`run: make vendor`) and before the "Unit tests" step, add a "Read pinned
-      Terraform version" step identical to the one in the `lint` job:
+      Terraform version" step like the one in the `lint` job, plus a guard that fails the step when
+      `.terraform-version` is empty (otherwise `setup-terraform` would silently install the latest
+      release, which HCSEC-2026-64 asks us to avoid):
       ```yaml
       - name: Read pinned Terraform version
         id: terraform-version
-        run: echo "version=$(tr -d '[:space:]' < .terraform-version)" >> "$GITHUB_OUTPUT"
+        run: |
+          version="$(tr -d '[:space:]' < .terraform-version)"
+          [ -n "$version" ] || { echo "::error::.terraform-version is missing or empty"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       ```
-- [ ] 1.2 Immediately after that step, add a `hashicorp/setup-terraform` step identical to the one in
+- [x] 1.2 Immediately after that step, add a `hashicorp/setup-terraform` step identical to the one in
       the `lint` job, pinned to the same action SHA:
       ```yaml
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
@@ -16,16 +21,16 @@
           terraform_version: ${{ steps.terraform-version.outputs.version }}
           terraform_wrapper: false
       ```
-- [ ] 1.3 Do not set `TF_ACC_TERRAFORM_PATH` or `TF_ACC_TERRAFORM_VERSION` anywhere in the
+- [x] 1.3 Do not set `TF_ACC_TERRAFORM_PATH` or `TF_ACC_TERRAFORM_VERSION` anywhere in the
       `unit-test` job. Do not add `-p 1`, change `-parallel=4`, or introduce
       `go tool gotestsum --rerun-fails`.
-- [ ] 1.4 Leave the "Unit tests" step's `run: go test ./... -count=1 -parallel=4 -timeout=10m -skip
+- [x] 1.4 Leave the "Unit tests" step's `run: go test ./... -count=1 -parallel=4 -timeout=10m -skip
       '^TestAcc'` command unchanged, and leave the job's `needs: classify` /
       `if: needs.classify.outputs.provider_changes == 'true'` condition unchanged.
 
 ## 2. Update the step comment
 
-- [ ] 2.1 Extend the existing multi-line comment directly above the "Unit tests" step with one
+- [x] 2.1 Extend the existing multi-line comment directly above the "Unit tests" step with one
       additional sentence stating that Terraform is now pre-installed on `PATH` by the two new steps
       so that `terraform-plugin-testing` does not download and exec its own copy per test process.
       Do not remove or rewrite the existing sentences about targeted-selection gating or the

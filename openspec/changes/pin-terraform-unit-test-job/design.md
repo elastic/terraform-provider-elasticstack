@@ -70,7 +70,7 @@ than reversing it.
 - Any retry or serialization mitigation (Approach 2), per explicit human direction.
 - Changing `-parallel=4`, `-skip '^TestAcc'`, the job's timeout, or its dependency on `classify`.
 - Any change to the `lint` job or the acceptance matrix `test` job; both already provision Terraform
-  this way.
+  this way. Giving them the fail-if-empty guard is left to a separate hardening change.
 
 ## Decisions
 
@@ -84,7 +84,7 @@ download/install branch is never reached. Setting `TF_ACC_TERRAFORM_PATH` in add
 be redundant with what `PATH` discovery already achieves once a binary is installed, and the human
 direction explicitly calls for the simplified approach without it.
 
-### 2. Copy the two-step pattern verbatim from the `lint` job
+### 2. Reuse the two-step pattern from the `lint` job, with a fail-if-empty guard
 
 The `lint` job's two steps are:
 
@@ -98,7 +98,8 @@ The `lint` job's two steps are:
     terraform_wrapper: false
 ```
 
-The `unit-test` job gains the identical two steps, placed after its existing `actions/setup-go` and
+The `unit-test` job gains the same two steps (the read step additionally fails if `.terraform-version`
+is empty, so `setup-terraform` can never fall back to the latest release per HCSEC-2026-64), placed after its existing `actions/setup-go` and
 `make vendor` steps and before the "Unit tests" step. Reusing the same pinned action SHA
 (`dfe3c3f87815947d99a8997f908cb6525fc44e9e`, v4.0.1) keeps the three jobs' Terraform installs
 consistent and avoids introducing a second pin to track.
