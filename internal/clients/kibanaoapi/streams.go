@@ -66,7 +66,7 @@ type StreamDefinition struct {
 // StreamIngest holds ingest settings shared by wired and classic streams.
 type StreamIngest struct {
 	Processing   StreamProcessing     `json:"processing"`
-	Settings     StreamIngestSettings `json:"settings,omitempty"` //nolint:modernize
+	Settings     StreamIngestSettings `json:"settings"`
 	Lifecycle    json.RawMessage      `json:"lifecycle,omitempty"`
 	FailureStore json.RawMessage      `json:"failure_store,omitempty"`
 	// Wired is populated only for wired streams.

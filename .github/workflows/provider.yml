@@ -67,6 +67,19 @@ jobs:
       - name: Get dependencies
         run: make vendor
 
+      # Pin Terraform (HCSEC-2026-64: no unreviewed "latest"). Fail rather than let
+      # setup-terraform fall back to the newest release if .terraform-version is empty.
+      - name: Read pinned Terraform version
+        id: terraform-version
+        run: |
+          version="$(tr -d '[:space:]' < .terraform-version)"
+          [ -n "$version" ] || { echo "::error::.terraform-version is missing or empty"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ steps.terraform-version.outputs.version }}
+          terraform_wrapper: false
+
       # Dedicated unit-test job: the targeted-testacc selection only covers
       # packages with acceptance tests, so unit-test-only packages (entitycore,
       # generated clients, internal/clients, etc.) would otherwise never run
@@ -75,6 +88,9 @@ jobs:
       # acceptance matrix (with a live stack), and several *ExplicitConnection
       # tests hit endpoint/env assertions before the framework's TF_ACC gate,
       # so they cannot run here without a stack.
+      # Terraform is pre-installed on PATH by the steps above so that
+      # terraform-plugin-testing does not download and exec its own copy per test
+      # process (which intermittently fails with "text file busy").
       - name: Unit tests
         run: go test ./... -count=1 -parallel=4 -timeout=10m -skip '^TestAcc'
 
