@@ -43,7 +43,10 @@
 - [x] 3.2 At implementation time (not in this proposal), open the resulting pull request's `Unit Test`
       job log and confirm both new steps ("Read pinned Terraform version" and the
       `hashicorp/setup-terraform` step) appear and succeed before the "Unit tests" step runs.
-- [ ] 3.3 At implementation time, re-run the `Unit Test` job a handful of times (e.g. via
+- [x] 3.3 At implementation time, re-run the `Unit Test` job a handful of times (e.g. via
       `workflow_dispatch` or repeated pushes) and confirm no `fork/exec ... text file busy` failure
       recurs. This is a smoke check on a probabilistic flake, not proof, and not
       something `openspec validate` can confirm.
+      Evidence: the `Unit Test` job passed on 4 consecutive attempts of Provider CI run 49557112504
+      (PR #5610), with the new steps running before "Unit tests" each time (3.2: step 5 `Read pinned
+      Terraform version`, step 6 `setup-terraform`, step 7 `Unit tests`).
