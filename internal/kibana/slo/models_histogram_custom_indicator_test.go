@@ -75,7 +75,7 @@ func TestHistogramCustomIndicator_ToAPI(t *testing.T) {
 		require.True(t, ok)
 		require.False(t, diags.HasError())
 
-		apiInd, err := ind.AsSLOsIndicatorPropertiesHistogram()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesHistogram()
 		require.NoError(t, err)
 
 		params := apiInd.Params
@@ -83,16 +83,20 @@ func TestHistogramCustomIndicator_ToAPI(t *testing.T) {
 		assert.Equal(t, "dv-1", *params.DataViewId)
 		require.Nil(t, params.Filter)
 
-		require.NotNil(t, params.Good.Filter)
-		assert.Equal(t, "status:200", *params.Good.Filter)
-		require.NotNil(t, params.Good.From)
-		assert.InDelta(t, 0.0, *params.Good.From, 1e-3)
-		assert.Nil(t, params.Good.To)
+		var good, total histogramRangeJSON
+		require.NoError(t, unionToValue(params.Good, &good))
+		require.NoError(t, unionToValue(params.Total, &total))
 
-		assert.Nil(t, params.Total.Filter)
-		assert.Nil(t, params.Total.From)
-		require.NotNil(t, params.Total.To)
-		assert.InDelta(t, 10.0, *params.Total.To, 1e-3)
+		require.NotNil(t, good.Filter)
+		assert.Equal(t, "status:200", *good.Filter)
+		require.NotNil(t, good.From)
+		assert.InDelta(t, 0.0, *good.From, 1e-3)
+		assert.Nil(t, good.To)
+
+		assert.Nil(t, total.Filter)
+		assert.Nil(t, total.From)
+		require.NotNil(t, total.To)
+		assert.InDelta(t, 10.0, *total.To, 1e-3)
 	})
 }
 
@@ -103,59 +107,14 @@ func TestHistogramCustomIndicator_PopulateFromAPI(t *testing.T) {
 		goodFrom := float64(0.0)
 		totalTo := float64(10.0)
 
-		api := kbapi.SLOsIndicatorPropertiesHistogram{
-			Params: struct {
-				DataViewId *string `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-				Filter     *string `json:"filter,omitempty"`
-				Good       struct {
-					Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsGoodAggregation `json:"aggregation"`
-					Field       string                                                      `json:"field"`
-					Filter      *string                                                     `json:"filter,omitempty"`
-					From        *float64                                                    `json:"from,omitempty"`
-					To          *float64                                                    `json:"to,omitempty"`
-				} `json:"good"`
-				Index          string `json:"index"`
-				TimestampField string `json:"timestampField"`
-				Total          struct {
-					Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsTotalAggregation `json:"aggregation"`
-					Field       string                                                       `json:"field"`
-					Filter      *string                                                      `json:"filter,omitempty"`
-					From        *float64                                                     `json:"from,omitempty"`
-					To          *float64                                                     `json:"to,omitempty"`
-				} `json:"total"`
-			}{
-				Index:          "logs-*",
-				DataViewId:     &dvID,
-				Filter:         nil,
-				TimestampField: "@timestamp",
-				Good: struct {
-					Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsGoodAggregation `json:"aggregation"`
-					Field       string                                                      `json:"field"`
-					Filter      *string                                                     `json:"filter,omitempty"`
-					From        *float64                                                    `json:"from,omitempty"`
-					To          *float64                                                    `json:"to,omitempty"`
-				}{
-					Aggregation: "sum",
-					Field:       "latency",
-					Filter:      &goodFilter,
-					From:        &goodFrom,
-					To:          nil,
-				},
-				Total: struct {
-					Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsTotalAggregation `json:"aggregation"`
-					Field       string                                                       `json:"field"`
-					Filter      *string                                                      `json:"filter,omitempty"`
-					From        *float64                                                     `json:"from,omitempty"`
-					To          *float64                                                     `json:"to,omitempty"`
-				}{
-					Aggregation: "sum",
-					Field:       "latency",
-					Filter:      nil,
-					From:        nil,
-					To:          &totalTo,
-				},
-			},
-		}
+		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram{}
+		api.Params.Index = "logs-*"
+		api.Params.DataViewId = &dvID
+		api.Params.TimestampField = "@timestamp"
+		api.Params.Good = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram_Params_Good](t,
+			histogramRangeJSON{Aggregation: "sum", Field: "latency", Filter: &goodFilter, From: &goodFrom})
+		api.Params.Total = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram_Params_Total](t,
+			histogramRangeJSON{Aggregation: "sum", Field: "latency", To: &totalTo})
 
 		var m tfModel
 		diags := m.populateFromHistogramCustomIndicator(api)
@@ -174,59 +133,13 @@ func TestHistogramCustomIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("sets optional fields to null when not present", func(t *testing.T) {
-		api := kbapi.SLOsIndicatorPropertiesHistogram{
-			Params: struct {
-				DataViewId *string `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-				Filter     *string `json:"filter,omitempty"`
-				Good       struct {
-					Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsGoodAggregation `json:"aggregation"`
-					Field       string                                                      `json:"field"`
-					Filter      *string                                                     `json:"filter,omitempty"`
-					From        *float64                                                    `json:"from,omitempty"`
-					To          *float64                                                    `json:"to,omitempty"`
-				} `json:"good"`
-				Index          string `json:"index"`
-				TimestampField string `json:"timestampField"`
-				Total          struct {
-					Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsTotalAggregation `json:"aggregation"`
-					Field       string                                                       `json:"field"`
-					Filter      *string                                                      `json:"filter,omitempty"`
-					From        *float64                                                     `json:"from,omitempty"`
-					To          *float64                                                     `json:"to,omitempty"`
-				} `json:"total"`
-			}{
-				Index:          "logs-*",
-				DataViewId:     nil,
-				Filter:         nil,
-				TimestampField: "@timestamp",
-				Good: struct {
-					Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsGoodAggregation `json:"aggregation"`
-					Field       string                                                      `json:"field"`
-					Filter      *string                                                     `json:"filter,omitempty"`
-					From        *float64                                                    `json:"from,omitempty"`
-					To          *float64                                                    `json:"to,omitempty"`
-				}{
-					Aggregation: "sum",
-					Field:       "latency",
-					Filter:      nil,
-					From:        nil,
-					To:          nil,
-				},
-				Total: struct {
-					Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsTotalAggregation `json:"aggregation"`
-					Field       string                                                       `json:"field"`
-					Filter      *string                                                      `json:"filter,omitempty"`
-					From        *float64                                                     `json:"from,omitempty"`
-					To          *float64                                                     `json:"to,omitempty"`
-				}{
-					Aggregation: "sum",
-					Field:       "latency",
-					Filter:      nil,
-					From:        nil,
-					To:          nil,
-				},
-			},
-		}
+		api := kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram{}
+		api.Params.Index = "logs-*"
+		api.Params.TimestampField = "@timestamp"
+		api.Params.Good = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram_Params_Good](t,
+			histogramRangeJSON{Aggregation: "sum", Field: "latency"})
+		api.Params.Total = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram_Params_Total](t,
+			histogramRangeJSON{Aggregation: "sum", Field: "latency"})
 
 		var m tfModel
 		diags := m.populateFromHistogramCustomIndicator(api)

@@ -510,7 +510,7 @@ The `elasticstack_kibana_slo` implementation SHALL perform Find SLOs (search/lis
 
 ### Requirement: kbapi SLO models replace generated/slo in domain layer (REQ-032)
 
-`internal/models/slo.go` and all SLO Terraform model and indicator mapping code under `internal/kibana/slo` SHALL use kbapi SLO request and response types (including `SLOsSloWithSummaryResponse`, `SLOsSloWithSummaryResponse_Indicator`, `SLOsCreateSloRequest`, `SLOsUpdateSloRequest`, `SLOsGroupBy`, `SLOsSettings`, and related indicator structs) instead of types from `generated/slo`. Indicator mapping SHALL preserve the same logical JSON payloads as the pre-migration implementation for each indicator variant.
+`internal/models/slo.go` and all SLO Terraform model and indicator mapping code under `internal/kibana/slo` SHALL use kbapi SLO request and response types (including `KibanaHTTPAPIsSLOWithSummaryResponse`, the shared `KibanaHTTPAPIsSLOIndicator` union, `CreateSloOpJSONRequestBody`, `UpdateSloOpJSONRequestBody`, `KibanaHTTPAPIsSLOGroupBy`, and related indicator structs) instead of types from `generated/slo`. Where the generated client models a field as an anonymous struct or a string-or-object union, the implementation MAY convert through JSON. Indicator mapping SHALL preserve the same logical JSON payloads as the pre-migration implementation for each indicator variant.
 
 #### Scenario: Model compile-time binding to kbapi
 
@@ -573,7 +573,7 @@ On write, when `aggregation = "doc_count"` the provider SHALL serialise the metr
 ### Requirement: Mapping — `kql_custom_indicator` string and object-form KQL inputs (REQ-036)
 The `kql_custom_indicator` block SHALL support both the existing string form and an additive object form for `filter`, `good`, and `total`. The object-form attributes SHALL use the names `filter_kql`, `good_kql`, and `total_kql`, and each SHALL model the Kibana KQL object variant with `kql_query` and `filters`. For each logical field, the provider SHALL allow exactly one representation to be configured: either the existing string attribute or the new `_kql` attribute.
 
-On write, when a string form is configured, the provider SHALL serialize the string arm of the generated kbapi union. When a `_kql` object form is configured, the provider SHALL serialize the object arm of the generated kbapi union, including both `kqlQuery` and `filters` when provided. On read, the provider SHALL round-trip object-form responses without discarding `filters`.
+On write, when a string form is configured, the provider SHALL serialize the string arm of the generated kbapi union. When a `_kql` object form is configured, the provider SHALL serialize the object arm of the generated kbapi union, always including both `kqlQuery` and `filters`. A configured `kql_query` SHALL NOT be an empty string; validation SHALL reject it, because an empty `kqlQuery` is read back as null. On read, the provider SHALL round-trip object-form responses without discarding `filters`.
 
 Mutual exclusivity SHALL apply to practitioner-configured values. The `_kql` attributes SHALL support computed state so the provider can retain a richer object-form API response when it cannot be represented losslessly by the legacy string attribute alone.
 

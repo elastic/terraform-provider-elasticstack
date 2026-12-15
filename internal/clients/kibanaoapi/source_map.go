@@ -166,7 +166,7 @@ func DeleteSourceMap(ctx context.Context, client *Client, spaceID, artifactID st
 		ctx,
 		artifactID,
 		&kbapi.DeleteSourceMapParams{
-			ElasticApiVersion: kbapi.N20231031,
+			ElasticApiVersion: kbapi.DeleteSourceMapParamsElasticApiVersionN20231031,
 		},
 		kibanautil.SpaceAwarePathRequestEditor(spaceID),
 	)

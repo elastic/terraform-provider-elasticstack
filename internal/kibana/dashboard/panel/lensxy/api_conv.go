@@ -252,9 +252,9 @@ func xyDecorationsReadFromStyling(m *models.XYDecorationsModel, s *kbapi.KibanaH
 	}
 	if s.Points != nil && s.Points.Visibility != nil {
 		switch *s.Points.Visibility {
-		case kbapi.Hidden:
+		case kbapi.KibanaHTTPAPIsVisXyStylingPointsVisibilityHidden:
 			m.PointVisibility = types.StringValue("never")
-		case kbapi.Visible:
+		case kbapi.KibanaHTTPAPIsVisXyStylingPointsVisibilityVisible:
 			m.PointVisibility = types.StringValue("always")
 		default:
 			m.PointVisibility = types.StringValue("auto")
@@ -313,13 +313,13 @@ func xyDecorationsWriteToStyling(m *models.XYDecorationsModel, s *kbapi.KibanaHT
 		}
 		switch m.PointVisibility.ValueString() {
 		case "never":
-			v := kbapi.Hidden
+			v := kbapi.KibanaHTTPAPIsVisXyStylingPointsVisibilityHidden
 			s.Points.Visibility = &v
 		case "always":
-			v := kbapi.Visible
+			v := kbapi.KibanaHTTPAPIsVisXyStylingPointsVisibilityVisible
 			s.Points.Visibility = &v
 		default:
-			v := kbapi.Auto
+			v := kbapi.KibanaHTTPAPIsVisXyStylingPointsVisibilityAuto
 			s.Points.Visibility = &v
 		}
 	}
@@ -399,7 +399,7 @@ func xyLegendFromAPI(ctx context.Context, m *models.XYLegendModel, apiLegend *kb
 
 	// Try inside legend first
 	legendInside, err := apiLegend.AsKibanaHTTPAPIsVisXyLegendInside()
-	if err == nil && legendInside.Placement == kbapi.Inside {
+	if err == nil && legendInside.Placement == kbapi.KibanaHTTPAPIsVisXyLegendInsidePlacementInside {
 		m.Inside = types.BoolValue(true)
 		m.Visibility = typeutils.StringishPointerValue(legendInside.Visibility)
 		m.Alignment = typeutils.StringishPointerValue(legendInside.Position)
@@ -578,7 +578,7 @@ func xyLegendToAPI(m *models.XYLegendModel) (kbapi.KibanaHTTPAPIsVisXyLegend, di
 
 	if isInside {
 		var legend kbapi.KibanaHTTPAPIsVisXyLegendInside
-		legend.Placement = kbapi.Inside
+		legend.Placement = kbapi.KibanaHTTPAPIsVisXyLegendInsidePlacementInside
 		legend.Visibility = &insideVisibility
 
 		if typeutils.IsKnown(m.TruncateAfterLines) {
@@ -694,7 +694,7 @@ func xyLegendToAPI(m *models.XYLegendModel) (kbapi.KibanaHTTPAPIsVisXyLegend, di
 			}{
 				MaxLines: new(float32(m.TruncateAfterLines.ValueInt64())),
 			},
-			Type: kbapi.Grid,
+			Type: kbapi.KibanaHTTPAPIsVisXyLegendOutsideVerticalLayoutTypeGrid,
 		}
 	}
 	if stats, ok := statsElemsToStrings(); ok {

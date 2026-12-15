@@ -110,7 +110,7 @@ func (v Condition) evaluatePathExpression(ctx context.Context, config tfsdk.Conf
 	var diags diag.Diagnostics
 
 	merged := currentPath.Expression().Merge(*v.dependentPathExpression)
-	matchedPaths, matchDiags := config.PathMatches(ctx, merged)
+	matchedPaths, matchDiags := matchPaths(ctx, config, currentPath, merged)
 	diags.Append(matchDiags...)
 	if diags.HasError() {
 		return dependentEvaluation{}, diags

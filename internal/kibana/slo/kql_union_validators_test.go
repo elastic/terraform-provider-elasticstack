@@ -21,6 +21,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -63,5 +64,23 @@ func TestKqlObjectFormMeaningful(t *testing.T) {
 			ConfigValue: obj,
 		}, &resp)
 		require.False(t, resp.Diagnostics.HasError())
+	})
+
+	t.Run("rejects empty kql_query even with filters", func(t *testing.T) {
+		t.Parallel()
+		row := types.ObjectValueMust(tfKqlFilterRowObjectType.AttrTypes, map[string]attr.Value{
+			"query": jsontypes.NewNormalizedValue(`{"match_all":{}}`),
+		})
+		obj := types.ObjectValueMust(tfKqlKqlObjectAttrTypes, map[string]attr.Value{
+			"kql_query": types.StringValue(""),
+			"filters":   types.ListValueMust(tfKqlFilterRowObjectType, []attr.Value{row}),
+		})
+		var resp validator.ObjectResponse
+		kqlObjectFormMeaningful{}.ValidateObject(ctx, validator.ObjectRequest{
+			Path:        path.Root("filter_kql"),
+			Config:      tfsdk.Config{},
+			ConfigValue: obj,
+		}, &resp)
+		require.True(t, resp.Diagnostics.HasError())
 	})
 }

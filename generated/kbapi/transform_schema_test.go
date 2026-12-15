@@ -718,7 +718,7 @@ func TestFixDashboardPanelItemRefsExtractsCurrentSpecShape(t *testing.T) {
 func TestFixVisByValueConfigFlattensAndRenamesLeaves(t *testing.T) {
 	xyNoESQLRef := "#/components/schemas/Kibana_HTTP_APIs_xyChartNoESQL"
 	xyChartRef := "#/components/schemas/Kibana_HTTP_APIs_xyChart"
-	lensRef := "#/components/schemas/Kibana_HTTP_APIs_lensApiConfig"
+	lensRef := "#/components/schemas/Kibana_HTTP_APIs_visApiConfig"
 	schema := &Schema{
 		Components: Map{
 			"schemas": Map{
@@ -732,7 +732,7 @@ func TestFixVisByValueConfigFlattensAndRenamesLeaves(t *testing.T) {
 				"Kibana_HTTP_APIs_xyChart": Map{
 					"anyOf": Slice{Map{"$ref": xyNoESQLRef}},
 				},
-				"Kibana_HTTP_APIs_lensApiConfig": Map{
+				"Kibana_HTTP_APIs_visApiConfig": Map{
 					"anyOf": Slice{Map{"$ref": xyChartRef}},
 				},
 				"Kibana_HTTP_APIs_kbn-dashboard-panel-type-vis": Map{
@@ -778,7 +778,7 @@ func TestFixVisByValueConfigFlattensAndRenamesLeaves(t *testing.T) {
 		t.Fatal("chrome title should not overwrite the chart title")
 	}
 
-	gotLens := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_lensApiConfig.anyOf")
+	gotLens := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_visApiConfig.anyOf")
 	wantLens := Slice{Map{"$ref": "#/components/schemas/Kibana_HTTP_APIs_xyChartNoESQLByValuePanel"}}
 	if !reflect.DeepEqual(gotLens, wantLens) {
 		t.Fatalf("lensApiConfig.anyOf = %#v, want %#v", gotLens, wantLens)
@@ -793,6 +793,113 @@ func TestFixVisByValueConfigFlattensAndRenamesLeaves(t *testing.T) {
 	fixVisByValueConfig(schema)
 	if !reflect.DeepEqual(schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_kbn-dashboard-panel-type-vis.properties.config.anyOf.0"), wantByValue) {
 		t.Fatal("expected fixVisByValueConfig to be idempotent")
+	}
+}
+
+func TestFixVisByValueConfigFollowsAliasSchemas(t *testing.T) {
+	chartRef := "#/components/schemas/Kibana_HTTP_APIs_legacyChartNoESQL"
+	aliasRef := "#/components/schemas/Kibana_HTTP_APIs_legacyChart"
+	lensRef := "#/components/schemas/Kibana_HTTP_APIs_visApiConfig"
+	schema := &Schema{
+		Components: Map{
+			"schemas": Map{
+				"Kibana_HTTP_APIs_legacyChartNoESQL": Map{
+					"type":       "object",
+					"properties": Map{"title": Map{"type": "string"}},
+				},
+				// A pure alias: only a $ref plus annotations.
+				"Kibana_HTTP_APIs_legacyChart": Map{
+					"$ref":        chartRef,
+					"title":       "Legacy Chart",
+					"description": "alias",
+				},
+				"Kibana_HTTP_APIs_visApiConfig": Map{
+					"anyOf": Slice{Map{"$ref": aliasRef}},
+				},
+				"Kibana_HTTP_APIs_kbn-dashboard-panel-type-vis": Map{
+					"properties": Map{
+						"config": Map{
+							"anyOf": Slice{
+								Map{"allOf": Slice{
+									Map{"$ref": lensRef},
+									Map{"type": "object", "properties": Map{"drilldowns": Map{"type": "array"}}},
+								}},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	fixVisByValueConfig(schema)
+
+	leaf := schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_legacyChartNoESQLByValuePanel")
+	if _, ok := leaf.MustGetMap("properties")["drilldowns"]; !ok {
+		t.Fatalf("expected chrome drilldowns on the aliased chart schema: %#v", leaf)
+	}
+	gotLens := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_visApiConfig.anyOf")
+	wantLens := Slice{Map{"$ref": "#/components/schemas/Kibana_HTTP_APIs_legacyChartNoESQLByValuePanel"}}
+	if !reflect.DeepEqual(gotLens, wantLens) {
+		t.Fatalf("lensApiConfig.anyOf = %#v, want %#v", gotLens, wantLens)
+	}
+}
+
+func TestFixSloFloatFormats(t *testing.T) {
+	schema := &Schema{
+		Components: Map{
+			"schemas": Map{
+				"Kibana_HTTP_APIs_SLOObjective": Map{
+					"properties": Map{"target": Map{"type": "number"}, "timesliceWindow": Map{"type": "string"}},
+				},
+				"Kibana_HTTP_APIs_SLOIndicatorPropertiesHistogram": Map{
+					"properties": Map{"params": Map{"properties": Map{
+						"good": Map{"anyOf": Slice{
+							Map{"properties": Map{"from": Map{"type": "number"}}},
+						}},
+					}}},
+				},
+				"Kibana_HTTP_APIs_SLOSummary": Map{
+					"properties": Map{"sliValue": Map{"type": "number"}},
+				},
+			},
+		},
+	}
+
+	fixSloFloatFormats(schema)
+
+	if got, _ := schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_SLOObjective.properties.target")["format"]; got != "double" {
+		t.Fatalf("objective target format = %v, want double", got)
+	}
+	if schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_SLOObjective.properties.timesliceWindow").Has("format") {
+		t.Fatal("string property must not receive a format")
+	}
+	from := schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_SLOIndicatorPropertiesHistogram.properties.params.properties.good.anyOf.0.properties.from")
+	if from["format"] != "double" {
+		t.Fatalf("histogram from format = %v, want double", from["format"])
+	}
+	if schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_SLOSummary.properties.sliValue").Has("format") {
+		t.Fatal("response-only schemas must be left untouched")
+	}
+}
+
+func TestFixSloSettingsPreventInitialBackfillOptional(t *testing.T) {
+	schema := &Schema{
+		Components: Map{
+			"schemas": Map{
+				"Kibana_HTTP_APIs_SLOSettings": Map{
+					"properties": Map{"preventInitialBackfill": Map{"type": "boolean"}, "syncDelay": Map{"type": "string"}},
+					"required":   Slice{"syncDelay", "preventInitialBackfill"},
+				},
+			},
+		},
+	}
+
+	fixSloSettingsPreventInitialBackfillOptional(schema)
+
+	got := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_SLOSettings.required")
+	if !reflect.DeepEqual(got, Slice{"syncDelay"}) {
+		t.Fatalf("required = %#v, want only syncDelay", got)
 	}
 }
 

@@ -157,7 +157,7 @@ func (d Data) buildEndpointResponseAction(ctx context.Context, params ResponseAc
 
 		case endpointCommandKillProcess:
 			killParams := kbapi.SecurityDetectionsAPIKillProcessParams{
-				Command: kbapi.KillProcess,
+				Command: kbapi.SecurityDetectionsAPIKillProcessParamsCommandKillProcess,
 			}
 			if typeutils.IsKnown(params.Comment) {
 				killParams.Comment = params.Comment.ValueStringPointer()
@@ -184,7 +184,7 @@ func (d Data) buildEndpointResponseAction(ctx context.Context, params ResponseAc
 
 		case endpointCommandSuspendProcess:
 			suspendParams := kbapi.SecurityDetectionsAPISuspendProcessParams{
-				Command: kbapi.SuspendProcess,
+				Command: kbapi.SecurityDetectionsAPISuspendProcessParamsCommandSuspendProcess,
 			}
 			if typeutils.IsKnown(params.Comment) {
 				suspendParams.Comment = params.Comment.ValueStringPointer()

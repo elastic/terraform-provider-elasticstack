@@ -1,0 +1,30 @@
+version: 1
+review_drafts: false
+skip_labels:
+  - dependencies
+paths:
+  exclude:
+    - "openspec/changes/archive/**"
+skills:
+  exclude:
+    - existing-entity-requirements
+    - flaky-test-catcher
+    - new-entity-requirements
+    - openspec-apply-change
+    - openspec-archive-change
+    - openspec-continue-change
+    - openspec-explore
+    - openspec-implementation-loop
+    - openspec-new-change
+    - openspec-plus-apply
+    - openspec-plus-design
+    - openspec-plus-proposal
+    - openspec-plus-spec
+    - openspec-plus-tasks
+    - openspec-plus-tdd
+    - openspec-propose
+    - openspec-sync-specs
+    - pr-monitoring-loop
+    - schema-coverage
+publication:
+  approve_on_clean: false

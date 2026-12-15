@@ -255,3 +255,71 @@ func Test_newElasticsearchConfigFromFramework(t *testing.T) {
 		})
 	}
 }
+
+// Test_newElasticsearchConfigFromFramework_envOverridesConnectionBlock pins that environment
+// variables take precedence over a configured elasticsearch_connection block.
+func Test_newElasticsearchConfigFromFramework_envOverridesConnectionBlock(t *testing.T) {
+	conn := ElasticsearchConnection{
+		Username:  basetypes.NewStringValue("block-user"),
+		Password:  basetypes.NewStringValue("block-pass"),
+		Endpoints: basetypes.NewListValueMust(basetypes.StringType{}, []attr.Value{basetypes.NewStringValue("https://block.example.com")}),
+		Headers:   basetypes.NewMapNull(basetypes.StringType{}),
+	}
+	providerConfig := ProviderConfiguration{Elasticsearch: []ElasticsearchConnection{conn}}
+
+	resolve := func(t *testing.T) (baseConfig, *elasticsearchConfig) {
+		t.Helper()
+		base := newBaseConfigFromFramework(providerConfig, "test")
+		esCfg, diags := newElasticsearchConfigFromFramework(context.Background(), providerConfig, base)
+		require.False(t, diags.HasError())
+		require.NotNil(t, esCfg)
+		return base, esCfg
+	}
+
+	t.Run("without environment variables the block is used", func(t *testing.T) {
+		unsetEnvironmentVariables(t, "ELASTICSEARCH_ENDPOINTS", "ELASTICSEARCH_USERNAME", "ELASTICSEARCH_PASSWORD")
+		base, esCfg := resolve(t)
+		require.Equal(t, "block-user", base.Username)
+		require.Equal(t, "block-pass", base.Password)
+		require.Equal(t, []string{"https://block.example.com"}, esCfg.config.Addresses)
+	})
+
+	t.Run("environment variables override the block", func(t *testing.T) {
+		t.Setenv("ELASTICSEARCH_ENDPOINTS", "https://env.example.com")
+		t.Setenv("ELASTICSEARCH_USERNAME", "env-user")
+		unsetEnvironmentVariables(t, "ELASTICSEARCH_PASSWORD")
+		base, esCfg := resolve(t)
+		require.Equal(t, "env-user", base.Username)
+		require.Equal(t, "block-pass", base.Password)
+		require.Equal(t, []string{"https://env.example.com"}, esCfg.config.Addresses)
+	})
+}
+
+func Test_newElasticsearchConfigFromFramework_envEndpointsSatisfyConnectionBlockWithoutEndpoints(t *testing.T) {
+	providerConfig := ProviderConfiguration{Elasticsearch: []ElasticsearchConnection{{
+		Endpoints: basetypes.NewListValueMust(basetypes.StringType{}, []attr.Value{}),
+		Headers:   basetypes.NewMapNull(basetypes.StringType{}),
+	}}}
+	t.Setenv("ELASTICSEARCH_ENDPOINTS", "https://env.example.com")
+
+	base := newBaseConfigFromFramework(providerConfig, "test")
+	esCfg, diags := newElasticsearchConfigFromFramework(context.Background(), providerConfig, base)
+	require.False(t, diags.HasError())
+	require.NotNil(t, esCfg)
+	require.Equal(t, []string{"https://env.example.com"}, esCfg.config.Addresses)
+}
+
+func Test_newElasticsearchConfigFromFramework_emptyEnvBearerTokenKeepsConfiguredToken(t *testing.T) {
+	providerConfig := ProviderConfiguration{Elasticsearch: []ElasticsearchConnection{{
+		BearerToken: basetypes.NewStringValue("block-token"),
+		Endpoints:   basetypes.NewListValueMust(basetypes.StringType{}, []attr.Value{basetypes.NewStringValue("https://block.example.com")}),
+		Headers:     basetypes.NewMapNull(basetypes.StringType{}),
+	}}}
+	t.Setenv("ELASTICSEARCH_BEARER_TOKEN", "")
+
+	base := newBaseConfigFromFramework(providerConfig, "test")
+	esCfg, diags := newElasticsearchConfigFromFramework(context.Background(), providerConfig, base)
+	require.False(t, diags.HasError())
+	require.NotNil(t, esCfg)
+	require.Equal(t, "block-token", esCfg.bearerToken)
+}

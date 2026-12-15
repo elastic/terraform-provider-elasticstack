@@ -120,6 +120,12 @@ func GetFleetFWConnectionBlock() fwschema.Block {
 					MarkdownDescription: descInsecureTLS,
 					Optional:            true,
 				},
+				attrHeaders: fwschema.MapAttribute{
+					MarkdownDescription: descFleetHeaders,
+					Optional:            true,
+					Sensitive:           true,
+					ElementType:         types.StringType,
+				},
 			},
 		},
 		Validators: []validator.List{

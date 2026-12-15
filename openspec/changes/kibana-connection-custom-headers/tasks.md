@@ -34,7 +34,10 @@
       the redirect destination receives any request
 - [x] 3.3 Preserve existing redirect behavior for connections without custom headers
 
-## 4. Fleet never receives Kibana-only custom headers
+## 4. Fleet never receives Kibana-only custom headers (superseded)
+
+> Superseded by change `fleet-connection-custom-headers`: Fleet now inherits Kibana headers by default. These
+> tasks were completed as written in 0.17.0 and are kept as history; the behavior they describe is reversed.
 
 - [x] 4.1 Exclude Kibana custom headers when deriving the Fleet client configuration, regardless of
       other Fleet connection settings

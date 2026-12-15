@@ -131,3 +131,18 @@ func TestElasticsearchConnectionBlocks_allAttributesPresent(t *testing.T) {
 		}
 	}
 }
+
+func TestFleetConnectionBlock_acceptsSensitiveStringMapHeaders(t *testing.T) {
+	t.Parallel()
+
+	block := GetFleetFWConnectionBlock().(fwschema.ListNestedBlock)
+	headerAttribute, ok := block.NestedObject.Attributes[attrHeaders]
+	require.True(t, ok)
+	headers, ok := headerAttribute.(fwschema.MapAttribute)
+	require.True(t, ok)
+
+	require.True(t, headers.Optional)
+	require.True(t, headers.Sensitive)
+	require.Equal(t, types.StringType, headers.ElementType)
+	require.Equal(t, descFleetHeaders, headers.MarkdownDescription)
+}

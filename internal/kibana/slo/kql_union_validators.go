@@ -55,6 +55,16 @@ func (kqlObjectFormMeaningful) ValidateObject(_ context.Context, req validator.O
 	if hasFilters && filters.IsUnknown() {
 		return
 	}
+	// An empty kql_query is never sent to the API and is read back as null, so accepting it
+	// alongside filters would produce an inconsistent result after apply.
+	if hasKq && typeutils.IsKnown(kq) && kq.ValueString() == "" {
+		resp.Diagnostics.AddAttributeError(
+			req.Path.AtName(attrKqlQuery),
+			"Invalid Configuration",
+			"kql_query must not be an empty string; omit it or set a non-empty KQL expression.",
+		)
+		return
+	}
 	kqlNonBlank := hasKq && typeutils.IsKnown(kq) && strings.TrimSpace(kq.ValueString()) != ""
 	filtersNonEmpty := hasFilters && typeutils.IsKnown(filters) && len(filters.Elements()) > 0
 	if kqlNonBlank || filtersNonEmpty {

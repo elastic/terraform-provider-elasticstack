@@ -28,7 +28,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	kibanaoapi "github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
@@ -68,7 +67,7 @@ func prepareStreamsEnvironment(t *testing.T) {
 	esAPIClient, esAPIErr := clients.NewAcceptanceTestingElasticsearchScopedClient()
 
 	// Resync to repair any inconsistent Streams state.
-	resp, err := kibanaClient.API.PostStreamsResyncWithResponse(context.Background(), kbapi.PostStreamsResyncJSONRequestBody{})
+	resp, err := kibanaClient.API.PostStreamsResyncWithBodyWithResponse(context.Background(), "application/json", strings.NewReader("{}"))
 	if err != nil {
 		t.Logf("prepareStreamsEnvironment: resync error: %v", err)
 	} else {

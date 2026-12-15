@@ -20,6 +20,7 @@ package main
 import (
 	"fmt"
 	"go/ast"
+	"go/token"
 	"go/types"
 	"strconv"
 	"strings"
@@ -182,23 +183,54 @@ func readConstructor(fn *ast.FuncDecl) *constructorInfo {
 }
 
 func operationPathLiteral(assign *ast.AssignStmt) (string, bool) {
-	if len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
+	// Only the initial `operationPath := ...`, not the later `operationPath = "." + operationPath`.
+	if assign.Tok != token.DEFINE || len(assign.Lhs) != 1 || len(assign.Rhs) != 1 {
 		return "", false
 	}
 	lhs, ok := assign.Lhs[0].(*ast.Ident)
 	if !ok || lhs.Name != "operationPath" {
 		return "", false
 	}
-	call, ok := assign.Rhs[0].(*ast.CallExpr)
-	if !ok || len(call.Args) == 0 {
-		return "", false
+	// Older oapi-codegen wraps the path in fmt.Sprintf("...", params); newer
+	// versions emit a bare string literal, or a "/a/" + pathParam0 + "/b"
+	// concatenation when the path has parameters.
+	rhs := assign.Rhs[0]
+	if call, ok := rhs.(*ast.CallExpr); ok {
+		if len(call.Args) == 0 {
+			return "", false
+		}
+		rhs = call.Args[0]
 	}
-	lit, ok := call.Args[0].(*ast.BasicLit)
-	if !ok {
-		return "", false
+	return pathTemplateFromExpr(rhs)
+}
+
+// pathTemplateFromExpr renders a literal or "+" concatenation as a Go format
+// path template, using "%s" for each non-literal operand.
+func pathTemplateFromExpr(expr ast.Expr) (string, bool) {
+	switch e := expr.(type) {
+	case *ast.BasicLit:
+		if e.Kind != token.STRING {
+			return "", false
+		}
+		path, err := strconv.Unquote(e.Value)
+		return path, err == nil
+	case *ast.BinaryExpr:
+		if e.Op != token.ADD {
+			return "", false
+		}
+		left, ok := pathTemplateFromExpr(e.X)
+		if !ok {
+			return "", false
+		}
+		if _, isIdent := e.Y.(*ast.Ident); isIdent {
+			return left + "%s", true
+		}
+		right, ok := pathTemplateFromExpr(e.Y)
+		return left + right, ok
+	case *ast.Ident:
+		return "%s", true
 	}
-	path, err := strconv.Unquote(lit.Value)
-	return path, err == nil
+	return "", false
 }
 
 func resolveConstructor(all map[string]*constructorInfo, name string, seen map[string]bool) (string, string, error) {

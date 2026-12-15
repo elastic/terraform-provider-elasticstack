@@ -23,6 +23,7 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
+	kibanaoapi "github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/elastic/terraform-provider-elasticstack/internal/models"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
@@ -142,12 +143,13 @@ func (m tfModel) toAPIModel() (models.Slo, diag.Diagnostics) {
 		return models.Slo{}, diags
 	}
 
-	tw := kbapi.SLOsTimeWindow{
-		Type:     kbapi.SLOsTimeWindowType(m.TimeWindow[0].Type.ValueString()),
-		Duration: m.TimeWindow[0].Duration.ValueString(),
+	tw, err := kibanaoapi.NewSloTimeWindow(m.TimeWindow[0].Type.ValueString(), m.TimeWindow[0].Duration.ValueString())
+	if err != nil {
+		diags.AddError("Invalid configuration", "failed to build time_window: "+err.Error())
+		return models.Slo{}, diags
 	}
 
-	obj := kbapi.SLOsObjective{
+	obj := kbapi.KibanaHTTPAPIsSLOObjective{
 		Target: m.Objective[0].Target.ValueFloat64(),
 	}
 	if typeutils.IsKnown(m.Objective[0].TimesliceTarget) {
@@ -159,7 +161,7 @@ func (m tfModel) toAPIModel() (models.Slo, diag.Diagnostics) {
 		obj.TimesliceWindow = &v
 	}
 
-	var settings *kbapi.SLOsSettings
+	var settings *models.SloSettings
 	if typeutils.IsKnown(m.Settings) {
 		settingsModel, settingsDiags := tfSettingsFromObject(m.Settings)
 		diags.Append(settingsDiags...)
@@ -174,7 +176,7 @@ func (m tfModel) toAPIModel() (models.Slo, diag.Diagnostics) {
 		Description:     m.Description.ValueString(),
 		Indicator:       indicator,
 		TimeWindow:      tw,
-		BudgetingMethod: kbapi.SLOsBudgetingMethod(m.BudgetMethod.ValueString()),
+		BudgetingMethod: kbapi.KibanaHTTPAPIsSLOBudgetingMethod(m.BudgetMethod.ValueString()),
 		Objective:       obj,
 		Settings:        settings,
 		SpaceID:         m.SpaceID.ValueString(),
@@ -226,7 +228,7 @@ func (m tfModel) toAPIModel() (models.Slo, diag.Diagnostics) {
 	return apiModel, diags
 }
 
-func (m tfModel) indicatorToAPI() (kbapi.SLOsSloWithSummaryResponse_Indicator, diag.Diagnostics) {
+func (m tfModel) indicatorToAPI() (kbapi.KibanaHTTPAPIsSLOIndicator, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	if ok, ind, indDiags := m.kqlCustomIndicatorToAPI(); ok {
@@ -263,7 +265,7 @@ func (m tfModel) indicatorToAPI() (kbapi.SLOsSloWithSummaryResponse_Indicator, d
 		"Invalid configuration",
 		"exactly one indicator block must be set",
 	)
-	return kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+	return kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 }
 
 func (m *tfModel) populateFromAPI(apiModel *models.Slo) diag.Diagnostics {
@@ -279,9 +281,14 @@ func (m *tfModel) populateFromAPI(apiModel *models.Slo) diag.Diagnostics {
 	m.BudgetMethod = types.StringValue(string(apiModel.BudgetingMethod))
 	m.Enabled = types.BoolValue(apiModel.Enabled)
 
+	twType, twDuration, err := kibanaoapi.SloTimeWindowParts(apiModel.TimeWindow)
+	if err != nil {
+		diags.AddError("Failed to read time window", err.Error())
+		return diags
+	}
 	m.TimeWindow = []tfTimeWindow{{
-		Duration: types.StringValue(apiModel.TimeWindow.Duration),
-		Type:     types.StringValue(string(apiModel.TimeWindow.Type)),
+		Duration: types.StringValue(twDuration),
+		Type:     types.StringValue(twType),
 	}}
 
 	obj := tfObjective{
@@ -379,17 +386,17 @@ func (m *tfModel) populateFromAPI(apiModel *models.Slo) diag.Diagnostics {
 	}
 
 	switch ind := indicatorValue.(type) {
-	case kbapi.SLOsIndicatorPropertiesApmAvailability:
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmAvailability:
 		diags.Append(m.populateFromApmAvailabilityIndicator(ind)...)
-	case kbapi.SLOsIndicatorPropertiesApmLatency:
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency:
 		diags.Append(m.populateFromApmLatencyIndicator(ind)...)
-	case kbapi.SLOsIndicatorPropertiesCustomKql:
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql:
 		diags.Append(m.populateFromKqlCustomIndicator(ind)...)
-	case kbapi.SLOsIndicatorPropertiesHistogram:
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram:
 		diags.Append(m.populateFromHistogramCustomIndicator(ind)...)
-	case kbapi.SLOsIndicatorPropertiesCustomMetric:
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomMetric:
 		diags.Append(m.populateFromMetricCustomIndicator(ind)...)
-	case kbapi.SLOsIndicatorPropertiesTimesliceMetric:
+	case kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric:
 		diags.Append(m.populateFromTimesliceMetricIndicator(ind)...)
 	default:
 		diags.AddError("Unexpected API response", fmt.Sprintf("unknown indicator type: %T", indicatorValue))
@@ -444,7 +451,7 @@ type sloArtifactDashboardRef struct {
 // tfArtifactsToAPIModel maps Terraform `artifacts` to the create/update payload.
 // It returns an error diagnostic when the block is set but a dashboard row is invalid
 // (wrong type, unknown id) instead of dropping values silently.
-func tfArtifactsToAPIModel(obj types.Object) (*kbapi.SLOsArtifacts, diag.Diagnostics) {
+func tfArtifactsToAPIModel(obj types.Object) (*kbapi.KibanaHTTPAPIsSLOArtifacts, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	attrs := obj.Attributes()
 	dl, ok := attrs[attrDashboards].(types.List)
@@ -453,7 +460,7 @@ func tfArtifactsToAPIModel(obj types.Object) (*kbapi.SLOsArtifacts, diag.Diagnos
 		return nil, diags
 	}
 	if dl.IsNull() {
-		return &kbapi.SLOsArtifacts{Dashboards: asKbapiArtifactDashboards(nil)}, diags
+		return &kbapi.KibanaHTTPAPIsSLOArtifacts{Dashboards: asKbapiArtifactDashboards(nil)}, diags
 	}
 	if dl.IsUnknown() {
 		diags.AddError("Invalid configuration", "artifacts: dashboards is unknown; the value must be known to send artifacts to Kibana")
@@ -484,9 +491,9 @@ func tfArtifactsToAPIModel(obj types.Object) (*kbapi.SLOsArtifacts, diag.Diagnos
 	}
 	if len(refs) == 0 {
 		empty := []sloArtifactDashboardRef{}
-		return &kbapi.SLOsArtifacts{Dashboards: asKbapiArtifactDashboards(&empty)}, diags
+		return &kbapi.KibanaHTTPAPIsSLOArtifacts{Dashboards: asKbapiArtifactDashboards(&empty)}, diags
 	}
-	return &kbapi.SLOsArtifacts{Dashboards: asKbapiArtifactDashboards(&refs)}, diags
+	return &kbapi.KibanaHTTPAPIsSLOArtifacts{Dashboards: asKbapiArtifactDashboards(&refs)}, diags
 }
 
 // asKbapiArtifactDashboards converts provider refs to the generated kbapi slice type (field name Id in OpenAPI).
@@ -521,8 +528,8 @@ func asKbapiArtifactDashboards(refs *[]sloArtifactDashboardRef) *[]struct {
 	return &out
 }
 
-func (s tfSettings) toAPIModel() *kbapi.SLOsSettings {
-	settings := kbapi.SLOsSettings{}
+func (s tfSettings) toAPIModel() *models.SloSettings {
+	settings := models.SloSettings{}
 	hasAny := false
 
 	if typeutils.IsKnown(s.SyncDelay) {

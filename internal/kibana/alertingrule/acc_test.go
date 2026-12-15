@@ -586,6 +586,111 @@ func TestAccResourceAlertingRuleEnabledFalseOnCreate(t *testing.T) {
 	})
 }
 
+// TestAccResourceAlertingRuleEnabledTransitions covers REQ-054: scheduled_task_id
+// must plan as unknown when enabled changes, and must stay known when it does not.
+func TestAccResourceAlertingRuleEnabledTransitions(t *testing.T) {
+	vars := config.Variables{
+		"name":    config.StringVariable(sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)),
+		"rule_id": config.StringVariable(uuid.New().String()),
+	}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceAlertingRuleDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("elasticstack_kibana_alerting_rule.test_rule_disabled", "enabled", "false"),
+					resource.TestCheckNoResourceAttr("elasticstack_kibana_alerting_rule.test_rule_disabled", "scheduled_task_id"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("enable"),
+				ConfigVariables:          vars,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectUnknownValue("elasticstack_kibana_alerting_rule.test_rule_disabled", tfjsonpath.New("scheduled_task_id")),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("elasticstack_kibana_alerting_rule.test_rule_disabled", "enabled", "true"),
+					resource.TestCheckResourceAttrSet("elasticstack_kibana_alerting_rule.test_rule_disabled", "scheduled_task_id"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("enable_omitted"),
+				ConfigVariables:          vars,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("elasticstack_kibana_alerting_rule.test_rule_disabled", "enabled", "true"),
+					resource.TestCheckResourceAttrSet("elasticstack_kibana_alerting_rule.test_rule_disabled", "scheduled_task_id"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("disable"),
+				ConfigVariables:          vars,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectUnknownValue("elasticstack_kibana_alerting_rule.test_rule_disabled", tfjsonpath.New("scheduled_task_id")),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("elasticstack_kibana_alerting_rule.test_rule_disabled", "enabled", "false"),
+				),
+			},
+		},
+	})
+}
+
+// TestAccResourceAlertingRuleEnableViaOmission covers REQ-054 when the transition
+// to enabled happens by dropping the enabled attribute so the default (true) applies.
+func TestAccResourceAlertingRuleEnableViaOmission(t *testing.T) {
+	vars := config.Variables{
+		"name":    config.StringVariable(sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)),
+		"rule_id": config.StringVariable(uuid.New().String()),
+	}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceAlertingRuleDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("elasticstack_kibana_alerting_rule.test_rule_disabled", "enabled", "false"),
+					resource.TestCheckNoResourceAttr("elasticstack_kibana_alerting_rule.test_rule_disabled", "scheduled_task_id"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("enable_via_omission"),
+				ConfigVariables:          vars,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectUnknownValue("elasticstack_kibana_alerting_rule.test_rule_disabled", tfjsonpath.New("scheduled_task_id")),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("elasticstack_kibana_alerting_rule.test_rule_disabled", "enabled", "true"),
+					resource.TestCheckResourceAttrSet("elasticstack_kibana_alerting_rule.test_rule_disabled", "scheduled_task_id"),
+				),
+			},
+		},
+	})
+}
+
 // TestAccResourceAlertingRuleCustomThreshold validates the default discriminator
 // validation path end-to-end for observability.rules.custom_threshold (REQ-018,
 // REQ-051). This is the primary motivating rule type from issue #940.

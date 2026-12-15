@@ -28,6 +28,15 @@ import (
 
 const kibanaFleetClientNotConfiguredError = "kibana/fleet client is not configured: set kibana.endpoints, kibana_connection.endpoints, KIBANA_ENDPOINT, fleet.endpoint, or FLEET_ENDPOINT"
 
+// kibanaFleetConnectionBlockNotConfiguredError is returned instead of
+// kibanaFleetClientNotConfiguredError when a kibana_connection block is present
+// but resolves no endpoint. The block replaces, rather than merges with, the
+// provider-level kibana and fleet blocks, so provider-level endpoints are
+// deliberately not suggested as a remediation.
+const kibanaFleetConnectionBlockNotConfiguredError = "kibana/fleet client is not configured: " +
+	"the kibana_connection block replaces the provider-level kibana and fleet settings for this resource " +
+	"and must include its own endpoints; set kibana_connection.endpoints, KIBANA_ENDPOINT, or FLEET_ENDPOINT"
+
 // ProviderClientFactory is the provider-scoped client-resolution surface
 // injected into Plugin Framework ProviderData. Resources and data sources use
 // the factory to obtain typed clients rather than consuming a broad *apiClient
@@ -83,7 +92,7 @@ func (f *ProviderClientFactory) GetKibanaClient(ctx context.Context, kibanaConnL
 	}
 
 	if len(kibConns) == 0 {
-		return validateKibanaScopedClientEndpoints(kibanaScopedClientFromAPIClient(f.defaultClient))
+		return validateKibanaScopedClientEndpoints(kibanaScopedClientFromAPIClient(f.defaultClient), false)
 	}
 
 	cfg, diags := config.NewFromFrameworkKibanaResource(ctx, kibConns, f.defaultClient.version)
@@ -96,7 +105,7 @@ func (f *ProviderClientFactory) GetKibanaClient(ctx context.Context, kibanaConnL
 		return nil, diags
 	}
 
-	return validateKibanaScopedClientEndpoints(scoped)
+	return validateKibanaScopedClientEndpoints(scoped, true)
 }
 
 // --- Typed Elasticsearch resolution methods ---
@@ -120,7 +129,7 @@ func (f *ProviderClientFactory) GetElasticsearchClient(ctx context.Context, esCo
 	}
 
 	if len(esConns) == 0 {
-		return validateElasticsearchScopedClientEndpoints(elasticsearchScopedClientFromAPIClient(f.defaultClient))
+		return validateElasticsearchScopedClientEndpoints(elasticsearchScopedClientFromAPIClient(f.defaultClient), false)
 	}
 
 	if len(esConns) > 1 {
@@ -159,10 +168,13 @@ func (f *ProviderClientFactory) GetElasticsearchClient(ctx context.Context, esCo
 	return validateElasticsearchScopedClientEndpoints(&ElasticsearchScopedClient{
 		typedClient: esClient,
 		esEndpoints: esEndpoints,
-	})
+	}, true)
 }
 
-func validateElasticsearchScopedClientEndpoints(scoped *ElasticsearchScopedClient) (*ElasticsearchScopedClient, fwdiags.Diagnostics) {
+// validateElasticsearchScopedClientEndpoints checks that scoped has an endpoint
+// and a client. connectionBlockConfigured selects the diagnostic text only: it
+// is true when the scoped client came from an elasticsearch_connection block.
+func validateElasticsearchScopedClientEndpoints(scoped *ElasticsearchScopedClient, connectionBlockConfigured bool) (*ElasticsearchScopedClient, fwdiags.Diagnostics) {
 	hasEndpoint := false
 	for _, ep := range scoped.esEndpoints {
 		if ep != "" {
@@ -171,9 +183,13 @@ func validateElasticsearchScopedClientEndpoints(scoped *ElasticsearchScopedClien
 		}
 	}
 	if !hasEndpoint {
+		detail := elasticsearchClientNotConfiguredError
+		if connectionBlockConfigured {
+			detail = elasticsearchConnectionBlockNotConfiguredError
+		}
 		return nil, fwdiags.Diagnostics{fwdiags.NewErrorDiagnostic(
 			"Elasticsearch client not configured",
-			elasticsearchClientNotConfiguredError,
+			detail,
 		)}
 	}
 	if scoped.typedClient == nil {
@@ -185,11 +201,19 @@ func validateElasticsearchScopedClientEndpoints(scoped *ElasticsearchScopedClien
 	return scoped, nil
 }
 
-func validateKibanaScopedClientEndpoints(scoped *KibanaScopedClient) (*KibanaScopedClient, fwdiags.Diagnostics) {
+// validateKibanaScopedClientEndpoints checks that scoped has a Kibana or Fleet
+// endpoint and the matching clients. connectionBlockConfigured selects the
+// diagnostic text only: it is true when the scoped client came from a
+// kibana_connection block.
+func validateKibanaScopedClientEndpoints(scoped *KibanaScopedClient, connectionBlockConfigured bool) (*KibanaScopedClient, fwdiags.Diagnostics) {
 	if scoped.kibanaEndpoint == "" && scoped.fleetEndpoint == "" {
+		detail := kibanaFleetClientNotConfiguredError
+		if connectionBlockConfigured {
+			detail = kibanaFleetConnectionBlockNotConfiguredError
+		}
 		return nil, fwdiags.Diagnostics{fwdiags.NewErrorDiagnostic(
 			"Kibana client not configured",
-			kibanaFleetClientNotConfiguredError,
+			detail,
 		)}
 	}
 	if scoped.kibanaEndpoint != "" && scoped.kibanaOapi == nil {

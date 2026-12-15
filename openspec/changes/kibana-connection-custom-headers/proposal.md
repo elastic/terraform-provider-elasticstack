@@ -23,9 +23,10 @@ corroborating reports from `@hayk96` and `@hossamdash`).
   provider error before the affected connection sends its first request. Also reject multiple
   configured keys that differ only by case, because HTTP header names are case-insensitive and
   accepting both would make the transmitted value nondeterministic.
-- Exclude Kibana custom headers from Fleet requests, since Fleet's endpoint can diverge from Kibana's
-  and forwarding a Kibana-proxy credential to a different host by default would be a credential-leak
-  risk. Fleet does not gain its own `headers` attribute in this change.
+- ~~Exclude Kibana custom headers from Fleet requests~~ (superseded by change
+  `fleet-connection-custom-headers`, which makes Fleet inherit them by default, stops inheritance when a Fleet
+  endpoint is explicitly configured, and adds `fleet { headers }`). Originally this exclusion avoided
+  forwarding a Kibana-proxy credential to a different host.
 - Document the existing (unchanged) debug-log behavior accurately: the debug formatter masks
   `Authorization`, but arbitrary custom proxy-token headers such as `cf-access-token` are not generally
   redacted. This change documents that limitation; it does not add new redaction code.
@@ -45,15 +46,16 @@ corroborating reports from `@hayk96` and `@hossamdash`).
 - `provider-kibana-connection`: Adds a `headers` attribute to the shared Kibana connection block
   (`kbConnectionBlockSpec()`), the config-build path that decodes it into `kibanaoapi.Config`, the
   reserved-header and case-insensitive-collision validation rules, same-origin redirect protection,
-  the Kibana client's header injection in `transport.RoundTrip`, and the explicit exclusion of
-  `headers` from the derived Fleet client configuration.
+  the Kibana client's header injection in `transport.RoundTrip`, and (originally) the explicit exclusion of
+  `headers` from the derived Fleet client configuration, since reversed by
+  `fleet-connection-custom-headers`.
 
 ## Impact
 
 - **Changed code**: `internal/schema/kb_connection_shared.go` (new `headers` attribute),
   `internal/clients/config/provider.go` (`KibanaConnection.Headers`),
   `internal/clients/config/kibana_oapi.go` (`buildKibanaOapiConfigFromFramework` decoding + reserved-header
-  validation + `toFleetConfig()` exclusion), `internal/clients/kibanaoapi/client.go` (`Config.Headers` +
+  validation + `toFleetConfig()` exclusion, since reversed), `internal/clients/kibanaoapi/client.go` (`Config.Headers` +
   `transport.RoundTrip` injection).
 - **New tests**: unit tests in `internal/clients/kibanaoapi/transport_test.go` and
   `internal/clients/config/kibana_oapi_test.go`; acceptance tests using a local recording reverse-proxy
@@ -66,7 +68,7 @@ corroborating reports from `@hayk96` and `@hossamdash`).
 - **Docs**: Kibana connection block documentation gains a `headers` attribute description and a note
   that `Authorization` is masked by existing debug formatting while arbitrary custom header values are
   not generally redacted.
-- **Out of scope**: Fleet's own `headers` attribute (noted as a non-blocking future follow-up), changes
+- **Out of scope**: Fleet's own `headers` attribute (done by `fleet-connection-custom-headers`), changes
   to the existing Elasticsearch `headers` attribute, a Beats-style `headers`/`proxy_headers` split, new
   debug-log redaction, any change to generated Kibana client code, and the ephemeral Kibana connection
   snapshot path in `internal/entitycore/ephemeral_connection_snapshot.go` (no Kibana ephemeral resource

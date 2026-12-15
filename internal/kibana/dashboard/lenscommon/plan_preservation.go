@@ -155,6 +155,15 @@ func PreserveNullJSONIfStateMatchesDefault(plan jsontypes.Normalized, state *jso
 
 // PreservePlanJSONIfStateOmitsOptionalKeys mirrors PreservePlanJSONIfStateAddsOptionalKeys when state drops optional keys.
 func PreservePlanJSONIfStateOmitsOptionalKeys(plan jsontypes.Normalized, state *jsontypes.Normalized, optionalKeys ...string) {
+	PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(plan, state, nil, optionalKeys...)
+}
+
+// PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults is PreservePlanJSONIfStateOmitsOptionalKeys
+// for payloads where Kibana also injects semantic defaults on read. Optional keys absent from state
+// are removed from a copy of the plan, defaults are applied to both sides, and the original plan is
+// restored into state only when the two compare equal. A key that is present in state (even with a
+// different value) is never removed, so a server-side rewrite still surfaces as drift.
+func PreservePlanJSONIfStateOmitsOptionalKeysWithDefaults(plan jsontypes.Normalized, state *jsontypes.Normalized, defaults func(map[string]any) map[string]any, optionalKeys ...string) {
 	if !typeutils.IsKnown(plan) || !typeutils.IsKnown(*state) {
 		return
 	}
@@ -175,9 +184,12 @@ func PreservePlanJSONIfStateOmitsOptionalKeys(plan jsontypes.Normalized, state *
 		delete(planObj, key)
 	}
 
-	stateNormalized := NormalizeXYPlanComparisonJSON(stateObj)
-	planNormalized := NormalizeXYPlanComparisonJSON(planObj)
-	if reflect.DeepEqual(stateNormalized, planNormalized) {
+	if defaults != nil {
+		planObj = defaults(planObj)
+		stateObj = defaults(stateObj)
+	}
+
+	if reflect.DeepEqual(NormalizeXYPlanComparisonJSON(planObj), NormalizeXYPlanComparisonJSON(stateObj)) {
 		*state = plan
 	}
 }

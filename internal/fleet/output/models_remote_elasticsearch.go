@@ -95,7 +95,7 @@ func (model outputModel) toAPIUpdateRemoteElasticsearchModel(ctx context.Context
 
 	body := kbapi.KibanaHTTPAPIsUpdateOutputRemoteElasticsearch{
 		Type: func() *kbapi.KibanaHTTPAPIsUpdateOutputRemoteElasticsearchType {
-			outputType := kbapi.RemoteElasticsearch
+			outputType := kbapi.KibanaHTTPAPIsUpdateOutputRemoteElasticsearchTypeRemoteElasticsearch
 			return &outputType
 		}(),
 		CaSha256:                    f.CaSha256,

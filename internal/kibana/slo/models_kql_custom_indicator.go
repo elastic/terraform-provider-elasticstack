@@ -53,99 +53,86 @@ type tfKqlCustomIndicator struct {
 	TimestampField types.String `tfsdk:"timestamp_field"`
 }
 
-func (m tfModel) kqlCustomIndicatorToAPI() (bool, kbapi.SLOsSloWithSummaryResponse_Indicator, diag.Diagnostics) {
+func (m tfModel) kqlCustomIndicatorToAPI() (bool, kbapi.KibanaHTTPAPIsSLOIndicator, diag.Diagnostics) {
 	diags := diag.Diagnostics{}
 	if len(m.KqlCustomIndicator) != 1 {
-		return false, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return false, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 
 	ind := m.KqlCustomIndicator[0]
 
-	var filterObj *kbapi.SLOsKqlWithFilters
+	var kqlIndicator kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql
+	kqlIndicator.Type = kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKqlType(indicatorAddressToType["kql_custom_indicator"])
+	kqlIndicator.Params.Index = ind.Index.ValueString()
+	kqlIndicator.Params.DataViewId = typeutils.ValueStringPointer(ind.DataViewID)
+	kqlIndicator.Params.TimestampField = ind.TimestampField.ValueString()
+
 	if typeutils.IsKnown(ind.FilterKql) && !ind.FilterKql.IsNull() {
-		f, fDiags := kqlTFFormToKqlWithFiltersUnion(ind.FilterKql, "kql_custom_indicator.filter_kql")
+		f, fDiags := kqlTFFormToUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Filter](ind.FilterKql, "kql_custom_indicator.filter_kql")
 		diags.Append(fDiags...)
 		if diags.HasError() {
-			return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 		}
-		filterObj = &f
+		kqlIndicator.Params.Filter = &f
 	} else if typeutils.IsKnown(ind.Filter) {
-		v := ind.Filter.ValueString()
-		var f kbapi.SLOsKqlWithFilters
-		if err := f.FromSLOsKqlWithFilters0(v); err != nil {
+		f, err := unionFromValue[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Filter](ind.Filter.ValueString())
+		if err != nil {
 			diags.AddError("Invalid configuration", "kql_custom_indicator.filter: "+err.Error())
-			return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 		}
-		filterObj = &f
+		kqlIndicator.Params.Filter = &f
 	}
 
 	// Default good and total to empty string if not provided, as they are required by the API.
-	var good kbapi.SLOsKqlWithFiltersGood
 	if typeutils.IsKnown(ind.GoodKql) && !ind.GoodKql.IsNull() {
-		g, gDiags := kqlTFFormToKqlWithFiltersGoodUnion(ind.GoodKql, "kql_custom_indicator.good_kql")
+		g, gDiags := kqlTFFormToUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Good](ind.GoodKql, "kql_custom_indicator.good_kql")
 		diags.Append(gDiags...)
 		if diags.HasError() {
-			return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 		}
-		good = g
+		kqlIndicator.Params.Good = g
 	} else {
 		goodStr := ""
 		if typeutils.IsKnown(ind.Good) {
 			goodStr = ind.Good.ValueString()
 		}
-		if err := good.FromSLOsKqlWithFiltersGood0(goodStr); err != nil {
+		g, err := unionFromValue[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Good](goodStr)
+		if err != nil {
 			diags.AddError("Invalid configuration", "kql_custom_indicator.good: "+err.Error())
-			return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 		}
+		kqlIndicator.Params.Good = g
 	}
 
-	var total kbapi.SLOsKqlWithFiltersTotal
 	if typeutils.IsKnown(ind.TotalKql) && !ind.TotalKql.IsNull() {
-		t, tDiags := kqlTFFormToKqlWithFiltersTotalUnion(ind.TotalKql, "kql_custom_indicator.total_kql")
+		t, tDiags := kqlTFFormToUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Total](ind.TotalKql, "kql_custom_indicator.total_kql")
 		diags.Append(tDiags...)
 		if diags.HasError() {
-			return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 		}
-		total = t
+		kqlIndicator.Params.Total = t
 	} else {
 		totalStr := ""
 		if typeutils.IsKnown(ind.Total) {
 			totalStr = ind.Total.ValueString()
 		}
-		if err := total.FromSLOsKqlWithFiltersTotal0(totalStr); err != nil {
+		t, err := unionFromValue[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql_Params_Total](totalStr)
+		if err != nil {
 			diags.AddError("Invalid configuration", "kql_custom_indicator.total: "+err.Error())
-			return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+			return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 		}
+		kqlIndicator.Params.Total = t
 	}
 
-	kqlIndicator := kbapi.SLOsIndicatorPropertiesCustomKql{
-		Type: indicatorAddressToType["kql_custom_indicator"],
-		Params: struct {
-			DataViewId     *string                       `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-			Filter         *kbapi.SLOsKqlWithFilters     `json:"filter,omitempty"`
-			Good           kbapi.SLOsKqlWithFiltersGood  `json:"good"`
-			Index          string                        `json:"index"`
-			TimestampField string                        `json:"timestampField"`
-			Total          kbapi.SLOsKqlWithFiltersTotal `json:"total"`
-		}{
-			Index:          ind.Index.ValueString(),
-			DataViewId:     typeutils.ValueStringPointer(ind.DataViewID),
-			Filter:         filterObj,
-			Good:           good,
-			Total:          total,
-			TimestampField: ind.TimestampField.ValueString(),
-		},
-	}
-
-	var result kbapi.SLOsSloWithSummaryResponse_Indicator
-	if err := result.FromSLOsIndicatorPropertiesCustomKql(kqlIndicator); err != nil {
+	var result kbapi.KibanaHTTPAPIsSLOIndicator
+	if err := result.FromKibanaHTTPAPIsSLOIndicatorPropertiesCustomKql(kqlIndicator); err != nil {
 		diags.AddError("Failed to build KQL indicator", err.Error())
-		return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 	return true, result, diags
 }
 
-func (m *tfModel) populateFromKqlCustomIndicator(apiIndicator kbapi.SLOsIndicatorPropertiesCustomKql) diag.Diagnostics {
+func (m *tfModel) populateFromKqlCustomIndicator(apiIndicator kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesCustomKql) diag.Diagnostics {
 	diags := diag.Diagnostics{}
 
 	p := apiIndicator.Params
@@ -162,15 +149,15 @@ func (m *tfModel) populateFromKqlCustomIndicator(apiIndicator kbapi.SLOsIndicato
 	}
 
 	if p.Filter != nil {
-		s, k, kDiags := kqlWithFiltersAPIToTFFormFilter(p.Filter)
+		s, k, kDiags := kqlUnionToTF(p.Filter)
 		diags.Append(kDiags...)
 		ind.Filter = s
 		ind.FilterKql = k
 	}
-	g, gK, gDiags := kqlWithFiltersAPIToTFFormGood(p.Good)
+	g, gK, gDiags := kqlUnionToTF(p.Good)
 	diags.Append(gDiags...)
 	ind.Good, ind.GoodKql = g, gK
-	t, tK, tDiags := kqlWithFiltersAPIToTFFormTotal(p.Total)
+	t, tK, tDiags := kqlUnionToTF(p.Total)
 	diags.Append(tDiags...)
 	ind.Total, ind.TotalKql = t, tK
 
@@ -180,62 +167,43 @@ func (m *tfModel) populateFromKqlCustomIndicator(apiIndicator kbapi.SLOsIndicato
 	return diags
 }
 
-// kqlTFFormToUnion converts a Terraform KQL object form to a union output type via a caller-supplied
-// setter. The setter receives the parsed SLOsKqlWithFilters1 and is responsible for calling the
-// appropriate From* method on the (zero-value) output. This eliminates the repeated
-// parse-propagate-cast-set boilerplate across the three KQL union variants.
-func kqlTFFormToUnion[TOut any](
-	obj types.Object, errPrefix string,
-	setFn func(*TOut, kbapi.SLOsKqlWithFilters1) error,
-) (TOut, diag.Diagnostics) {
+// kqlTFFormToUnion converts a Terraform KQL object form to a generated union type.
+func kqlTFFormToUnion[T any, PT interface {
+	*T
+	UnmarshalJSON(data []byte) error
+}](obj types.Object, errPrefix string) (T, diag.Diagnostics) {
 	var diags diag.Diagnostics
+	var zero T
 	one, d := kqlTFFormToAPI1(obj, errPrefix)
 	diags.Append(d...)
 	if diags.HasError() {
-		var zero TOut
 		return zero, diags
 	}
-	var out TOut
-	if err := setFn(&out, one); err != nil {
+	out, err := unionFromValue[T, PT](one)
+	if err != nil {
 		diags.AddError("Invalid configuration", errPrefix+": "+err.Error())
+		return zero, diags
 	}
 	return out, diags
 }
 
-func kqlTFFormToKqlWithFiltersUnion(obj types.Object, errPrefix string) (kbapi.SLOsKqlWithFilters, diag.Diagnostics) {
-	return kqlTFFormToUnion(obj, errPrefix, func(out *kbapi.SLOsKqlWithFilters, one kbapi.SLOsKqlWithFilters1) error {
-		return out.FromSLOsKqlWithFilters1(one)
-	})
-}
-
-func kqlTFFormToKqlWithFiltersGoodUnion(obj types.Object, errPrefix string) (kbapi.SLOsKqlWithFiltersGood, diag.Diagnostics) {
-	return kqlTFFormToUnion(obj, errPrefix, func(out *kbapi.SLOsKqlWithFiltersGood, one kbapi.SLOsKqlWithFilters1) error {
-		return out.FromSLOsKqlWithFiltersGood1(kbapi.SLOsKqlWithFiltersGood1(one))
-	})
-}
-
-func kqlTFFormToKqlWithFiltersTotalUnion(obj types.Object, errPrefix string) (kbapi.SLOsKqlWithFiltersTotal, diag.Diagnostics) {
-	return kqlTFFormToUnion(obj, errPrefix, func(out *kbapi.SLOsKqlWithFiltersTotal, one kbapi.SLOsKqlWithFilters1) error {
-		return out.FromSLOsKqlWithFiltersTotal1(kbapi.SLOsKqlWithFiltersTotal1(one))
-	})
-}
-
 // kqlTFFormToAPI1 maps Terraform object-form KQL to the kbapi object union arm (KqlQuery + Filters).
-func kqlTFFormToAPI1(obj types.Object, errPrefix string) (kbapi.SLOsKqlWithFilters1, diag.Diagnostics) {
+func kqlTFFormToAPI1(obj types.Object, errPrefix string) (kbapi.KibanaHTTPAPIsSLOKqlWithFilters, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	attrs := obj.Attributes()
-	var kq *string
+	var kq string
 	if k, ok := attrs[attrKqlQuery].(types.String); ok && typeutils.IsKnown(k) {
 		if s := k.ValueString(); s != "" {
-			kq = &s
+			kq = s
 		}
 	}
-	var filters *[]kbapi.SLOsFilter
+	// The API requires both fields, so default to an empty list rather than omitting it.
+	filters := []kbapi.KibanaHTTPAPIsSLOFilter{}
 	fl, ok := attrs[attrFilters].(types.List)
 	if ok && typeutils.IsKnown(fl) && !fl.IsNull() {
 		elems := fl.Elements()
 		if len(elems) > 0 {
-			rows := make([]kbapi.SLOsFilter, 0, len(elems))
+			rows := make([]kbapi.KibanaHTTPAPIsSLOFilter, 0, len(elems))
 			for i, e := range elems {
 				rowObj, ok := e.(types.Object)
 				if !ok {
@@ -267,19 +235,19 @@ func kqlTFFormToAPI1(obj types.Object, errPrefix string) (kbapi.SLOsKqlWithFilte
 					diags.AddError("Invalid configuration", fmt.Sprintf("%s.filters[%d]: query JSON: %s", errPrefix, i, err))
 					continue
 				}
-				rows = append(rows, kbapi.SLOsFilter{Query: &qm})
+				rows = append(rows, kbapi.KibanaHTTPAPIsSLOFilter{Query: qm})
 			}
 			if diags.HasError() {
-				return kbapi.SLOsKqlWithFilters1{}, diags
+				return kbapi.KibanaHTTPAPIsSLOKqlWithFilters{}, diags
 			}
-			filters = &rows
+			filters = rows
 		}
 	}
 	// Allow object form with only filters (KqlQuery optional) or only kql_query.
-	return kbapi.SLOsKqlWithFilters1{KqlQuery: kq, Filters: filters}, diags
+	return kbapi.KibanaHTTPAPIsSLOKqlWithFilters{KqlQuery: kq, Filters: filters}, diags
 }
 
-func kqlAPIFilterRowToTF(f kbapi.SLOsFilter) (types.Object, diag.Diagnostics) {
+func kqlAPIFilterRowToTF(f kbapi.KibanaHTTPAPIsSLOFilter) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	if f.Query == nil {
 		qn := jsontypes.NewNormalizedNull()
@@ -289,7 +257,7 @@ func kqlAPIFilterRowToTF(f kbapi.SLOsFilter) (types.Object, diag.Diagnostics) {
 		diags.Append(oDiags...)
 		return row, diags
 	}
-	b, err := json.Marshal(*f.Query)
+	b, err := json.Marshal(f.Query)
 	if err != nil {
 		diags.AddError("Unexpected API response", "SLO filter query: "+err.Error())
 		return types.ObjectNull(tfKqlFilterRowObjectType.AttrTypes), diags
@@ -302,18 +270,22 @@ func kqlAPIFilterRowToTF(f kbapi.SLOsFilter) (types.Object, diag.Diagnostics) {
 	return row, diags
 }
 
-func kqlObjectShapeAPIToTF(kq *string, filters *[]kbapi.SLOsFilter) (types.Object, diag.Diagnostics) {
+func kqlObjectShapeAPIToTF(kq string, filters []kbapi.KibanaHTTPAPIsSLOFilter) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	var kqlStr = typeutils.StringishPointerValue(kq)
+	// The API always returns kqlQuery; an empty value means it was not configured.
+	kqlStr := types.StringNull()
+	if kq != "" {
+		kqlStr = types.StringValue(kq)
+	}
 	var listVal types.List
-	if filters == nil || len(*filters) == 0 {
+	if len(filters) == 0 {
 		empty, lDiags := types.ListValue(tfKqlFilterRowObjectType, []attr.Value{})
 		diags.Append(lDiags...)
 		listVal = empty
 	} else {
-		rows := make([]attr.Value, 0, len(*filters))
-		for i := range *filters {
-			row, d := kqlAPIFilterRowToTF((*filters)[i])
+		rows := make([]attr.Value, 0, len(filters))
+		for i := range filters {
+			row, d := kqlAPIFilterRowToTF(filters[i])
 			diags.Append(d...)
 			if diags.HasError() {
 				return types.ObjectNull(tfKqlKqlObjectAttrTypes), diags
@@ -332,10 +304,9 @@ func kqlObjectShapeAPIToTF(kq *string, filters *[]kbapi.SLOsFilter) (types.Objec
 	return obj, diags
 }
 
-func kqlObjectAPIToTFFormIfRich(o kbapi.SLOsKqlWithFilters1) (types.String, types.Object, diag.Diagnostics) {
+func kqlObjectAPIToTFFormIfRich(o kbapi.KibanaHTTPAPIsSLOKqlWithFilters) (types.String, types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
-	hasFilters := o.Filters != nil && len(*o.Filters) > 0
-	if hasFilters {
+	if len(o.Filters) > 0 {
 		obj, d := kqlObjectShapeAPIToTF(o.KqlQuery, o.Filters)
 		diags.Append(d...)
 		if diags.HasError() {
@@ -343,43 +314,29 @@ func kqlObjectAPIToTFFormIfRich(o kbapi.SLOsKqlWithFilters1) (types.String, type
 		}
 		return types.StringNull(), obj, diags
 	}
-	if o.KqlQuery != nil {
-		return types.StringValue(*o.KqlQuery), types.ObjectNull(tfKqlKqlObjectAttrTypes), diags
-	}
-	return types.StringNull(), types.ObjectNull(tfKqlKqlObjectAttrTypes), diags
+	return types.StringValue(o.KqlQuery), types.ObjectNull(tfKqlKqlObjectAttrTypes), diags
 }
 
-// kqlWithFiltersAPIToTFFormFilter maps API *SLOsKqlWithFilters to legacy string and/or _kql object in Terraform state.
-func kqlWithFiltersAPIToTFFormFilter(union *kbapi.SLOsKqlWithFilters) (types.String, types.Object, diag.Diagnostics) {
-	var diags diag.Diagnostics
-	if union == nil {
-		return types.StringNull(), types.ObjectNull(tfKqlKqlObjectAttrTypes), diags
+// kqlUnionToTF maps any generated string-or-object KQL union to the legacy string and/or _kql
+// object attributes in Terraform state.
+func kqlUnionToTF(union interface{ MarshalJSON() ([]byte, error) }) (types.String, types.Object, diag.Diagnostics) {
+	nullResult := func(d diag.Diagnostics) (types.String, types.Object, diag.Diagnostics) {
+		return types.StringNull(), types.ObjectNull(tfKqlKqlObjectAttrTypes), d
 	}
-	if o, err := union.AsSLOsKqlWithFilters1(); err == nil {
+
+	raw, err := union.MarshalJSON()
+	if err != nil || len(raw) == 0 || string(raw) == "null" {
+		return nullResult(diag.Diagnostics{})
+	}
+
+	var str string
+	if err := json.Unmarshal(raw, &str); err == nil {
+		return types.StringValue(str), types.ObjectNull(tfKqlKqlObjectAttrTypes), diag.Diagnostics{}
+	}
+
+	var o kbapi.KibanaHTTPAPIsSLOKqlWithFilters
+	if err := json.Unmarshal(raw, &o); err == nil {
 		return kqlObjectAPIToTFFormIfRich(o)
 	}
-	if s, err := union.AsSLOsKqlWithFilters0(); err == nil {
-		return types.StringValue(s), types.ObjectNull(tfKqlKqlObjectAttrTypes), diags
-	}
-	return types.StringNull(), types.ObjectNull(tfKqlKqlObjectAttrTypes), diags
-}
-
-func kqlWithFiltersAPIToTFFormGood(union kbapi.SLOsKqlWithFiltersGood) (types.String, types.Object, diag.Diagnostics) {
-	if o, err := union.AsSLOsKqlWithFiltersGood1(); err == nil {
-		return kqlObjectAPIToTFFormIfRich(kbapi.SLOsKqlWithFilters1(o))
-	}
-	if s, err := union.AsSLOsKqlWithFiltersGood0(); err == nil {
-		return types.StringValue(s), types.ObjectNull(tfKqlKqlObjectAttrTypes), diag.Diagnostics{}
-	}
-	return types.StringNull(), types.ObjectNull(tfKqlKqlObjectAttrTypes), diag.Diagnostics{}
-}
-
-func kqlWithFiltersAPIToTFFormTotal(union kbapi.SLOsKqlWithFiltersTotal) (types.String, types.Object, diag.Diagnostics) {
-	if o, err := union.AsSLOsKqlWithFiltersTotal1(); err == nil {
-		return kqlObjectAPIToTFFormIfRich(kbapi.SLOsKqlWithFilters1(o))
-	}
-	if s, err := union.AsSLOsKqlWithFiltersTotal0(); err == nil {
-		return types.StringValue(s), types.ObjectNull(tfKqlKqlObjectAttrTypes), diag.Diagnostics{}
-	}
-	return types.StringNull(), types.ObjectNull(tfKqlKqlObjectAttrTypes), diag.Diagnostics{}
+	return nullResult(diag.Diagnostics{})
 }
