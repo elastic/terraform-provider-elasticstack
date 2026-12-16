@@ -166,7 +166,7 @@ Required:
 Optional:
 
 - `allow_no_index` (Boolean) Allows the Data view saved object to exist before the data is available.
-- `field_attrs` (Attributes Map) Map of field attributes by field name. Only the fields listed here are managed; popularity counts that Kibana records for other fields are ignored. To manage a field's count without a custom label, list the field with count set. An empty entry ({}) lists a field without managing either attribute. (see [below for nested schema](#nestedatt--data_view--field_attrs))
+- `field_attrs` (Attributes Map) Map of field attributes by field name. Popularity counts that Kibana records for fields not listed here are ignored. A custom label on a field not listed here is not ignored: it is shown as a change and removed on apply. To manage a field's count without a custom label, list the field with count set. An empty entry ({}) lists a field without managing either attribute. (see [below for nested schema](#nestedatt--data_view--field_attrs))
 - `field_formats` (Attributes Map) Map of field formats by field name. (see [below for nested schema](#nestedatt--data_view--field_formats))
 - `id` (String) Saved object ID.
 - `name` (String) The Data view name.
