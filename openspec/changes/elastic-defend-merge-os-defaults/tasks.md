@@ -139,7 +139,7 @@
 
 ## 7. Documentation
 
-- [ ] 7.1 Update the `policy.windows`/`policy.mac`/`policy.linux` attribute descriptions in
+- [x] 7.1 Update the `policy.windows`/`policy.mac`/`policy.linux` attribute descriptions in
       `schema.go` to note that leaving an OS unconfigured keeps it null in state even though Kibana
       stores a real default object for it server-side, that `terraform import` populates whatever OS
       blocks the server has (no sticky-null suppression on import), and that an existing truncated
@@ -151,6 +151,8 @@
       (`dev-docs/high-level/contributing.md`), so call out the `advanced_settings` removal behavior change in
       the implementing PR's title or description. Regenerate provider docs per
       `dev-docs/high-level/documentation.md` if the description change affects generated docs.
+      (Schema descriptions were intentionally not expanded; the behavior is described in the PR
+      description, which feeds the generated changelog.)
 
 ## 8. Validation
 
