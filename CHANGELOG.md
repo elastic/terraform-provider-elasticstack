@@ -1,3 +1,22 @@
+## [0.18.0] - 2026-12-16
+
+### Changes
+
+- Fix `elasticstack_elasticsearch_ml_anomaly_detection_job` failing with "Provider produced inconsistent result after apply" when `description` is removed from the configuration. ([#5495](https://github.com/elastic/terraform-provider-elasticstack/pull/5495))
+- Fix "Provider produced inconsistent result after apply" on `elasticstack_elasticsearch_watch` when a webhook action or `http` input request has an object `body` with a `source`. ([#5593](https://github.com/elastic/terraform-provider-elasticstack/pull/5593))
+- Fix `elasticstack_kibana_security_entity_store` deriving `log_extraction` from an arbitrary engine, which caused inconsistent state and import mismatches on Elastic Stack 9.6+. ([#5594](https://github.com/elastic/terraform-provider-elasticstack/pull/5594))
+- Speed up validation of `elasticstack_kibana_dashboard` resources with many panels during `terraform validate` and plan. ([#5568](https://github.com/elastic/terraform-provider-elasticstack/pull/5568))
+- Fix "Provider produced inconsistent result after apply" on `elasticstack_kibana_dashboard` XY chart `breakdown_by_json` when `color` and `collapse_by` are both set on Kibana 9.5.7/9.6.0. ([#5581](https://github.com/elastic/terraform-provider-elasticstack/pull/5581))
+- Document that a resource-level `elasticsearch_connection`/`kibana_connection` block replaces the provider-level block, and clarify the "client not configured" error when a connection block has no endpoint. ([#5573](https://github.com/elastic/terraform-provider-elasticstack/pull/5573))
+- Add the `elasticstack_fleet_server_host` data source to look up a Fleet server host by `host_id`, by `name` or as the default host. ([#5519](https://github.com/elastic/terraform-provider-elasticstack/pull/5519))
+- Fix "Provider produced inconsistent result after apply" on `scheduled_task_id` when toggling `enabled` on `elasticstack_kibana_alerting_rule`. ([#5564](https://github.com/elastic/terraform-provider-elasticstack/pull/5564))
+- Add the `elasticstack_kibana_alerting_v2_rule` resource for managing Kibana Alerting v2 rules (Elastic Stack 9.6.0+). ([#5489](https://github.com/elastic/terraform-provider-elasticstack/pull/5489))
+- Send `kibana.headers` on Fleet requests by default, and add `fleet { headers }` to replace the inherited set; an explicit Fleet endpoint stops header inheritance. ([#5544](https://github.com/elastic/terraform-provider-elasticstack/pull/5544))
+- Fix `elasticstack_kibana_security_exception_item` with `namespace_type = "agnostic"` reporting a successful destroy while the item remained in Kibana. ([#5505](https://github.com/elastic/terraform-provider-elasticstack/pull/5505))
+- Fix `elasticstack_fleet_integration_policy` apply failing with "inconsistent result after apply: .output_id: was null" when `output_id` is unset in configuration but assigned on the policy outside Terraform, or removed from configuration. ([#5435](https://github.com/elastic/terraform-provider-elasticstack/pull/5435))
+- Stop `elasticstack_fleet_integration_policy` from failing with "Provider produced inconsistent result after apply" when `inputs` is configured as an empty map. ([#5500](https://github.com/elastic/terraform-provider-elasticstack/pull/5500))
+- Add `event_category_override` and `timestamp_field` to EQL rules in `elasticstack_kibana_security_detection_rule`. ([#5477](https://github.com/elastic/terraform-provider-elasticstack/pull/5477))
+
 ## [0.17.0] - 2026-11-10
 
 ### Breaking changes
@@ -1169,7 +1188,8 @@ resource "elasticstack_fleet_output" "output" {
 - Initial set of docs
 - CI integration
 
-[Unreleased]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.16.6...v0.17.0
 [0.16.6]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.16.5...v0.16.6
 [0.16.5]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.16.4...v0.16.5
