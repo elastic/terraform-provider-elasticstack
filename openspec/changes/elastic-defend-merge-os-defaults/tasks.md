@@ -139,20 +139,11 @@
 
 ## 7. Documentation
 
-- [x] 7.1 Update the `policy.windows`/`policy.mac`/`policy.linux` attribute descriptions in
-      `schema.go` to note that leaving an OS unconfigured keeps it null in state even though Kibana
-      stores a real default object for it server-side, that `terraform import` populates whatever OS
-      blocks the server has (no sticky-null suppression on import), and that an existing truncated
-      policy is repaired by the next apply that performs an update (for example a trivial change to
-      `description`; not `-replace`, which recreates the policy), not by an apply with an empty plan. Also
-      update the `advanced_settings` description in `schema.go` to say that removing it no longer clears
-      server values, that `advanced_settings = {}` clears them, and that a configured map owns the advanced
-      settings of every OS. The changelog is generated automatically from merged PRs
-      (`dev-docs/high-level/contributing.md`), so call out the `advanced_settings` removal behavior change in
-      the implementing PR's title or description. Regenerate provider docs per
-      `dev-docs/high-level/documentation.md` if the description change affects generated docs.
-      (Schema descriptions were intentionally not expanded; the behavior is described in the PR
-      description, which feeds the generated changelog.)
+- [x] 7.1 Call out the `advanced_settings` removal behavior change (removing it no longer clears server
+      values; `advanced_settings = {}` clears them; a configured map owns the advanced settings of every OS)
+      in the implementing PR's title or description, since the changelog is generated automatically from
+      merged PRs (`dev-docs/high-level/contributing.md`). The `schema.go` attribute descriptions and
+      generated provider docs are intentionally left unchanged.
 
 ## 8. Validation
 
