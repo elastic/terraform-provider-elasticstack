@@ -605,6 +605,68 @@ func TestAccResourceDataViewFieldAttrsUnplannedCount(t *testing.T) {
 	})
 }
 
+// TestAccResourceDataViewFieldAttrsEmptyMap covers a configuration that passes empty (non-null)
+// field_attrs and runtime_field_map, as a module does when nothing is configured for a view.
+// Popularity counts Kibana records must not produce plan changes or apply errors.
+func TestAccResourceDataViewFieldAttrsEmptyMap(t *testing.T) {
+	versionutils.SkipIfUnsupported(t, minFullDataviewSupport, versionutils.FlavorAny)
+
+	indexName := "fa-empty-" + sdkacctest.RandStringFromCharSet(6, sdkacctest.CharSetAlphaNum)
+	vars := config.Variables{
+		"index_name": config.StringVariable(indexName),
+	}
+	injectCounts := func(s *terraform.State) error {
+		for _, field := range []string{"@timestamp", "host.name", "_index"} {
+			if err := testAccInjectFieldCount(t, s, field, 3); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() { acctest.PreCheck(t) },
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+				Check:                    injectCounts,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       false,
+			},
+			{
+				// An unrelated update must still apply cleanly with counts on the server.
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("rename"),
+				ConfigVariables:          vars,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckFieldAttrsAbsent("@timestamp"),
+					testAccCheckFieldAttrsAbsent("host.name"),
+					testAccCheckFieldAttrsAbsent("_index"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("rename"),
+				ConfigVariables:          vars,
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       false,
+			},
+		},
+	})
+}
+
 func TestAccResourceDataViewDurationFieldFormat(t *testing.T) {
 	versionutils.SkipIfUnsupported(t, minFullDataviewSupport, versionutils.FlavorAny)
 
