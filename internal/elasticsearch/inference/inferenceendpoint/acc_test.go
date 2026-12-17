@@ -435,66 +435,6 @@ func TestAccResourceInferenceEndpointChunkingSettings(t *testing.T) {
 	})
 }
 
-// TestAccResourceInferenceEndpointUpdateWithoutSettingsChange verifies that an
-// update which changes none of the endpoint's settings succeeds. From 9.5.0
-// Elasticsearch rejects an update request that carries service settings it
-// cannot update in place, so unchanged service settings must not be resent.
-// No request reaches the inference service, so every step runs with the fake
-// API key.
-func TestAccResourceInferenceEndpointUpdateWithoutSettingsChange(t *testing.T) {
-	skipFunc := versionutils.CheckIfVersionIsUnsupported(inferenceendpoint.MinVersionPartialServiceSettingsUpdate)
-	if skip, err := skipFunc(); err != nil {
-		t.Fatalf("failed to check version: %v", err)
-	} else if skip {
-		t.Skipf("Test requires Elasticsearch v%s or higher", inferenceendpoint.MinVersionPartialServiceSettingsUpdate)
-	}
-
-	inferenceID := fmt.Sprintf("test-inference-%s", sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum))
-	apiKey, _ := inferenceEndpointTestAPIKey()
-
-	resource.Test(t, resource.TestCase{
-		PreCheck:     func() { acctest.PreCheck(t); skipValidateAndStart(t) },
-		CheckDestroy: checkInferenceEndpointDestroy,
-		Steps: []resource.TestStep{
-			{
-				ProtoV6ProviderFactories: acctest.Providers,
-				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
-				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "inference_id", inferenceID),
-					resource.TestCheckNoResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "timeouts.update"),
-				),
-			},
-			// Only the update timeout changes: an in-place update with nothing to send to Elasticsearch.
-			{
-				ProtoV6ProviderFactories: acctest.Providers,
-				ConfigDirectory:          acctest.NamedTestCaseDirectory("with_update_timeout"),
-				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(
-							"elasticstack_elasticsearch_inference_endpoint.test",
-							plancheck.ResourceActionUpdate,
-						),
-					},
-				},
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "inference_id", inferenceID),
-					resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "timeouts.update", "10m"),
-				),
-			},
-			// Re-plan with the same config must produce no diff.
-			{
-				ProtoV6ProviderFactories: acctest.Providers,
-				ConfigDirectory:          acctest.NamedTestCaseDirectory("with_update_timeout"),
-				ConfigVariables:          inferenceEndpointConfigVariables(inferenceID, apiKey),
-				PlanOnly:                 true,
-				ExpectNonEmptyPlan:       false,
-			},
-		},
-	})
-}
-
 // TestAccResourceInferenceEndpointSettingsReplacement verifies which changes of
 // service_settings and task_settings are planned as an update in place and
 // which as a replacement of the endpoint, and that a replacement removes the
@@ -776,6 +716,23 @@ func TestAccResourceInferenceEndpointUpdateReachesServiceValidation(t *testing.T
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
 				ConfigVariables:          vars("fake-key-1", "b"),
 				ExpectError:              updateReachedServiceValidation,
+			},
+			// Only the update timeout changes: an in-place update that sends no
+			// request at all, because the settings are unchanged.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("endpoint"),
+				ConfigVariables: func() config.Variables {
+					v := vars("fake-key-1", "a")
+					v["update_timeout"] = config.StringVariable("10m")
+					return v
+				}(),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("elasticstack_elasticsearch_inference_endpoint.test", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.TestCheckResourceAttr("elasticstack_elasticsearch_inference_endpoint.test", "timeouts.update", "10m"),
 			},
 		},
 	})

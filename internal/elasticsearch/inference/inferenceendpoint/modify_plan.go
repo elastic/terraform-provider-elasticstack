@@ -134,6 +134,19 @@ func (s updateSupport) updatesInPlace(service, key string) bool {
 // remove a key, and it updates only some service settings: which ones depends
 // on the service and the Elasticsearch version.
 func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	r.modifyPlan(ctx, req, resp, func(state, plan Data) (*clients.ElasticsearchScopedClient, diag.Diagnostics) {
+		return r.Client().GetElasticsearchClient(ctx, planningConnection(ctx, plan.ElasticsearchConnection, state.ElasticsearchConnection))
+	})
+}
+
+// modifyPlan is ModifyPlan with the Elasticsearch client lookup passed in, so
+// that a test can plan against a fake cluster.
+func (r *inferenceEndpointResource) modifyPlan(
+	ctx context.Context,
+	req resource.ModifyPlanRequest,
+	resp *resource.ModifyPlanResponse,
+	getClient func(state, plan Data) (*clients.ElasticsearchScopedClient, diag.Diagnostics),
+) {
 	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
 		return
 	}
@@ -160,7 +173,7 @@ func (r *inferenceEndpointResource) ModifyPlan(ctx context.Context, req resource
 		return
 	}
 
-	client, diags := r.Client().GetElasticsearchClient(ctx, planningConnection(ctx, plan.ElasticsearchConnection, state.ElasticsearchConnection))
+	client, diags := getClient(state, plan)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return

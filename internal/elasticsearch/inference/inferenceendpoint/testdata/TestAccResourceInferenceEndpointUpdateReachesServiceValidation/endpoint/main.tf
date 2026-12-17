@@ -14,6 +14,12 @@ variable "user" {
   type        = string
 }
 
+variable "update_timeout" {
+  description = "The update timeout"
+  type        = string
+  default     = null
+}
+
 provider "elasticstack" {
   elasticsearch {}
 }
@@ -32,4 +38,7 @@ resource "elasticstack_elasticsearch_inference_endpoint" "test" {
   task_settings = jsonencode({
     user = var.user
   })
+  timeouts = {
+    update = var.update_timeout
+  }
 }

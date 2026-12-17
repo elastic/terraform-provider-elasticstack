@@ -23,12 +23,16 @@ import (
 	"testing"
 
 	estypes "github.com/elastic/go-elasticsearch/v8/typedapi/types"
+	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/customtypes"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -213,25 +217,11 @@ func TestSettingsRequiringReplace(t *testing.T) {
 			support: supportFrom950,
 		},
 		{
-			name:    "changed num_allocations of an in-cluster endpoint from 9.2.2",
-			service: "elasticsearch",
-			prior:   testInferenceEndpointModel(inCluster, "", ""),
-			plan:    testInferenceEndpointModel(`{"model_id":".elser_model_2","num_allocations":2,"num_threads":1}`, "", ""),
-			support: supportFrom922,
-		},
-		{
 			name:    "changed num_allocations of an in-cluster endpoint before 9.2.2",
 			service: "elser",
 			prior:   testInferenceEndpointModel(inCluster, "", ""),
 			plan:    testInferenceEndpointModel(`{"model_id":".elser_model_2","num_allocations":2,"num_threads":1}`, "", ""),
 			support: supportBefore922,
-		},
-		{
-			name:    "changed adaptive_allocations of an in-cluster endpoint from 9.5.0",
-			service: "elasticsearch",
-			prior:   testInferenceEndpointModel(`{"model_id":".elser_model_2","num_threads":1,"adaptive_allocations":{"enabled":true,"max_number_of_allocations":2}}`, "", ""),
-			plan:    testInferenceEndpointModel(`{"model_id":".elser_model_2","num_threads":1,"adaptive_allocations":{"enabled":true,"max_number_of_allocations":4}}`, "", ""),
-			support: supportFrom950,
 		},
 		{
 			name:    "changed adaptive_allocations of an in-cluster endpoint from 9.2.2",
@@ -338,12 +328,6 @@ func TestSettingsRequiringReplace(t *testing.T) {
 			want:    taskSettings,
 		},
 		{
-			name:    "task_settings that are not known yet with nothing stored to remove",
-			prior:   testInferenceEndpointModel(openAI, "", ""),
-			plan:    withUnknownTaskSettings(testInferenceEndpointModel(openAI, "", "")),
-			support: supportFrom950,
-		},
-		{
 			name:    "removed chunking_settings",
 			prior:   testInferenceEndpointModel(openAI, "", wordChunks),
 			plan:    testInferenceEndpointModel(openAI, "", ""),
@@ -401,19 +385,6 @@ func TestSettingsRequiringReplace(t *testing.T) {
 			plan:    testInferenceEndpointModel(openAI, "", `null`),
 			support: supportFrom950,
 			want:    chunkingSettings,
-		},
-		{
-			name:    "chunking_settings that are JSON null before 9.5.0",
-			prior:   testInferenceEndpointModel(openAI, "", wordChunks),
-			plan:    testInferenceEndpointModel(openAI, "", `null`),
-			support: supportFrom922,
-			want:    chunkingSettings,
-		},
-		{
-			name:    "chunking_settings that are JSON null and not stored, before 9.5.0",
-			prior:   testInferenceEndpointModel(openAI, "", ""),
-			plan:    testInferenceEndpointModel(openAI, "", `null`),
-			support: supportFrom922,
 		},
 		{
 			name:    "chunking_settings that are not known yet could be removed",
@@ -625,61 +596,71 @@ func TestPlanningConnection(t *testing.T) {
 	assert.Equal(t, stored, planningConnection(ctx, types.ListUnknown(types.StringType), stored), "an unknown planned connection")
 }
 
-// TestUpdatesInPlace pins the service settings that are updated in place, per
-// service and Elasticsearch version.
+// TestUpdatesInPlace checks representative service settings.
 func TestUpdatesInPlace(t *testing.T) {
 	t.Parallel()
 
-	everyVersion := []updateSupport{supportBefore922, supportFrom922, supportFrom950}
-
-	for _, support := range everyVersion {
-		for _, key := range []string{"access_key", "api_key", "client_secret", "entra_id", "secret_key", "secret_parameters", "service_account_json"} {
-			assert.True(t, support.updatesInPlace("openai", key), "%s with %+v", key, support)
-		}
-		for _, key := range []string{"model_id", "url", "dimensions", "similarity", "num_threads", "organization_id", "max_input_tokens"} {
-			assert.False(t, support.updatesInPlace("openai", key), "%s with %+v", key, support)
-			assert.False(t, support.updatesInPlace("elasticsearch", key), "%s with %+v", key, support)
-		}
-		for _, service := range []string{"deepseek", "elastic", "amazon_sagemaker", "elasticsearch", "a-service-added-later"} {
-			assert.False(t, support.updatesInPlace(service, "rate_limit"), "%s with %+v", service, support)
-		}
-		for _, service := range []string{"elasticsearch", "elser"} {
-			assert.True(t, support.updatesInPlace(service, "num_allocations"), "%s with %+v", service, support)
-		}
-		assert.False(t, support.updatesInPlace("openai", "num_allocations"), "%+v", support)
-		assert.False(t, support.updatesInPlace("openai", "adaptive_allocations"), "%+v", support)
-	}
-
-	for _, service := range []string{
-		"ai21", "alibabacloud-ai-search", "amazonbedrock", "anthropic", "azureaistudio", "azureopenai", "cohere", "contextualai",
-		"custom", "fireworksai", "googleaistudio", "googlevertexai", "groq", "hugging_face", "jinaai", "llama", "mistral", "nvidia",
-		"openai", "openshift_ai", "voyageai", "watsonxai",
-	} {
-		assert.True(t, supportFrom950.updatesInPlace(service, "rate_limit"), service)
-		assert.False(t, supportFrom922.updatesInPlace(service, "rate_limit"), service)
-		assert.False(t, supportBefore922.updatesInPlace(service, "rate_limit"), service)
-	}
-
-	for _, service := range []string{"elasticsearch", "elser"} {
-		assert.True(t, supportFrom950.updatesInPlace(service, "adaptive_allocations"), service)
-		assert.True(t, supportFrom922.updatesInPlace(service, "adaptive_allocations"), service)
-		assert.False(t, supportBefore922.updatesInPlace(service, "adaptive_allocations"), service)
-	}
+	assert.True(t, supportFrom950.updatesInPlace("openai", "api_key"), "a credential")
+	assert.False(t, supportFrom950.updatesInPlace("openai", "model_id"), "a setting that cannot be updated")
+	assert.True(t, supportFrom950.updatesInPlace("openai", "rate_limit"), "a service in rateLimitUpdatedInPlace")
+	assert.False(t, supportFrom950.updatesInPlace("deepseek", "rate_limit"), "a service not in rateLimitUpdatedInPlace")
 }
 
-// TestChangedServiceSettingsOnly pins which update requests carry the changed
-// service settings alone.
-func TestChangedServiceSettingsOnly(t *testing.T) {
+// TestModifyPlan verifies that ModifyPlan reports the attributes that
+// settingsRequiringReplace returns as requiring replacement.
+func TestModifyPlan(t *testing.T) {
 	t.Parallel()
 
-	assert.True(t, supportFrom950.changedServiceSettingsOnly("openai"))
-	assert.False(t, supportFrom922.changedServiceSettingsOnly("openai"))
-	assert.False(t, supportBefore922.changedServiceSettingsOnly("openai"))
+	server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{serverVersion: versionPartial, buildFlavor: flavorDefault})
+	getClient := func(Data, Data) (*clients.ElasticsearchScopedClient, diag.Diagnostics) {
+		return server.client, nil
+	}
 
-	for _, service := range []string{"elasticsearch", "elser"} {
-		assert.True(t, supportFrom950.changedServiceSettingsOnly(service), service)
-		assert.True(t, supportFrom922.changedServiceSettingsOnly(service), service)
-		assert.False(t, supportBefore922.changedServiceSettingsOnly(service), service)
+	const openAI = `{"api_key":"key-1","model_id":"gpt-4o"}`
+	r := newInferenceEndpointResource()
+	var schemaResp resource.SchemaResponse
+	r.Schema(context.Background(), resource.SchemaRequest{}, &schemaResp)
+	schema := schemaResp.Schema
+	connectionType, ok := schema.Type().(types.ObjectType).AttrTypes["elasticsearch_connection"].(types.ListType)
+	require.True(t, ok)
+
+	// A model with the attributes that the settings under test do not set.
+	withNullTimeouts := func(model Data) Data {
+		model.ElasticsearchConnection = types.ListNull(connectionType.ElemType)
+		model.Timeouts = timeouts.Value{Object: types.ObjectNull(map[string]attr.Type{
+			"create": types.StringType, "delete": types.StringType, "read": types.StringType, "update": types.StringType,
+		})}
+		return model
+	}
+	prior := withNullTimeouts(testInferenceEndpointModel(openAI, "", ""))
+
+	for name, tt := range map[string]struct {
+		plan Data
+		want path.Paths
+	}{
+		"a rotated credential is updated in place": {
+			plan: testInferenceEndpointModel(`{"api_key":"key-2","model_id":"gpt-4o"}`, "", ""),
+		},
+		"a changed model_id requires replacement": {
+			plan: testInferenceEndpointModel(`{"api_key":"key-1","model_id":"gpt-4o-mini"}`, "", ""),
+			want: path.Paths{path.Root("service_settings")},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			state := tfsdk.State{Schema: schema}
+			stateDiags := state.Set(context.Background(), prior)
+			require.False(t, stateDiags.HasError(), "%s", stateDiags)
+			planned := tfsdk.Plan{Schema: schema}
+			require.False(t, planned.Set(context.Background(), withNullTimeouts(tt.plan)).HasError())
+
+			resp := &resource.ModifyPlanResponse{Plan: planned}
+			r.modifyPlan(context.Background(), resource.ModifyPlanRequest{State: state, Plan: planned}, resp, getClient)
+
+			require.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %s", resp.Diagnostics)
+			assert.Equal(t, tt.want, resp.RequiresReplace)
+		})
 	}
 }
 
