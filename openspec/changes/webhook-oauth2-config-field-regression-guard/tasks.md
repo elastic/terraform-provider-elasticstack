@@ -31,6 +31,7 @@
 - [ ] 3.2 Implementation PR: use a conventional title such as
       `test(kibana_action_connector): add webhook OAuth2 config field regression guard`, and do not
       hand-edit `CHANGELOG.md` (it is generated); a test-only change may carry `no-changelog`.
-- [ ] 3.3 Implementation PR: run `openspec-sync-specs` and `openspec-archive-change` (or
-      `openspec-verify-change`) so the REQ-017–REQ-018 scenario lands in
-      `openspec/specs/kibana-action-connector/spec.md` and this change is archived.
+- [ ] 3.3 Implementation PR: optionally run `openspec-verify-change` first, then run `openspec-sync-specs`
+      and `openspec-archive-change` so the REQ-017–REQ-018 scenario lands in
+      `openspec/specs/kibana-action-connector/spec.md` and this change is archived. Verification does
+      not replace archiving.
