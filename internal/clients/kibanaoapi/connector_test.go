@@ -147,7 +147,9 @@ func Test_connectorResponseToModel(t *testing.T) {
 				SpaceID:         "default",
 				Name:            "oauth-connector",
 				ConnectorTypeID: ".webhook",
-				ConfigJSON:      `{"accessTokenUrl":"https://auth.example.com/oauth/token","authType":"webhook-oauth2-client-credentials","clientId":"example-client-id","hasAuth":true,"method":"post","scope":"example-scope","url":"https://api.example.com/v1/alerts"}`,
+				ConfigJSON: `{"accessTokenUrl":"https://auth.example.com/oauth/token",` +
+					`"authType":"webhook-oauth2-client-credentials","clientId":"example-client-id",` +
+					`"hasAuth":true,"method":"post","scope":"example-scope","url":"https://api.example.com/v1/alerts"}`,
 			},
 			expectedError: nil,
 		},
