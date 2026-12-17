@@ -94,6 +94,12 @@ jobs:
       - name: Unit tests
         run: go test ./... -count=1 -parallel=4 -timeout=10m -skip '^TestAcc'
 
+      # The kbapi schema transform tests are excluded from `go test ./...` by a
+      # build constraint, so they need an explicit target.
+      - name: kbapi schema transform tests
+        if: ${{ !cancelled() }}
+        run: make kbapi-transform-test
+
   lint:
     name: Lint
     needs: classify

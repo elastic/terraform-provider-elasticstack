@@ -123,12 +123,38 @@ func buildCommonAPIRuleFields[T any](resourceID string, rule *T, exclude ...stri
 			continue
 		}
 
-		if !source.Type().ConvertibleTo(field.Type) {
+		converted, ok := convertAPIField(source, field.Type)
+		if !ok {
 			panic(fmt.Sprintf("securitydetectionrule: common API field %q type mismatch: want %s, got %s on %T", field.Name, field.Type, source.Type(), rule))
 		}
 
-		fieldsVal.Field(i).Set(source.Convert(field.Type))
+		fieldsVal.Field(i).Set(converted)
 	}
 
 	return fields
+}
+
+// convertAPIField converts source to target. Slices whose element types are not
+// directly convertible to each other (e.g. a slice of an anonymous struct, as
+// generated for some merged allOf schemas, versus a slice of the equivalent named
+// struct) are converted element by element.
+func convertAPIField(source reflect.Value, target reflect.Type) (reflect.Value, bool) {
+	if source.Type().ConvertibleTo(target) {
+		return source.Convert(target), true
+	}
+
+	if source.Kind() != reflect.Slice || target.Kind() != reflect.Slice || !source.Type().Elem().ConvertibleTo(target.Elem()) {
+		return reflect.Value{}, false
+	}
+
+	if source.IsNil() {
+		return reflect.Zero(target), true
+	}
+
+	out := reflect.MakeSlice(target, source.Len(), source.Len())
+	for i := range source.Len() {
+		out.Index(i).Set(source.Index(i).Convert(target.Elem()))
+	}
+
+	return out, true
 }

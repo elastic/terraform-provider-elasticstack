@@ -606,7 +606,6 @@ var transformers = []TransformFunc{
 	transformRemoveAnyOfWhenOneOfPresent,
 	fixDashboardPanelItemRefs,
 	fixVisByValueConfig,
-	transformRemoveAllOfObjectDefaults,
 	transformCollapseStringEnumAnyOf,
 	transformUnwrapSingleBranchAnyOf,
 	transformUnwrapAllOfContainingUnion,
@@ -1361,6 +1360,10 @@ func cloneSchemaValue(v any) any {
 // schema. Kibana wraps URL-only drilldowns in a one-item anyOf of allOf
 // members; oapi-codegen then emits a union item (`*_Drilldowns_Item`) instead
 // of the previous inline struct with Url/Label/Trigger/Type fields.
+//
+// Still required under `schema-merging-behavior: v3`: without it the provider's
+// drilldown consumers (SLO and synthetics panels) no longer compile. Removing it
+// means adopting the generated union type in those packages.
 func transformUnwrapSingleBranchAnyOf(schema *Schema) {
 	schema.Components.Iterate(func(key string, node Map) {
 		if !strings.HasSuffix(key, "drilldowns.items") {
@@ -1388,6 +1391,12 @@ func transformUnwrapSingleBranchAnyOf(schema *Schema) {
 // unions in allOf to add color/collapse_by; oapi-codegen then keeps only the
 // extra object and drops the union, so generated items lose field/operation and
 // the provider's *_Item types disappear.
+//
+// Still required under `schema-merging-behavior: v3`: without it generation fails
+// with `duplicate typename 'KibanaHTTPAPIsClassicFieldDefinitionConfig0'`, and
+// restricting it to the `$ref`-sibling schemas that cause that collision changes
+// the generated Lens `vis*NoESQL` types (merged color/collapse fields, different
+// discriminator cases) and breaks the lensxy tests.
 func transformUnwrapAllOfContainingUnion(schema *Schema) {
 	schema.Components.Iterate(func(_ string, node Map) {
 		allOf, ok := node.GetSlice("allOf")
@@ -1415,33 +1424,6 @@ func transformUnwrapAllOfContainingUnion(schema *Schema) {
 		}
 		delete(node, "allOf")
 		node.Set(unionKey, union)
-	})
-}
-
-// transformRemoveAllOfObjectDefaults strips object-valued `default` keys from
-// allOf members. oapi-codegen refuses to merge allOf schemas when more than one
-// default is present ("merging two sets of defaults is undefined"), which Kibana
-// now emits on dashboard drilldown configs (object default plus per-property defaults).
-func transformRemoveAllOfObjectDefaults(schema *Schema) {
-	schema.Components.Iterate(func(_ string, node Map) {
-		allOf, ok := node.GetSlice("allOf")
-		if !ok {
-			return
-		}
-		for _, item := range allOf {
-			itemMap, ok := asSchemaMap(item)
-			if !ok {
-				continue
-			}
-			def, exists := itemMap["default"]
-			if !exists {
-				continue
-			}
-			switch def.(type) {
-			case Map, map[string]any:
-				delete(itemMap, "default")
-			}
-		}
 	})
 }
 

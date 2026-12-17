@@ -24,6 +24,10 @@ generate: ## Generate the API
 	go tool github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen -config oapi-config.yaml ./oas-filtered.yaml
 
 
+.PHONY: test
+test: ## Run the schema transform unit tests
+	go test $(ROOT_DIR)/transform_schema.go $(ROOT_DIR)/transform_schema_test.go
+
 .PHONY: clean
 clean: ## Remove any downloaded files
 	rm -rf oas.yaml oas-filtered.yaml
