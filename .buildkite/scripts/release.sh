@@ -15,7 +15,7 @@ chmod 700 "$GNUPG_HOME_DIR"
 printf 'default-cache-ttl 0\nmax-cache-ttl 0\n' > "$GNUPG_HOME_DIR/gpg-agent.conf"
 gpgconf --kill gpg-agent
 trap 'gpgconf --kill gpg-agent || true' EXIT
-echo -n "$GPG_PRIVATE_SECRET" | base64 --decode | gpg --import --batch --yes
+base64 --decode <<<"$GPG_PRIVATE_SECRET" | gpg --import --batch --yes
 
 echo "--- Release the binaries"
 make release
