@@ -25,6 +25,6 @@ resource "elasticstack_elasticsearch_inference_endpoint" "test" {
   })
   chunking_settings = jsonencode({
     strategy       = "sentence"
-    max_chunk_size = 250
+    max_chunk_size = 100
   })
 }

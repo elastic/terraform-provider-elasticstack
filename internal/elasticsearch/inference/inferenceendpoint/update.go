@@ -31,16 +31,24 @@ func updateInferenceEndpoint(ctx context.Context, client *clients.ElasticsearchS
 	plan := req.Plan
 	resourceID := req.WriteID
 
-	update, modelDiags := plan.toUpdateModel(ctx)
+	support, versionDiags := readUpdateSupport(ctx, client)
+	diags.Append(versionDiags...)
+	if diags.HasError() {
+		return entitycore.WriteResult[Data]{Model: plan}, diags
+	}
+
+	update, modelDiags := plan.toUpdateModel(ctx, req.Prior, support)
 	diags.Append(modelDiags...)
 	if diags.HasError() {
 		return entitycore.WriteResult[Data]{Model: plan}, diags
 	}
 
-	diags.Append(elasticsearch.UpdateInferenceEndpoint(ctx, client, resourceID, plan.TaskType.ValueString(), update)...)
-	if diags.HasError() {
+	// The Update API rejects an empty request. Without anything to send, such
+	// as when only timeouts changed, there is nothing to update.
+	if len(update.ServiceSettings) == 0 && len(update.TaskSettings) == 0 && update.ChunkingSettings == nil {
 		return entitycore.WriteResult[Data]{Model: plan}, diags
 	}
 
+	diags.Append(elasticsearch.UpdateInferenceEndpoint(ctx, client, resourceID, plan.TaskType.ValueString(), update)...)
 	return entitycore.WriteResult[Data]{Model: plan}, diags
 }
