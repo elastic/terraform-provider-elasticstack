@@ -39,7 +39,7 @@ Lens shape (see `design.md`).
   common rule field that is a slice of struct values converts element-by-element instead of via a
   single whole-slice `reflect.Value.Convert`, preserving the nil-vs-empty-slice distinction and every
   element's values. Under `v3`, the generated rule response structs emit a shared composed field (for
-  example `RequiredFields`) as an inline anonymous `[]struct{...}`, while the shared common-fields
+  example `RequiredFields`, as observed in a maintainer-run regeneration; task 5.1 confirms it) as an inline anonymous `[]struct{...}`, while the shared common-fields
   struct uses a named slice type; the two slice types are not convertible as a whole even though their
   elements are, which hits this function's existing deliberate panic (`common_props.go:126-128`)
   instead of a compile error.

@@ -135,8 +135,10 @@ neither that variant nor any other declares; `lenient-union-accessors: true` rem
 entirely, so `AsVariantA()` behaves like `v1`/`v2` and simply ignores the extra property.
 
 This directly grounds the "unknown property in a response still decodes" requirement. It matters for
-Kibana response union variants that declare `additionalProperties: false` in the spec. A regeneration
-of the real spec under `v3` without the flag produced 918 strict `As*` accessors that return
+Kibana response union variants that declare `additionalProperties: false` in the spec. The numbers in
+this paragraph are **not from this workflow run's sandbox probes**: they come from a maintainer-run
+regeneration of the real spec outside this workflow (`github_ref` `cca2b0fef5ff788f5c69343020619c82683163a1` (the ref pinned in `generated/kbapi/Makefile`), `oapi-codegen` v2.9.0, on the
+implementation branch for this change). That regeneration under `v3` without the flag produced 918 strict `As*` accessors that return
 `... doesn't allow the property %q`, against none on `main`, and the provider calls 72 of them
 outside tests on Kibana response paths (dashboard panels, Vis by-value panels, DiscoverSession tabs,
 Fleet secrets). Generating the same spec with `output-options.lenient-union-accessors: true` produced
@@ -159,7 +161,10 @@ convertible, so `[]A` to `[]B` is not a valid whole-slice conversion while `A` t
 response structs for every supported rule type emit the shared composed field (for example
 `RequiredFields`) as an inline `[]struct{...}`, while `commonAPIRuleFields` uses the named
 `SecurityDetectionsAPIRequiredFieldArray`. The whole-slice `ConvertibleTo` is therefore false and
-the function's existing panic fires — which the human direction confirms happens under `v3`.
+the function's existing panic fires — which the human direction confirms happens under `v3`. The
+inline-`[]struct{...}` shape for `RequiredFields` is attributed to the same maintainer-run regeneration
+(`github_ref` `cca2b0fef5ff788f5c69343020619c82683163a1` (the ref pinned in `generated/kbapi/Makefile`)); it was not reproduced in this sandbox, so task 5.1 still has the implementer
+confirm it rather than assume it.
 
 This proposal's fix is architectural: when the whole-slice conversion is not possible but both
 sides are slices whose element types are convertible, allocate a destination slice sized to the

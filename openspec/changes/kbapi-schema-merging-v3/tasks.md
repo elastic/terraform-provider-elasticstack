@@ -30,7 +30,7 @@
 
 ## 4. Verify lenient union decoding under `v3`
 
-- [ ] 4.1 Regenerate under `v3` with and without `output-options.lenient-union-accessors` and record how many strict `As*` accessors each produces, and how many the provider calls on Kibana response paths (a regeneration of the real spec produced 918 and 72 respectively without the flag, and none with it)
+- [ ] 4.1 Regenerate under `v3` with and without `output-options.lenient-union-accessors` and record how many strict `As*` accessors each produces, and how many the provider calls on Kibana response paths (a maintainer-run regeneration of the real spec at the pinned `github_ref` produced 918 and 72 respectively without the flag, and none with it; treat these as expected values to confirm, not as already verified in this change)
 - [ ] 4.2 For at least one such variant, add or extend a unit test that decodes a response JSON payload
       containing a property not declared by the matched variant, asserting the `As*` accessor succeeds
       instead of erroring
@@ -38,7 +38,7 @@
 
 ## 5. Fix the security-detection-rule common-field conversion panic
 
-- [ ] 5.1 Regenerate under `v3` and identify which `commonAPIRuleFields` field(s) in `internal/kibana/security_detection_rule/models_common_rule_fields.go` hit the case where the source is an inline anonymous slice and the target is a named slice type (`RequiredFields` is expected)
+- [ ] 5.1 Regenerate under `v3` and identify which `commonAPIRuleFields` field(s) in `internal/kibana/security_detection_rule/models_common_rule_fields.go` hit the case where the source is an inline anonymous slice and the target is a named slice type (`RequiredFields` is expected, per a maintainer-run regeneration; confirm it rather than assuming it)
 - [ ] 5.2 Change `buildCommonAPIRuleFields` (`internal/kibana/security_detection_rule/common_props.go`) so that when a common field's source and target are both slices, the whole-slice `ConvertibleTo` check fails and the element types are convertible, it converts element by element — preserving a nil source slice as nil, an empty-but-non-nil source slice as empty-but-non-nil, and every element's values; keep the existing panic when the element types are not convertible
 - [ ] 5.3 Add unit tests exercising this path directly (a slice of an inline anonymous struct converting to a named slice type), covering: nil source, empty source, a populated source with multiple elements, and a non-convertible element type still failing the conversion check
 - [ ] 5.4 Confirm `buildCommonRuleProps` (the write-path counterpart in the same file) does not need an
