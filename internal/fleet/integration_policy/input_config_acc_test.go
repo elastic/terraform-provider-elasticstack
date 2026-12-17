@@ -47,6 +47,7 @@ import (
 const (
 	integrationPolicyResourceAddress = "elasticstack_fleet_integration_policy.test_policy"
 	outOfBandConfigKey               = "tf_acc_out_of_band"
+	concurrentConfigKey              = "tf_acc_concurrent"
 )
 
 // readTypedPolicyInputs reads the integration policy referenced by the given
@@ -248,17 +249,19 @@ func TestAccResourceIntegrationPolicyPreservesInputConfigWithOutput(t *testing.T
 
 // typedUpdateProxy forwards requests to Kibana and intercepts typed
 // (non-simplified) package policy updates, which is how the input config is
-// written back. While failing is set, it answers them with an error instead of
-// forwarding them, so that writing the config back fails after the simplified
-// update has been applied. When writeBefore is set, it writes the policy itself
-// once, before it forwards the next typed update, as another client would
-// between the restoring read and the restoring update, and records that in
-// wroteBefore.
+// written back, and counts them in typedUpdates. While failing is set, it
+// answers them with an error instead of forwarding them, so that writing the
+// config back fails after the simplified update has been applied. When
+// writeBefore is set, it adds a key to the input config of the policy once,
+// before it forwards the next typed update, as another client (for example
+// Osquery assigning a pack) would between the restoring read and the restoring
+// update, and records that in wroteBefore.
 type typedUpdateProxy struct {
-	server      *httptest.Server
-	failing     atomic.Bool
-	writeBefore atomic.Bool
-	wroteBefore atomic.Bool
+	server       *httptest.Server
+	failing      atomic.Bool
+	writeBefore  atomic.Bool
+	wroteBefore  atomic.Bool
+	typedUpdates atomic.Int32
 }
 
 // newTypedUpdateProxy starts a typedUpdateProxy in front of the Kibana of the
@@ -285,6 +288,9 @@ func newTypedUpdateProxy(t *testing.T) *typedUpdateProxy {
 		typedPackagePolicyUpdate := r.Method == http.MethodPut &&
 			strings.Contains(r.URL.Path, "/api/fleet/package_policies/") &&
 			r.URL.Query().Get("format") != "simplified"
+		if typedPackagePolicyUpdate {
+			proxy.typedUpdates.Add(1)
+		}
 		if proxy.failing.Load() && typedPackagePolicyUpdate {
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusInternalServerError)
@@ -292,7 +298,7 @@ func newTypedUpdateProxy(t *testing.T) *typedUpdateProxy {
 			return
 		}
 		if typedPackagePolicyUpdate && proxy.writeBefore.CompareAndSwap(true, false) {
-			if err := writePackagePolicyUnchanged(r.Context(), apiClient.GetFleetClient(), path.Base(r.URL.Path)); err != nil {
+			if err := addInputConfigKeyOutOfBand(r.Context(), apiClient.GetFleetClient(), path.Base(r.URL.Path)); err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
 			}
@@ -309,20 +315,155 @@ func newTypedUpdateProxy(t *testing.T) *typedUpdateProxy {
 	return proxy
 }
 
-// writePackagePolicyUnchanged sends a typed update that changes nothing. Kibana
-// still gives the policy a new revision and a new version token.
-func writePackagePolicyUnchanged(ctx context.Context, client *fleet.Client, policyID string) error {
+// typedUpdateBody returns the body of a typed update that writes the inputs of
+// policy back as read, with compiled fields removed and mutate, when not nil,
+// applied to each input. It carries the agent policy assignment and the output
+// as read, since Kibana 8.x clears them on a typed update that omits them, and
+// the given version token.
+func typedUpdateBody(policy *kbapi.PackagePolicy, versionToken *string, mutate func(input map[string]any)) ([]byte, error) {
+	data, err := json.Marshal(policy.Inputs)
+	if err != nil {
+		return nil, err
+	}
+	var inputs []map[string]any
+	if err := json.Unmarshal(data, &inputs); err != nil {
+		return nil, err
+	}
+	for _, input := range inputs {
+		delete(input, "compiled_input")
+		streams, _ := input["streams"].([]any)
+		for _, st := range streams {
+			if stream, ok := st.(map[string]any); ok {
+				delete(stream, "compiled_stream")
+			}
+		}
+		if mutate != nil {
+			mutate(input)
+		}
+	}
+	return json.Marshal(struct {
+		PolicyID  *string          `json:"policy_id,omitempty"`
+		PolicyIDs *[]string        `json:"policy_ids,omitempty"`
+		OutputID  *string          `json:"output_id,omitempty"`
+		Version   *string          `json:"version,omitempty"`
+		Inputs    []map[string]any `json:"inputs"`
+	}{policy.PolicyId, policy.PolicyIds, policy.OutputId, versionToken, inputs})
+}
+
+// addInputConfigKeyOutOfBand adds concurrentConfigKey to the config of every
+// input of the policy through the typed Fleet API, without a version token, as
+// another Kibana feature would.
+func addInputConfigKeyOutOfBand(ctx context.Context, client *fleet.Client, policyID string) error {
 	policy, diags := fleet.GetPackagePolicyTyped(ctx, client, policyID, "")
 	if diags.HasError() || policy == nil {
 		return fmt.Errorf("error reading policy %q: %v", policyID, diags)
 	}
-	// Kibana 8.x clears policy_id and output_id on a typed update that omits
-	// them, so both are sent back as read.
-	req := kbapi.PackagePolicyUpdateRequestTypedInputs{PolicyId: policy.PolicyId, PolicyIds: policy.PolicyIds, OutputId: policy.OutputId}
-	if _, diags := fleet.UpdatePackagePolicyTyped(ctx, client, policyID, "", req); diags.HasError() {
+	body, err := typedUpdateBody(policy, nil, func(input map[string]any) {
+		cfg, _ := input["config"].(map[string]any)
+		if cfg == nil {
+			cfg = map[string]any{}
+		}
+		cfg[concurrentConfigKey] = map[string]any{"value": "concurrent-marker"}
+		input["config"] = cfg
+	})
+	if err != nil {
+		return err
+	}
+	if _, diags := fleet.UpdatePackagePolicyTypedJSON(ctx, client, policyID, "", body); diags.HasError() {
 		return fmt.Errorf("error writing policy %q: %v", policyID, diags)
 	}
 	return nil
+}
+
+// checkConcurrentInputConfig asserts whether the key added by
+// addInputConfigKeyOutOfBand is present on the server.
+func checkConcurrentInputConfig(present bool) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		_, inputs, err := readTypedPolicyInputs(s, integrationPolicyResourceAddress)
+		if err != nil {
+			return err
+		}
+		if len(inputs) == 0 {
+			return fmt.Errorf("policy has no inputs")
+		}
+		for _, input := range inputs {
+			cfg, _ := input["config"].(map[string]any)
+			entry, _ := cfg[concurrentConfigKey].(map[string]any)
+			switch found := entry["value"] == "concurrent-marker"; {
+			case present && !found:
+				return fmt.Errorf("input %v lost the config key %q written by another client during the update", input["type"], concurrentConfigKey)
+			case !present && found:
+				return fmt.Errorf("input %v still has the config key %q, which the restoring update was expected to replace", input["type"], concurrentConfigKey)
+			}
+		}
+		return nil
+	}
+}
+
+// minVersionVersionTokenEnforced is the first stack version whose Kibana
+// answers a package policy update that carries an outdated version token with
+// 409. 8.19.23, 9.4.2 and 9.5.6 accept the token and overwrite.
+var minVersionVersionTokenEnforced = version.Must(version.NewVersion("9.6.0"))
+
+// probeOutdatedVersionToken records in rejects whether Kibana rejects a typed
+// update of the test integration policy that carries an outdated version
+// token. It reads the policy, writes it unchanged so that the token of that
+// read is outdated, then sends the inputs as read with that token. A stack that
+// accepts the token writes them back unchanged. A stack from
+// minVersionVersionTokenEnforced on (a pre-release counts as its release, so
+// 9.6.0-SNAPSHOT as 9.6.0) must reject it.
+func probeOutdatedVersionToken(rejects *atomic.Bool) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[integrationPolicyResourceAddress]
+		if !ok {
+			return fmt.Errorf("resource %q not found in state", integrationPolicyResourceAddress)
+		}
+		policyID := rs.Primary.Attributes["policy_id"]
+		ctx := context.Background()
+		apiClient, err := clients.NewAcceptanceTestingKibanaScopedClient()
+		if err != nil {
+			return err
+		}
+		client := apiClient.GetFleetClient()
+		policy, diags := fleet.GetPackagePolicyTyped(ctx, client, policyID, "")
+		if diags.HasError() || policy == nil {
+			return fmt.Errorf("error reading policy %q: %v", policyID, diags)
+		}
+		unchanged, err := typedUpdateBody(policy, nil, nil)
+		if err != nil {
+			return err
+		}
+		if _, diags := fleet.UpdatePackagePolicyTypedJSON(ctx, client, policyID, "", unchanged); diags.HasError() {
+			return fmt.Errorf("error writing policy %q: %v", policyID, diags)
+		}
+		outdated, err := typedUpdateBody(policy, policy.Version, nil)
+		if err != nil {
+			return err
+		}
+		_, status, diags := fleet.UpdatePackagePolicyTypedJSONOnce(ctx, client, policyID, "", outdated)
+		switch status {
+		case http.StatusConflict:
+			rejects.Store(true)
+		case http.StatusOK:
+			rejects.Store(false)
+		default:
+			return fmt.Errorf("unexpected answer to an update with an outdated version token: HTTP %d: %v", status, diags)
+		}
+
+		esClient, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+		if err != nil {
+			return err
+		}
+		serverVersion, _, diags := clients.AcceptanceServerInfo(ctx, esClient)
+		if diags.HasError() {
+			return fmt.Errorf("error reading the stack version: %v", diags)
+		}
+		if serverVersion.Core().GreaterThanOrEqual(minVersionVersionTokenEnforced) && !rejects.Load() {
+			return fmt.Errorf("stack %s accepted an update with an outdated version token; Kibana %s and later reject it",
+				serverVersion, minVersionVersionTokenEnforced)
+		}
+		return nil
+	}
 }
 
 // TestAccResourceIntegrationPolicyRestoreFailureSavesState verifies that when
@@ -373,22 +514,34 @@ func TestAccResourceIntegrationPolicyRestoreFailureSavesState(t *testing.T) {
 	})
 }
 
-// TestAccResourceIntegrationPolicyRestoresAfterConcurrentWrite verifies that
-// the input config is written back when another client writes the policy
-// between the restoring read and the restoring update. Kibana 9.6.0 rejects an
-// update that carries the version token of an earlier read, so the restoring
-// update must not carry one. Earlier stacks accept a stale token: there the
-// test passes with or without it, and only shows that such a write does not
-// break the restore.
+// TestAccResourceIntegrationPolicyRestoresAfterConcurrentWrite verifies what
+// happens when another client adds input config between the restoring read and
+// the restoring update, which carries the version token of the restoring read.
+// The first step probes whether the stack rejects an outdated token (Kibana
+// 9.6.0 and later do). If it does, the resource reads the policy again after
+// the 409 and writes the config back on top of the other write, so both
+// survive. If it does not, the restoring update replaces the other write's
+// inputs, and the resource reports that as an error after saving state.
 func TestAccResourceIntegrationPolicyRestoresAfterConcurrentWrite(t *testing.T) {
 	acctest.SkipIfNotAcceptanceTest(t)
-	versionutils.SkipIfUnsupported(t, minVersionIntegrationPolicy, versionutils.FlavorAny)
+	versionutils.SkipIfUnsupported(t, minVersionIntegrationPolicy, versionutils.FlavorStateful)
 
 	proxy := newTypedUpdateProxy(t)
+	var rejectsOutdatedToken atomic.Bool
 
 	policyName := sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)
 	vars := func() config.Variables {
 		return config.Variables{"policy_name": config.StringVariable(policyName)}
+	}
+	startConcurrentWrite := func() {
+		proxy.typedUpdates.Store(0)
+		proxy.writeBefore.Store(true)
+	}
+	checkWroteBefore := func(*terraform.State) error {
+		if !proxy.wroteBefore.Load() {
+			return fmt.Errorf("the policy was not written before the restoring update")
+		}
+		return nil
 	}
 
 	resource.Test(t, resource.TestCase{
@@ -402,22 +555,65 @@ func TestAccResourceIntegrationPolicyRestoresAfterConcurrentWrite(t *testing.T) 
 				Check: resource.ComposeTestCheckFunc(
 					setInputConfigOutOfBand(),
 					checkOutOfBandInputConfig(),
+					probeOutdatedVersionToken(&rejectsOutdatedToken),
 				),
 			},
 			{
-				PreConfig:                func() { proxy.writeBefore.Store(true) },
+				// The stack rejects an outdated token: the rejected restoring
+				// update is retried on top of the other write.
+				SkipFunc:                 func() (bool, error) { return !rejectsOutdatedToken.Load(), nil },
+				PreConfig:                startConcurrentWrite,
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
 				ConfigVariables:          vars(),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(integrationPolicyResourceAddress, "description", "IntegrationPolicyTest Policy updated"),
+					checkWroteBefore,
 					func(*terraform.State) error {
-						if !proxy.wroteBefore.Load() {
-							return fmt.Errorf("the policy was not written before the restoring update")
+						if n := proxy.typedUpdates.Load(); n < 2 {
+							return fmt.Errorf("expected the rejected restoring update to be retried, got %d typed updates", n)
 						}
 						return nil
 					},
 					checkOutOfBandInputConfig(),
+					checkConcurrentInputConfig(true),
+				),
+			},
+			{
+				// The stack accepts an outdated token: the overwrite is reported.
+				SkipFunc:                 func() (bool, error) { return rejectsOutdatedToken.Load(), nil },
+				PreConfig:                startConcurrentWrite,
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          vars(),
+				ExpectError:              regexp.MustCompile(`Integration policy write by another client overwritten`),
+			},
+			{
+				// The update was applied and its state saved, error or not.
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          vars(),
+				PlanOnly:                 true,
+			},
+			{
+				// Nothing to change: this only runs the checks against the server.
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          vars(),
+				Check: resource.ComposeTestCheckFunc(
+					checkWroteBefore,
+					checkOutOfBandInputConfig(),
+					func(s *terraform.State) error {
+						if rejectsOutdatedToken.Load() {
+							return checkConcurrentInputConfig(true)(s)
+						}
+						// The error was not a false alarm: the single restoring
+						// update replaced the other write.
+						if n := proxy.typedUpdates.Load(); n != 1 {
+							return fmt.Errorf("expected exactly one restoring update, got %d typed updates", n)
+						}
+						return checkConcurrentInputConfig(false)(s)
+					},
 				),
 			},
 		},

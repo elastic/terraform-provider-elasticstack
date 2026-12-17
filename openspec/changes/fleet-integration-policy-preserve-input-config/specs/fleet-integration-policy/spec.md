@@ -72,7 +72,7 @@ After the update succeeds, the resource SHALL read the policy again in the typed
 
 ### Requirement: Update — restoring write (REQ-034)
 
-When at least one value was restored, the resource SHALL submit one typed update containing only `policy_id`, `policy_ids` and `output_id` from the preceding read and the `inputs` array as read, with compiled fields removed, and no `version` token. When nothing was restored, it SHALL NOT submit a further update. Errors from the restoring read or update SHALL be returned, and a policy that is not found by the restoring read SHALL be an error.
+When at least one value was restored, the resource SHALL submit a typed update containing only `policy_id`, `policy_ids`, `output_id` and the `version` token from the preceding read and the `inputs` array as read, with compiled fields removed. When nothing was restored, it SHALL NOT submit a further update. Errors from the restoring read or update SHALL be returned, and a policy that is not found by the restoring read SHALL be an error.
 
 #### Scenario: Config survives unchanged
 
@@ -98,21 +98,13 @@ When at least one value was restored, the resource SHALL submit one typed update
 - **WHEN** the resource restores the `config`
 - **THEN** it SHALL return an error and SHALL NOT submit an update
 
-#### Scenario: Restoring write carries only agent policy assignment, output and inputs
+#### Scenario: Restoring write carries only agent policy assignment, output, version and inputs
 
 - **GIVEN** an update that removed input `config`
 - **WHEN** the resource restores it
-- **THEN** the restoring request body SHALL contain only `policy_id`, `policy_ids`, `output_id` and `inputs`
+- **THEN** the restoring request body SHALL contain only `policy_id`, `policy_ids`, `output_id`, `version` and `inputs`
 - **AND** fields not in the request, such as `name` and `description`, SHALL be left unchanged on the server
-- **AND** `policy_id`, `policy_ids` and `output_id` SHALL keep the values from the preceding read
-
-#### Scenario: Policy written between the restoring read and the restoring write
-
-- **GIVEN** an update that removed input `config`
-- **AND** another client writes the policy after the restoring read
-- **WHEN** the resource submits the restoring update
-- **THEN** the restoring update SHALL NOT carry a `version` token
-- **AND** the `config` SHALL be restored without an error
+- **AND** `policy_id`, `policy_ids`, `output_id` and `version` SHALL keep the values from the preceding read
 
 #### Scenario: Output kept on stacks that clear an omitted output_id
 
@@ -122,7 +114,7 @@ When at least one value was restored, the resource SHALL submit one typed update
 
 ### Requirement: Update — warn when the policy was written since the snapshot (REQ-035)
 
-When a restoring write is needed and the `revision` of the restoring read is not the snapshot's `revision` plus one, the policy was also written after the snapshot. The resource SHALL then add a warning that names the policy and the revisions and states that `config` removed by that other write may have been restored. It SHALL still submit the restoring update, and SHALL NOT fail the update for this reason.
+When a restoring write is needed and the `revision` of the read it is based on is not the snapshot's `revision` plus one, the resource SHALL add a warning naming the policy and the revisions, stating that `config` removed by another write since the snapshot may have been restored and that `config` added by a write before the update was not written back. It SHALL still submit the restoring update and SHALL NOT fail the update for this reason.
 
 #### Scenario: Pack removed between the snapshot and the update
 
@@ -131,6 +123,14 @@ When a restoring write is needed and the `revision` of the restoring read is not
 - **WHEN** the resource restores the `config`
 - **THEN** it SHALL add a warning naming the policy and the revisions
 - **AND** it SHALL submit the restoring update, which carries `pack-1` and `pack-2`
+- **AND** the update SHALL NOT fail
+
+#### Scenario: Policy written after the restoring read
+
+- **GIVEN** a stack whose Kibana rejects a package policy update with an outdated `version` token
+- **AND** another client writes the policy after the restoring read
+- **WHEN** the resource reads the policy again after Kibana rejected the restoring update, which leaves the `revision` unchanged
+- **THEN** it SHALL add a warning naming the policy and the revisions
 - **AND** the update SHALL NOT fail
 
 ### Requirement: Update — save state, then report `config` that could not be restored (REQ-036)
@@ -158,3 +158,49 @@ When the restoring read or the restoring update fails after the simplified updat
 - **WHEN** the restoring update fails
 - **THEN** the resource SHALL return the restoring update error
 - **AND** an error stating that the removed `config` was not written back and that re-running apply does not restore it
+
+#### Scenario: Every restoring update rejected
+
+- **GIVEN** recorded `config` that the simplified update removed
+- **WHEN** Kibana answers each of the 5 restoring updates with 409
+- **THEN** the resource SHALL return an error saying the restoring update was rejected on each attempt
+- **AND** an error stating that the removed `config` was not written back and that re-running apply does not restore it
+
+### Requirement: Update — report a write overwritten by the restoring update (REQ-037)
+
+When the `revision` of the restoring update's response is not the `revision` of the read it is based on plus one, Kibana accepted an outdated `version` token (Kibana before 9.6.0 does) and the restoring update replaced a write made in between. After saving state as in REQ-036, the resource SHALL return an error naming the policy and the revisions and stating that `config` added by that write may be lost. It SHALL NOT add the config not restored error.
+
+#### Scenario: Pack added by another client during the restore on a stack that accepts an outdated token
+
+- **GIVEN** a stack whose Kibana accepts a package policy update with an outdated `version` token
+- **AND** an update that removed input `config`
+- **AND** another client adds a key to the input `config` after the restoring read and before the restoring update
+- **WHEN** the resource restores the `config`
+- **THEN** the restored `config` SHALL be on the server
+- **AND** the apply SHALL fail with an error naming the policy and the revisions
+- **AND** a plan with the same configuration SHALL show no changes
+
+### Requirement: Update — retry a rejected restoring write (REQ-038)
+
+When Kibana answers the restoring update with 409, the resource SHALL read the policy again, merge the recorded `config` into that read and, when that restored anything, submit the restoring update again based on the new read, for at most 5 restoring updates in total. A 409 on the last attempt SHALL be an error.
+
+#### Scenario: Config added between the restoring read and the restoring write is kept
+
+- **GIVEN** a stack whose Kibana rejects a package policy update with an outdated `version` token (9.6.0 and later)
+- **AND** an update that removed input `config`
+- **AND** another client adds a key to the input `config` after the restoring read
+- **WHEN** the resource submits the restoring update and Kibana rejects it with 409
+- **THEN** the resource SHALL read the policy again and submit the restoring update again
+- **AND** the input `config` SHALL contain both the restored `config` and the key added by the other client
+
+#### Scenario: Nothing left to restore after a rejected restoring write
+
+- **GIVEN** a restoring update rejected with 409
+- **WHEN** the policy read again already contains the recorded `config`
+- **THEN** the resource SHALL NOT submit another restoring update
+
+#### Scenario: Every restoring write rejected
+
+- **GIVEN** an update that removed input `config`
+- **WHEN** Kibana answers each of the 5 restoring updates with 409
+- **THEN** the resource SHALL return an error

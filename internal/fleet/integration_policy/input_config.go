@@ -21,10 +21,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"time"
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
+	"github.com/elastic/terraform-provider-elasticstack/internal/asyncutils"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/fleet"
+	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanautil"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 // The simplified (mapped-inputs) package policy API used by Update only
@@ -272,7 +277,31 @@ type restoringRequest struct {
 	PolicyID  *string          `json:"policy_id,omitempty"`
 	PolicyIDs *[]string        `json:"policy_ids,omitempty"`
 	OutputID  *string          `json:"output_id,omitempty"`
+	Version   *string          `json:"version,omitempty"`
 	Inputs    []map[string]any `json:"inputs"`
+}
+
+// restoreBackoff bounds the read, merge and write cycles of the restore. A
+// cycle is repeated when Kibana answers the restoring write with 409: the
+// policy was written by someone else after the restoring read, or Kibana hit a
+// conflict of its own (see kibanautil.ConflictRetry). Tests shorten it.
+var restoreBackoff = asyncutils.BackoffConfig{
+	Initial:     500 * time.Millisecond,
+	Max:         4 * time.Second,
+	MaxAttempts: kibanautil.ConflictMaxAttempts,
+	Jitter:      0.5,
+}
+
+// restoreAttempt is the outcome of one read, merge and write cycle.
+type restoreAttempt struct {
+	// read is the restoring read, nil when it failed.
+	read *kbapi.PackagePolicy
+	// written is the response of the restoring write, nil when no write was
+	// sent or it failed.
+	written *kbapi.PackagePolicy
+	// status is the HTTP status of the restoring write, 0 when none was sent.
+	status int
+	diags  diag.Diagnostics
 }
 
 // readInputConfigSnapshot reads the package policy in the typed format and
@@ -297,79 +326,154 @@ func readInputConfigSnapshot(ctx context.Context, client *fleet.Client, policyID
 	return snapshot, diags
 }
 
-// restorePreservedInputConfig writes back any input or stream config that the
-// simplified update removed. The restoring request carries only the agent
-// policy assignment, the output and the inputs. It issues no request when the
-// snapshot is empty, and no update when nothing was removed. When the policy
-// was also written by someone else since the snapshot, it adds a warning and
-// still restores the config.
-func restorePreservedInputConfig(ctx context.Context, client *fleet.Client, policyID, spaceID string, snapshot inputConfigSnapshot) diag.Diagnostics {
-	if snapshot.isEmpty() {
-		return nil
-	}
-
+// restoreInputConfigOnce reads the policy in the typed format, merges the
+// snapshot into it and, when that restored anything, writes the inputs back.
+// The write carries the agent policy assignment and the output as read
+// (Kibana 8.x clears policy_id on a typed update that omits policy_ids, and
+// Kibana before 9.0.0 clears an omitted output_id) and the version token of
+// the read, so that Kibana 9.6.0 rejects it with 409 instead of overwriting a
+// write made after the read.
+func restoreInputConfigOnce(ctx context.Context, client *fleet.Client, policyID, spaceID string, snapshot inputConfigSnapshot) restoreAttempt {
 	policy, diags := fleet.GetPackagePolicyTyped(ctx, client, policyID, spaceID)
 	if diags.HasError() {
-		return diags
+		return restoreAttempt{diags: diags}
 	}
 	if policy == nil {
 		diags.AddError(
 			"Failed to restore integration policy input config",
 			fmt.Sprintf("The integration policy %q was not found when re-reading it to restore input config after the update.", policyID),
 		)
-		return diags
+		return restoreAttempt{diags: diags}
 	}
 
 	inputs, changed, err := restoreInputConfig(snapshot, policy)
 	if err != nil {
 		diags.AddError("Failed to restore integration policy input config", err.Error())
-		return diags
+		return restoreAttempt{read: policy, diags: diags}
 	}
 	if !changed {
+		return restoreAttempt{read: policy, diags: diags}
+	}
+
+	body, err := json.Marshal(restoringRequest{
+		PolicyID:  policy.PolicyId,
+		PolicyIDs: policy.PolicyIds,
+		OutputID:  policy.OutputId,
+		Version:   policy.Version,
+		Inputs:    inputs,
+	})
+	if err != nil {
+		diags.AddError("Failed to restore integration policy input config", err.Error())
+		return restoreAttempt{read: policy, diags: diags}
+	}
+	written, status, updateDiags := fleet.UpdatePackagePolicyTypedJSONOnce(ctx, client, policyID, spaceID, body)
+	diags.Append(updateDiags...)
+	return restoreAttempt{read: policy, written: written, status: status, diags: diags}
+}
+
+// restorePreservedInputConfig writes back any input or stream config that the
+// simplified update removed. It issues no request when the snapshot is empty,
+// and no update when nothing was removed.
+//
+// The restoring write replaces the whole inputs array, so a write by someone
+// else between the restoring read and the restoring write must not be
+// overwritten. When Kibana rejects the restoring write with 409, the policy is
+// read again, the snapshot is merged into what that read returns (current
+// values win, so the other write is kept) and the write is sent again, up to
+// restoreBackoff.MaxAttempts times. Kibana before 9.6.0 accepts an outdated
+// version token; there the other write is detected afterwards, from the
+// revision of the restoring write's response, and reported as an error.
+//
+// When the policy was also written by someone else since the snapshot, it adds
+// a warning and still restores the config. When reading or writing fails, the
+// errors are returned together with an error stating that the config was not
+// written back.
+func restorePreservedInputConfig(ctx context.Context, client *fleet.Client, policyID, spaceID string, snapshot inputConfigSnapshot) diag.Diagnostics {
+	if snapshot.isEmpty() {
+		return nil
+	}
+
+	attempt, err := asyncutils.PollWithBackoff(ctx, restoreBackoff, func(ctx context.Context, attemptNum int) (restoreAttempt, bool, error) {
+		attempt := restoreInputConfigOnce(ctx, client, policyID, spaceID, snapshot)
+		conflict := attempt.status == http.StatusConflict
+		if conflict {
+			tflog.Debug(ctx, fmt.Sprintf("Restoring the input config of integration policy %q: HTTP 409 Conflict (attempt %d/%d)",
+				policyID, attemptNum, restoreBackoff.MaxAttempts))
+		}
+		return attempt, !conflict, nil
+	})
+	diags := attempt.diags
+	if err != nil {
+		diags.AddError("Failed to restore integration policy input config", err.Error())
+	} else if attempt.status == http.StatusConflict {
+		diags.AddError(
+			"Failed to restore integration policy input config",
+			fmt.Sprintf("Each of the %d attempts to write the input config of the integration policy %q back was rejected "+
+				"with 409 Conflict, because the policy kept being written by someone else or Kibana kept reporting a conflict.",
+				restoreBackoff.MaxAttempts, policyID),
+		)
+	}
+	if diags.HasError() {
+		return withConfigNotRestoredError(diags, policyID)
+	}
+	if attempt.written == nil {
 		return diags
 	}
 
 	// The simplified update ignores the version token, so it cannot be made
 	// conditional on the snapshot. Kibana bumps the revision by one per update,
-	// so any other revision means the policy was also written after the
-	// snapshot, by another client or by Kibana in the background, and the
-	// snapshot may hold config removed on purpose in the meantime (for example
-	// an Osquery pack). One revision per update is not a documented contract,
-	// so this is a warning and the config is restored anyway: failing here
-	// would lose the config the simplified update removed.
-	if policy.Revision != snapshot.revision+1 {
+	// and a rejected write does not bump it, so any other revision means the
+	// policy was also written after the snapshot, by another client or by
+	// Kibana in the background, and the snapshot may hold config removed on
+	// purpose in the meantime (for example an Osquery pack). One revision per
+	// update is not a documented contract, so this is a warning and the config
+	// is restored anyway: failing here would lose the config the simplified
+	// update removed.
+	read := attempt.read
+	if read.Revision != snapshot.revision+1 {
 		diags.AddWarning(
 			"Integration policy modified during update",
 			fmt.Sprintf("The integration policy %q was also written by another client, or by Kibana in the background, "+
 				"while it was being updated (revision %d before the update, %d after it, expected %d). The input and "+
 				"stream config read before the update was written back. If that other write removed config on purpose, "+
-				"for example an Osquery pack, it has been restored: check the integration policy in Kibana and remove "+
-				"it again where needed.",
-				policyID, int64(snapshot.revision), int64(policy.Revision), int64(snapshot.revision)+1),
+				"for example an Osquery pack, it has been restored. If it came before the update and added config, the "+
+				"update removed that config and it was not written back. Check the input config of the integration "+
+				"policy in Kibana and correct it where needed.",
+				policyID, int64(snapshot.revision), int64(read.Revision), int64(snapshot.revision)+1),
 		)
 	}
 
-	// Send the agent policy assignment and the output back as read: Kibana 8.x
-	// clears policy_id on a typed update that omits policy_ids, and Kibana
-	// before 9.0.0 clears an omitted output_id.
-	//
-	// No version token is sent. Kibana 9.6.0 answers a stale token with 409
-	// (8.19.23, 9.4.2 and 9.5.6 accept it), so a write by another client
-	// between the restoring read and this update would fail the restore after
-	// the simplified update has already removed the config. Without the token
-	// the last write wins, as in elastic_defend_integration_policy.
-	body, err := json.Marshal(restoringRequest{
-		PolicyID:  policy.PolicyId,
-		PolicyIDs: policy.PolicyIds,
-		OutputID:  policy.OutputId,
-		Inputs:    inputs,
-	})
-	if err != nil {
-		diags.AddError("Failed to restore integration policy input config", err.Error())
-		return diags
+	// The restoring write is based on the restoring read, so its revision is one
+	// more than the read's unless the policy was written in between. Kibana
+	// 9.6.0 rejects such a write with 409 (see above); earlier versions accept
+	// it, and the restoring write then replaced the inputs of that other write.
+	if written := attempt.written; written.Revision != read.Revision+1 {
+		diags.AddError(
+			"Integration policy write by another client overwritten",
+			fmt.Sprintf("The integration policy %q was written by another client, or by Kibana in the background, after "+
+				"the provider read it to write back the input config that the update removed, and before that write "+
+				"(revision %d when read, %d after the write, expected %d). The provider's write replaced the inputs "+
+				"of that other write, so input or stream config that write added, for example an Osquery pack, may be "+
+				"lost. Re-running apply does not restore it. Check the input config of the integration policy in "+
+				"Kibana and recreate it where needed.",
+				policyID, int64(read.Revision), int64(written.Revision), int64(read.Revision)+1),
+		)
 	}
-	_, updateDiags := fleet.UpdatePackagePolicyTypedJSON(ctx, client, policyID, spaceID, body)
-	diags.Append(updateDiags...)
+	return diags
+}
+
+// withConfigNotRestoredError adds to the errors of a failed restore an error
+// stating that the config was not written back. The simplified update has
+// been applied at that point, so any config it removed is gone from the
+// server, and the next update's snapshot will not contain it either.
+func withConfigNotRestoredError(diags diag.Diagnostics, policyID string) diag.Diagnostics {
+	diags.AddError(
+		"Integration policy input config not restored",
+		fmt.Sprintf("The integration policy %q was updated, but any input or stream config the update removed "+
+			"could not be written back (see the other errors). Re-running apply does not restore it, because the "+
+			"next update reads the policy without that config. Check the input config of the integration policy "+
+			"in Kibana, for example Osquery packs, and recreate it where needed.", policyID),
+	)
 	return diags
 }
 
@@ -404,18 +508,5 @@ func updatePackagePolicyPreservingInputConfig(
 		return nil, nil, diags
 	}
 
-	restoreDiags = restorePreservedInputConfig(ctx, client, policyID, spaceID, snapshot)
-	if restoreDiags.HasError() {
-		// The simplified update has been applied at this point, so any config it
-		// removed is gone from the server, and the next update's snapshot will
-		// not contain it either.
-		restoreDiags.AddError(
-			"Integration policy input config not restored",
-			fmt.Sprintf("The integration policy %q was updated, but any input or stream config the update removed "+
-				"could not be written back (see the other errors). Re-running apply does not restore it, because the "+
-				"next update reads the policy without that config. Check the input config of the integration policy "+
-				"in Kibana, for example Osquery packs, and recreate it where needed.", policyID),
-		)
-	}
-	return policy, restoreDiags, diags
+	return policy, restorePreservedInputConfig(ctx, client, policyID, spaceID, snapshot), diags
 }

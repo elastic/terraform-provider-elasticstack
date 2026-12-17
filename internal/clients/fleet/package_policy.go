@@ -136,7 +136,10 @@ func UpdateDefendPackagePolicy(ctx context.Context, client *Client, id string, s
 // merges the body over the stored policy, so fields left unset are kept. A
 // body that carries the top-level "version" token makes the update
 // conditional: Kibana 9.6.0 answers 409 when the policy has been written since
-// the token was read. Omit the token for last-write-wins.
+// the token was read (8.19.23, 9.4.2 and 9.5.6 accept the outdated token and
+// overwrite). Omit the token for last-write-wins. A 409 is retried with the
+// same body, so a body with an outdated token fails after the retries; use
+// UpdatePackagePolicyTypedJSONOnce to read the policy again before retrying.
 func UpdatePackagePolicyTyped(ctx context.Context, client *Client, id string, spaceID string, req kbapi.PackagePolicyUpdateRequestTypedInputs) (*kbapi.PackagePolicy, diag.Diagnostics) {
 	var unionReq kbapi.PackagePolicyUpdateRequest
 	if err := unionReq.FromPackagePolicyUpdateRequestTypedInputs(req); err != nil {
@@ -154,16 +157,23 @@ func UpdatePackagePolicyTyped(ctx context.Context, client *Client, id string, sp
 // request types do not model, since encoding through those types drops them.
 func UpdatePackagePolicyTypedJSON(ctx context.Context, client *Client, id string, spaceID string, body []byte) (*kbapi.PackagePolicy, diag.Diagnostics) {
 	return kibanautil.ConflictRetry(ctx, kibanautil.ConflictMaxAttempts, func() (*kbapi.PackagePolicy, int, diag.Diagnostics) {
-		resp, err := client.API.PutFleetPackagePoliciesPackagepolicyidWithBodyWithResponse(
-			ctx, id, nil, "application/json", bytes.NewReader(body), kibanautil.SpaceAwarePathRequestEditor(spaceID),
-		)
-		if err != nil {
-			return nil, 0, diagutil.FrameworkDiagFromError(err)
-		}
-
-		result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.PackagePolicy { return &resp.JSON200.Item })
-		return result, resp.StatusCode(), diags
+		return UpdatePackagePolicyTypedJSONOnce(ctx, client, id, spaceID, body)
 	})
+}
+
+// UpdatePackagePolicyTypedJSONOnce is UpdatePackagePolicyTypedJSON without the
+// retry on 409. It also returns the HTTP status code (0 when no response was
+// received), so that the caller can tell a conflict apart from other errors.
+func UpdatePackagePolicyTypedJSONOnce(ctx context.Context, client *Client, id string, spaceID string, body []byte) (*kbapi.PackagePolicy, int, diag.Diagnostics) {
+	resp, err := client.API.PutFleetPackagePoliciesPackagepolicyidWithBodyWithResponse(
+		ctx, id, nil, "application/json", bytes.NewReader(body), kibanautil.SpaceAwarePathRequestEditor(spaceID),
+	)
+	if err != nil {
+		return nil, 0, diagutil.FrameworkDiagFromError(err)
+	}
+
+	result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.PackagePolicy { return &resp.JSON200.Item })
+	return result, resp.StatusCode(), diags
 }
 
 // DeletePackagePolicy deletes an existing package policy.
