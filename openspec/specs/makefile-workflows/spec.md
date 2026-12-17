@@ -28,7 +28,7 @@ These are the primary **Make variables and conventions** intended for override o
 | `FLEET_NAME`, `FLEET_ENDPOINT` | Fleet service hostname and HTTPS URL used in Fleet bootstrap helpers |
 | `STACK_VERSION` | Stack label used for version-specific Compose/Fleet behavior (e.g. agent image source, Kibana config file selection) |
 | `GOLANGCIFLAGS` | Extra flags for golangci-lint (e.g. from `make lint` vs `make check-lint`) |
-| `GPG_FINGERPRINT_SECRET` | Required in environment for signing-oriented release targets |
+| `GPG_FINGERPRINT_SECRET`, `GPG_PASSPHRASE_SECRET` | Required in environment for signing-oriented release targets (signing key and its passphrase, which goreleaser passes to gpg on stdin) |
 | `GITHUB_TOKEN` | Required in environment for publish-oriented release targets |
 
 Environment variables consumed by underlying tools (for example Terraform logging during acceptance tests) follow those tools’ documentation unless the Makefile documents a specific pass-through.
@@ -357,11 +357,17 @@ The `release-snapshot` target SHALL produce a local snapshot release artifact se
 
 ### Requirement: Release precondition checks (REQ-061–REQ-062)
 
-The `check-sign-release` target SHALL fail unless `GPG_FINGERPRINT_SECRET` is set. The `check-publish-release` target SHALL fail unless `GITHUB_TOKEN` is set.
+The `check-sign-release` target SHALL fail unless `GPG_FINGERPRINT_SECRET` and `GPG_PASSPHRASE_SECRET` are set. The `check-publish-release` target SHALL fail unless `GITHUB_TOKEN` is set.
 
 #### Scenario: Missing signing secret
 
 - GIVEN `GPG_FINGERPRINT_SECRET` is unset
+- WHEN `make check-sign-release` is evaluated
+- THEN Make SHALL report an error and stop
+
+#### Scenario: Missing signing passphrase
+
+- GIVEN `GPG_FINGERPRINT_SECRET` is set and `GPG_PASSPHRASE_SECRET` is unset
 - WHEN `make check-sign-release` is evaluated
 - THEN Make SHALL report an error and stop
 

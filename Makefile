@@ -389,6 +389,9 @@ check-sign-release:
 ifndef GPG_FINGERPRINT_SECRET
 	$(error GPG_FINGERPRINT_SECRET is undefined, but required for signing the release)
 endif
+ifndef GPG_PASSPHRASE_SECRET
+	$(error GPG_PASSPHRASE_SECRET is undefined, but required for signing the release)
+endif
 
 
 .PHONY: check-publish-release
