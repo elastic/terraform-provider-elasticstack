@@ -1,3 +1,6 @@
+## [0.18.1] - 2026-12-17
+
+
 ## [0.18.0] - 2026-12-16
 
 ### Changes
@@ -1188,7 +1191,8 @@ resource "elasticstack_fleet_output" "output" {
 - Initial set of docs
 - CI integration
 
-[Unreleased]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.18.1...HEAD
+[0.18.1]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.18.0...v0.18.1
 [0.18.0]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.16.6...v0.17.0
 [0.16.6]: https://github.com/elastic/terraform-provider-elasticstack/compare/v0.16.5...v0.16.6
