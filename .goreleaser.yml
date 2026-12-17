@@ -46,8 +46,8 @@ signs:
       - "--batch"
       - "--local-user"
       - "{{ .Env.GPG_FINGERPRINT_SECRET }}" # set this environment variable for your signing key
-      # Pass the passphrase on stdin instead of relying on gpg-agent's cache:
-      # its default 600s idle TTL can lapse before signing on long builds.
+      # gpg-agent caching is disabled (see .buildkite/scripts/release.sh), so
+      # pass the passphrase to gpg on stdin for each signature.
       - "--pinentry-mode"
       - "loopback"
       - "--passphrase-fd"
