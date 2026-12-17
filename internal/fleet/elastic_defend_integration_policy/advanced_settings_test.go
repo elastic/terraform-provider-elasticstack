@@ -168,7 +168,7 @@ func TestBuildPolicyPayloadIncludesAdvancedSettings(t *testing.T) {
 		}),
 	}
 
-	payload, diags := edip.BuildPolicyPayload(ctx, model, nil)
+	payload, diags := edip.BuildPolicyPayload(ctx, model, nil, nil)
 	if diags.HasError() {
 		t.Fatalf("unexpected diagnostics: %v", diags)
 	}
