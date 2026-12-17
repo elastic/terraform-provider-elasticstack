@@ -1,5 +1,8 @@
 ## [0.18.1] - 2026-12-17
 
+### Changes
+
+- Version 0.18.0 was tagged but never published. This release ships the changes listed under 0.18.0.
 
 ## [0.18.0] - 2026-12-16
 
