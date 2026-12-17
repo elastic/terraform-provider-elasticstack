@@ -26,36 +26,24 @@
       transform is not accidentally dead code under `v3`
 - [ ] 3.2 Regenerate with `transformUnwrapAllOfContainingUnion` temporarily disabled and confirm
       generation still fails with a duplicate-typename error
-- [ ] 3.3 Restore both transforms unchanged and confirm `lensxy` acceptance tests still pass unmodified
+- [ ] 3.3 Restore both transforms unchanged and confirm the `lensxy` unit tests and acceptance tests still pass unmodified
 
 ## 4. Verify lenient union decoding under `v3`
 
-- [ ] 4.1 Identify which (if any) Kibana response union variants in the real spec declare
-      `additionalProperties: false` — `output-options.lenient-union-accessors` only changes generated
-      code for those (see `design.md` Probe B)
+- [ ] 4.1 Regenerate under `v3` with and without `output-options.lenient-union-accessors` and record how many strict `As*` accessors each produces, and how many the provider calls on Kibana response paths (a regeneration of the real spec produced 918 and 72 respectively without the flag, and none with it)
 - [ ] 4.2 For at least one such variant, add or extend a unit test that decodes a response JSON payload
       containing a property not declared by the matched variant, asserting the `As*` accessor succeeds
       instead of erroring
-- [ ] 4.3 If no such variant exists in the current spec, record that finding in the PR description —
-      the flag still ships as a forward-looking safety net per the human direction, but its absence of
-      *current* effect should not be mistaken for an unverified requirement
+- [ ] 4.3 Confirm the regenerated client with the flag contains no `doesn't allow the property` accessor checks
 
 ## 5. Fix the security-detection-rule common-field conversion panic
 
-- [ ] 5.1 Regenerate under `v3` and identify which `commonAPIRuleFields` field(s) on
-      `internal/kibana/security_detection_rule/models_common_rule_fields.go` actually hit the
-      divergent-anonymous-struct-shape case in `buildCommonAPIRuleFields`
-      (`internal/kibana/security_detection_rule/common_props.go:94-134`)
-- [ ] 5.2 Change `buildCommonAPIRuleFields` so that when a common field's source and target are both
-      slices and the whole-slice `ConvertibleTo` check fails, it converts element-by-element instead of
-      panicking — preserving a nil source slice as nil, an empty-but-non-nil source slice as
-      empty-but-non-nil, and every element's values
-- [ ] 5.3 Add a unit test exercising this path directly (two struct slice types with divergent shapes
-      but convertible elements), covering: nil source, empty source, and a populated source with
-      multiple elements
+- [ ] 5.1 Regenerate under `v3` and identify which `commonAPIRuleFields` field(s) in `internal/kibana/security_detection_rule/models_common_rule_fields.go` hit the case where the source is an inline anonymous slice and the target is a named slice type (`RequiredFields` is expected)
+- [ ] 5.2 Change `buildCommonAPIRuleFields` (`internal/kibana/security_detection_rule/common_props.go`) so that when a common field's source and target are both slices, the whole-slice `ConvertibleTo` check fails and the element types are convertible, it converts element by element — preserving a nil source slice as nil, an empty-but-non-nil source slice as empty-but-non-nil, and every element's values; keep the existing panic when the element types are not convertible
+- [ ] 5.3 Add unit tests exercising this path directly (a slice of an inline anonymous struct converting to a named slice type), covering: nil source, empty source, a populated source with multiple elements, and a non-convertible element type still failing the conversion check
 - [ ] 5.4 Confirm `buildCommonRuleProps` (the write-path counterpart in the same file) does not need an
-      analogous change — it requires exact pointer-type identity per rule type already and is not
-      shared across divergent rule-type shapes the way `buildCommonAPIRuleFields` is
+      analogous change — it requires exact pointer-type identity per rule type already and does not
+      perform the value conversion `buildCommonAPIRuleFields` does
 - [ ] 5.5 Run the full `security_detection_rule` unit test suite and confirm no rule type's read path
       panics
 
@@ -68,7 +56,7 @@
 - [ ] 6.2 Make the `test` target depend on `kbapi-transform-test` alongside `workflow-test` and
       `hook-test`
 - [ ] 6.3 Add a step to the `unit-test` job in `.github/workflows/provider.yml` that runs
-      `make kbapi-transform-test`, positioned and conditioned (e.g. `if: always()`) so it still runs
+      `make kbapi-transform-test`, positioned and conditioned (e.g. `if: ${{ !cancelled() }}`) so it still runs
       when the job's `go test ./... -skip '^TestAcc'` step fails
 - [ ] 6.4 Confirm the `unit-test` job's overall result reflects a failure in either step, so the
       existing `gate` job requirement (which gates on the `unit-test` job's result) is unaffected by
@@ -82,5 +70,5 @@
 - [ ] 7.4 Run the existing `security_detection_rule` acceptance tests against a live stack, confirming
       every rule type's read path still populates `related_integrations`/`required_fields` (or
       whichever field(s) task 5.1 identifies) with the same values as before this change
-- [ ] 7.5 Run the `lensxy` acceptance tests and confirm no plan diff or shape change versus pre-change
-      behavior
+- [ ] 7.5 Run the `lensxy` unit tests and acceptance tests and confirm no plan diff or shape change versus pre-change behavior
+- [ ] 7.6 Run the dashboard acceptance tests (panels, SLO, DiscoverSession) and confirm every read path still decodes, since these consume the union accessors affected by `lenient-union-accessors`

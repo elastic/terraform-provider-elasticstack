@@ -1,10 +1,11 @@
 ## ADDED Requirements
 
-### Requirement: Common rule field conversion tolerates divergent per-rule-type slice shapes
+### Requirement: Common rule field conversion tolerates slice types that are only element-convertible
 
 When `buildCommonAPIRuleFields` copies a common slice-of-struct field from a rule type's generated API
 response struct, it SHALL convert the slice element by element instead of panicking when the source
-and destination element struct types are not directly convertible as whole slices.
+and destination slice types are not convertible as a whole (for example an inline anonymous
+struct element type versus a named element type) but their element types are convertible.
 
 #### Scenario: Nil slice stays nil
 
@@ -18,10 +19,17 @@ and destination element struct types are not directly convertible as whole slice
 - **WHEN** `buildCommonAPIRuleFields` builds the common fields for that rule
 - **THEN** the corresponding field on the result SHALL be non-`nil` and zero-length
 
-#### Scenario: Divergent element struct shapes convert without panicking
+#### Scenario: Anonymous element struct converts to a named element type without panicking
 
-- **GIVEN** two rule types whose generated response structs use different (but field-convertible)
-  anonymous struct types for the same common slice field
-- **WHEN** `buildCommonAPIRuleFields` builds the common fields for either rule type
+- **GIVEN** a rule type's generated response struct declares a common slice field with an inline
+  anonymous struct element type
+- **AND** the shared common field uses a named slice type whose element type is convertible from it
+- **WHEN** `buildCommonAPIRuleFields` builds the common fields for that rule
 - **THEN** it SHALL NOT panic
 - **AND** every element's field values SHALL be present and correct on the resulting slice
+
+#### Scenario: Non-convertible element types still fail loudly
+
+- **GIVEN** a common slice field whose source and destination element types are not convertible
+- **WHEN** `buildCommonAPIRuleFields` builds the common fields
+- **THEN** it SHALL panic with a type-mismatch message rather than silently dropping the field

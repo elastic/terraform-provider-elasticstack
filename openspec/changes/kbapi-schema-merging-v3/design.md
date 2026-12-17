@@ -134,10 +134,13 @@ flag. Adding `additionalProperties: false` to one probe variant and regenerating
 neither that variant nor any other declares; `lenient-union-accessors: true` removes that check
 entirely, so `AsVariantA()` behaves like `v1`/`v2` and simply ignores the extra property.
 
-This directly grounds the "unknown property in a response still decodes" requirement: it only matters
-for Kibana response union variants that declare `additionalProperties: false` in the spec (if none do,
-the flag is a no-op safety net rather than a fix for an active break), and the flag is global
-(`output-options`, not per-schema) — it cannot be scoped to one type without a spec-level change
+This directly grounds the "unknown property in a response still decodes" requirement. It matters for
+Kibana response union variants that declare `additionalProperties: false` in the spec. A regeneration
+of the real spec under `v3` without the flag produced 918 strict `As*` accessors that return
+`... doesn't allow the property %q`, against none on `main`, and the provider calls 72 of them
+outside tests on Kibana response paths (dashboard panels, Vis by-value panels, DiscoverSession tabs,
+Fleet secrets). Generating the same spec with `output-options.lenient-union-accessors: true` produced
+none. The flag is global (`output-options`, not per-schema) — it cannot be scoped to one type without a spec-level change
 instead.
 
 ### Probe C — the security-detection-rule panic site, read (not reproduced end-to-end)
@@ -148,22 +151,25 @@ reflects over each rule type's generated API response struct and, per common fie
 convertible it panics deliberately (`fmt.Sprintf("...common API field %q type mismatch...")`,
 lines 126-128) as a programmer-error signal, not a runtime condition.
 
-Go's slice-to-slice conversion requires the two slice element types to have an identical underlying
-type (struct field names, order, and types; tags are ignored) — this is a structural, not nominal,
-match, but it must be *exact*. Today, apparently, every rule type's generated response struct produces
-the same anonymous struct shape for a given shared composed field, so the one whole-slice
-`reflect.Value.Convert` succeeds. If `v3`'s merging of that field's `allOf`/`anyOf` composition is not
-byte-for-byte identical across every rule type that has it (e.g. a field gets reordered or becomes a
-pointer for one rule type but not another), the whole-slice conversion stops being valid Go and this
-function's existing panic fires — which the human direction confirms happens under `v3`.
+Go converts a slice to another slice type only when the two slice types have identical underlying
+types, which means identical *element types*. Two distinct defined element types, or a defined element
+type versus an inline anonymous struct, are not identical even when the elements themselves are
+convertible, so `[]A` to `[]B` is not a valid whole-slice conversion while `A` to `B` per element is
+(struct field names, order and types must match; tags are ignored). Under `v3`, the generated
+response structs for every supported rule type emit the shared composed field (for example
+`RequiredFields`) as an inline `[]struct{...}`, while `commonAPIRuleFields` uses the named
+`SecurityDetectionsAPIRequiredFieldArray`. The whole-slice `ConvertibleTo` is therefore false and
+the function's existing panic fires — which the human direction confirms happens under `v3`.
 
-This proposal's fix is architectural (convert element-by-element: allocate a destination slice sized
-to the source, and for each element either convert it directly if the two element struct types are
-themselves convertible, or copy field values across by name — preserving a `nil` source slice as `nil`
-destination, not a zero-length slice, and an empty-but-non-nil source slice as empty-but-non-nil). This
-sandbox could not independently confirm *which* specific common field(s) actually diverge under real
-`v3` regeneration (that requires the real spec, see Probe B's network limitation); this is listed as an
-implementer task, not assumed.
+This proposal's fix is architectural: when the whole-slice conversion is not possible but both
+sides are slices whose element types are convertible, allocate a destination slice sized to the
+source and convert each element — preserving a `nil` source slice as `nil` destination, not a
+zero-length slice, and an empty-but-non-nil source slice as empty-but-non-nil. Elements that are
+not convertible (for example reordered struct fields) keep the existing loud panic rather than
+being copied by name; that is a programmer error to surface, not a runtime condition to paper over.
+This sandbox could not independently confirm *which* specific common field(s) hit this under real
+`v3` regeneration (that requires the real spec, see Probe B's network limitation); this is listed as
+an implementer task, not assumed.
 
 ## Decisions
 

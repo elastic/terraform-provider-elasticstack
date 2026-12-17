@@ -36,7 +36,7 @@
 
 `generated/kbapi/transform_schema.go` SHALL keep `transformUnwrapAllOfContainingUnion` registered in
 the `transformers` slice, unchanged and unnarrowed. Removing or narrowing it causes a generation
-failure or reshapes the Lens metric/group-by types and fails the `lensxy` acceptance tests.
+failure or reshapes the Lens metric/group-by types and fails the `lensxy` unit tests.
 
 #### Scenario: Duplicate-typename case still resolved
 
@@ -52,7 +52,7 @@ failure or reshapes the Lens metric/group-by types and fails the `lensxy` accept
 - **WHEN** the client is regenerated under `v3`
 - **THEN** the Lens metric/group-by `*_Item` types and their `field`/`operation` properties SHALL be
   generated the same as before this change
-- **AND** the `lensxy` acceptance tests SHALL pass unmodified
+- **AND** the `lensxy` unit and acceptance tests SHALL pass unmodified
 
 ### Requirement: Union decoding tolerates an unknown property
 

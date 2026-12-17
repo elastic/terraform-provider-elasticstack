@@ -28,7 +28,7 @@ Lens shape (see `design.md`).
 - Keep `transformUnwrapSingleBranchAnyOf` and `transformUnwrapAllOfContainingUnion` registered,
   unchanged. Disabling either under `v3` was tested and breaks the build (`go build ./...`, 31 errors)
   or breaks generation (duplicate typename). Narrowing `transformUnwrapAllOfContainingUnion` reshapes
-  the Lens metric/group-by types and fails the `lensxy` acceptance tests. Removing these transforms
+  the Lens metric/group-by types and fails the `lensxy` unit tests. Removing these transforms
   is explicitly out of scope for this change.
 - Add `output-options.lenient-union-accessors: true` to `generated/kbapi/oapi-config.yaml`. Under
   `v3`, a union variant that declares `additionalProperties: false` gets a generated `As*` accessor
@@ -38,9 +38,11 @@ Lens shape (see `design.md`).
 - Fix `buildCommonAPIRuleFields` (`internal/kibana/security_detection_rule/common_props.go`) so a
   common rule field that is a slice of struct values converts element-by-element instead of via a
   single whole-slice `reflect.Value.Convert`, preserving the nil-vs-empty-slice distinction and every
-  element's values. Under `v3`, per-rule-type anonymous struct shapes for a shared composed field can
-  diverge enough that the whole-slice conversion is no longer type-convertible, which hits this
-  function's existing deliberate panic (`common_props.go:126-128`) instead of a compile error.
+  element's values. Under `v3`, the generated rule response structs emit a shared composed field (for
+  example `RequiredFields`) as an inline anonymous `[]struct{...}`, while the shared common-fields
+  struct uses a named slice type; the two slice types are not convertible as a whole even though their
+  elements are, which hits this function's existing deliberate panic (`common_props.go:126-128`)
+  instead of a compile error.
 - Wire `generated/kbapi/transform_schema_test.go` (currently `//go:build ignore`, never run by any
   Makefile target or CI job) into `make test` via a new `kbapi-transform-test` target, and into CI as
   a separate unit-test-job step that still runs when `go test ./... -skip '^TestAcc'` fails.
@@ -70,16 +72,17 @@ Lens shape (see `design.md`).
   byproduct, `internal/kibana/security_detection_rule/common_props.go`
   (`buildCommonAPIRuleFields`), the root `Makefile` (new `kbapi-transform-test` target wired into
   `test`), `.github/workflows/provider.yml` (new unit-test-job step).
-- **New tests**: a fixture test replacing `TestTransformRemoveAllOfObjectDefaults` is not needed
-  (deletion, not addition) but the existing fixture for that transform is removed; a new unit test for
-  `buildCommonAPIRuleFields`'s element-wise slice conversion (divergent anonymous struct shapes,
-  nil-vs-empty, element values). `kbapi-transform-test` itself is existing, currently-dead test
-  coverage being turned on, not new coverage.
+- **New tests**: a unit test for `buildCommonAPIRuleFields`'s element-wise slice conversion
+  (anonymous element struct to named element type, nil-vs-empty, element values, and a
+  non-convertible element type still panicking). The existing fixture for
+  `transformRemoveAllOfObjectDefaults` is removed along with the transform.
+  `kbapi-transform-test` itself is existing, currently-dead test coverage being turned on, not new
+  coverage.
 - **Docs**: none — this is an internal client/codegen and provider-internals change with no
   Terraform-schema-visible behavior change.
 - **Out of scope**: removing `transformUnwrapSingleBranchAnyOf` or `transformUnwrapAllOfContainingUnion`
   (or narrowing the latter); re-evaluating `fixVisByValueConfig`, `transformRemoveAnyOfWhenOneOfPresent`,
-  or `removeDuplicateOneOfRefs` against `v3`; the drilldown union consumer refactor describe by prior
+  or `removeDuplicateOneOfRefs` against `v3`; the drilldown union consumer refactor described by prior
   research as "Approach B"; any Terraform-schema-visible change. All tracked as follow-ups.
 - **Backward compatibility**: purely internal regeneration pipeline and reflection-based conversion
   code — no Terraform schema, state shape, or HCL-visible behavior change is intended. The risk this
