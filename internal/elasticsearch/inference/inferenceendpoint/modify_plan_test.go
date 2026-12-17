@@ -612,9 +612,6 @@ func TestModifyPlan(t *testing.T) {
 	t.Parallel()
 
 	server := newInferenceUpdateTestServer(t, inferenceUpdateTestServerOptions{serverVersion: versionPartial, buildFlavor: flavorDefault})
-	getClient := func(Data, Data) (*clients.ElasticsearchScopedClient, diag.Diagnostics) {
-		return server.client, nil
-	}
 
 	const openAI = `{"api_key":"key-1","model_id":"gpt-4o"}`
 	r := newInferenceEndpointResource()
@@ -656,7 +653,10 @@ func TestModifyPlan(t *testing.T) {
 			require.False(t, planned.Set(context.Background(), withNullTimeouts(tt.plan)).HasError())
 
 			resp := &resource.ModifyPlanResponse{Plan: planned}
-			r.modifyPlan(context.Background(), resource.ModifyPlanRequest{State: state, Plan: planned}, resp, getClient)
+			r.modifyPlan(context.Background(), resource.ModifyPlanRequest{State: state, Plan: planned}, resp,
+				func(Data, Data) (*clients.ElasticsearchScopedClient, diag.Diagnostics) {
+					return server.client, nil
+				})
 
 			require.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %s", resp.Diagnostics)
 			assert.Equal(t, tt.want, resp.RequiresReplace)
