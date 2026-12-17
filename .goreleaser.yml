@@ -46,10 +46,17 @@ signs:
       - "--batch"
       - "--local-user"
       - "{{ .Env.GPG_FINGERPRINT_SECRET }}" # set this environment variable for your signing key
+      # Pass the passphrase on stdin instead of relying on gpg-agent's cache:
+      # its default 600s idle TTL can lapse before signing on long builds.
+      - "--pinentry-mode"
+      - "loopback"
+      - "--passphrase-fd"
+      - "0"
       - "--output"
       - "${signature}"
       - "--detach-sign"
       - "${artifact}"
+    stdin: "{{ .Env.GPG_PASSPHRASE_SECRET }}"
 release:
   prerelease: false
   github:
