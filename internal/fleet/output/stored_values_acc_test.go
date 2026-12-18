@@ -22,6 +22,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"strings"
 	"testing"
@@ -33,6 +34,7 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/fleet/output"
 	"github.com/elastic/terraform-provider-elasticstack/internal/versionutils"
+	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -90,26 +92,137 @@ func TestAccResourceOutputKafkaStoredPassword(t *testing.T) {
 // to delete the stored value while the output kept referencing it, leaving
 // agents without a password.
 func TestAccResourceOutputKafkaAdoptStoredPassword(t *testing.T) {
-	policyName := sdkacctest.RandString(22)
-	outputID := fmt.Sprintf("%s-kafka-output", policyName)
+	testAccAdoptStoredValue(t, adoptStoredValueCase{
+		minVersion:   output.MinVersionOutputSecrets,
+		outputSuffix: "kafka-output",
+		field:        "password",
+		attribute:    "kafka.password",
+		variable:     "password",
+		uiBody: map[string]any{
+			"type":      "kafka",
+			"hosts":     []string{"kafka:9092"},
+			"auth_type": "user_pass",
+			"username":  "logstash",
+			"topic":     "beats",
+			"sasl":      map[string]any{"mechanism": "PLAIN"},
+		},
+		extraChecks: []resource.TestCheckFunc{
+			resource.TestCheckResourceAttr(outputResourceName, "kafka.username", "logstash-kafka"),
+		},
+	})
+}
+
+// TestAccResourceOutputLogstashAdoptStoredValue is the Logstash ssl.key
+// variant of TestAccResourceOutputKafkaAdoptStoredPassword.
+func TestAccResourceOutputLogstashAdoptStoredValue(t *testing.T) {
+	testAccAdoptStoredValue(t, adoptStoredValueCase{
+		minVersion:   output.MinVersionOutputSecrets,
+		outputSuffix: "logstash-output",
+		field:        "ssl.key",
+		attribute:    "ssl.key",
+		variable:     "stored_value",
+		uiBody: map[string]any{
+			"type":  "logstash",
+			"hosts": []string{"logstash:5044"},
+			"ssl":   map[string]any{"certificate": "placeholder"},
+		},
+	})
+}
+
+// TestAccResourceOutputElasticsearchAdoptStoredValue is the elasticsearch
+// ssl.key variant of TestAccResourceOutputKafkaAdoptStoredPassword.
+func TestAccResourceOutputElasticsearchAdoptStoredValue(t *testing.T) {
+	testAccAdoptStoredValue(t, adoptStoredValueCase{
+		minVersion:   output.MinVersionOutputSecretsSSLKeyAllTypes,
+		outputSuffix: "elasticsearch-output",
+		field:        "ssl.key",
+		attribute:    "ssl.key",
+		variable:     "stored_value",
+		uiBody: map[string]any{
+			"type":  "elasticsearch",
+			"hosts": []string{"https://elasticsearch:9200"},
+			"ssl":   map[string]any{"certificate": "placeholder"},
+		},
+	})
+}
+
+// TestAccResourceOutputRemoteElasticsearchAdoptStoredValue is the
+// remote_elasticsearch service_token variant of
+// TestAccResourceOutputKafkaAdoptStoredPassword.
+func TestAccResourceOutputRemoteElasticsearchAdoptStoredValue(t *testing.T) {
+	acctest.SkipIfNotAcceptanceTest(t)
 	versionutils.SkipIfUnsupported(t, output.MinVersionOutputSecrets, versionutils.FlavorAny)
 
-	vars := func(password string) config.Variables {
+	testAccAdoptStoredValue(t, adoptStoredValueCase{
+		minVersion:   output.MinVersionOutputSecrets,
+		outputSuffix: "remote-elasticsearch-output",
+		field:        "service_token",
+		attribute:    "service_token",
+		variable:     "stored_value",
+		uiValue:      newRemoteServiceToken(t),
+		tfValue:      newRemoteServiceToken(t),
+		uiBody: map[string]any{
+			"type":  "remote_elasticsearch",
+			"hosts": []string{"https://elasticsearch:9200"},
+		},
+	})
+}
+
+// adoptStoredValueCase is an output that the Fleet UI created with one value
+// under `secrets`, then imported into Terraform, which changes that value.
+type adoptStoredValueCase struct {
+	minVersion *version.Version
+	// outputSuffix follows the policy name in the output id, as in the
+	// adopt fixture.
+	outputSuffix string
+	// field is the stored-value path in the Fleet API ("password",
+	// "ssl.key" or "service_token").
+	field string
+	// attribute is the matching resource attribute.
+	attribute string
+	// variable is the fixture variable holding the value.
+	variable string
+	// uiBody is the create request without id, name, default flags and
+	// `secrets`.
+	uiBody map[string]any
+	// uiValue and tfValue default to fixed strings.
+	uiValue, tfValue string
+	extraChecks      []resource.TestCheckFunc
+}
+
+func testAccAdoptStoredValue(t *testing.T, tc adoptStoredValueCase) {
+	t.Helper()
+	versionutils.SkipIfUnsupported(t, tc.minVersion, versionutils.FlavorAny)
+
+	if tc.uiValue == "" {
+		tc.uiValue = "ui-value"
+	}
+	if tc.tfValue == "" {
+		tc.tfValue = "terraform-value"
+	}
+	policyName := sdkacctest.RandString(22)
+	outputID := fmt.Sprintf("%s-%s", policyName, tc.outputSuffix)
+
+	vars := func(value string) config.Variables {
 		return config.Variables{
 			"policy_name": config.StringVariable(policyName),
-			"password":    config.StringVariable(password),
+			tc.variable:   config.StringVariable(value),
 		}
 	}
+	checks := append([]resource.TestCheckFunc{
+		resource.TestCheckResourceAttr(outputResourceName, tc.attribute, tc.tfValue),
+		checkOutputStoredValue(tc.field, tc.tfValue),
+	}, tc.extraChecks...)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
 		CheckDestroy: checkResourceOutputDestroy,
 		Steps: []resource.TestStep{
 			{
-				PreConfig:                func() { createKafkaOutputWithStoredPassword(t, policyName, outputID, "ui-password") },
+				PreConfig:                func() { createOutputWithStoredValue(t, tc, policyName, outputID) },
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("adopt"),
-				ConfigVariables:          vars("ui-password"),
+				ConfigVariables:          vars(tc.uiValue),
 				ResourceName:             outputResourceName,
 				ImportState:              true,
 				ImportStateId:            outputID,
@@ -118,43 +231,38 @@ func TestAccResourceOutputKafkaAdoptStoredPassword(t *testing.T) {
 			{
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("adopt"),
-				ConfigVariables:          vars("terraform-password"),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(outputResourceName, "kafka.username", "logstash-kafka"),
-					resource.TestCheckResourceAttr(outputResourceName, "kafka.password", "terraform-password"),
-					checkOutputStoredValue("password", "terraform-password"),
-				),
+				ConfigVariables:          vars(tc.tfValue),
+				Check:                    resource.ComposeTestCheckFunc(checks...),
 			},
 			{
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("adopt"),
-				ConfigVariables:          vars("terraform-password"),
+				ConfigVariables:          vars(tc.tfValue),
 				PlanOnly:                 true,
 			},
 		},
 	})
 }
 
-// createKafkaOutputWithStoredPassword creates the output the way the Fleet UI
-// does, with the password under `secrets`. The test is skipped when Fleet
-// keeps the password in plain text (secret storage disabled), because it
-// would then not exercise a stored value.
-func createKafkaOutputWithStoredPassword(t *testing.T, policyName, outputID, password string) {
+// createOutputWithStoredValue creates the output the way the Fleet UI does,
+// with tc.uiValue under `secrets`. The test is skipped when Fleet keeps the
+// value in plain text (secret storage disabled), because it would then not
+// exercise a stored value.
+func createOutputWithStoredValue(t *testing.T, tc adoptStoredValueCase, policyName, outputID string) {
 	t.Helper()
 
-	body := map[string]any{
-		"id":                    outputID,
-		"name":                  fmt.Sprintf("Kafka Output %s", policyName),
-		"type":                  "kafka",
-		"hosts":                 []string{"kafka:9092"},
-		"is_default":            false,
-		"is_default_monitoring": false,
-		"auth_type":             "user_pass",
-		"username":              "logstash",
-		"topic":                 "beats",
-		"sasl":                  map[string]any{"mechanism": "PLAIN"},
-		"secrets":               map[string]any{"password": password},
+	path := strings.Split(tc.field, ".")
+	var stored any = tc.uiValue
+	for i := len(path) - 1; i >= 0; i-- {
+		stored = map[string]any{path[i]: stored}
 	}
+
+	body := maps.Clone(tc.uiBody)
+	body["id"] = outputID
+	body["name"] = fmt.Sprintf("Adopted Output %s", policyName)
+	body["is_default"] = false
+	body["is_default_monitoring"] = false
+	body["secrets"] = stored
 	raw, err := json.Marshal(body)
 	require.NoError(t, err)
 
@@ -171,11 +279,36 @@ func createKafkaOutputWithStoredPassword(t *testing.T, policyName, outputID, pas
 	require.NoError(t, err)
 	var item map[string]any
 	require.NoError(t, json.Unmarshal(createdRaw, &item))
-	if id, _ := lookupPath(item, "secrets", "password", "id"); id == nil || id == "" {
+	if id, _ := lookupPath(item, append(append([]string{"secrets"}, path...), "id")...); id == nil || id == "" {
 		diags = fleet.DeleteOutput(context.Background(), client.GetFleetClient(), outputID, "")
 		require.NoError(t, diagutil.FwDiagsAsError(diags))
-		t.Skip("Fleet keeps the Kafka password in plain text (secret storage disabled); the regression test needs a stored value")
+		t.Skipf("Fleet keeps %s in plain text (secret storage disabled); the regression test needs a stored value", tc.field)
 	}
+}
+
+// newRemoteServiceToken creates a remote Fleet service token, skipping the
+// test when the stack cannot create one.
+func newRemoteServiceToken(t *testing.T) string {
+	t.Helper()
+
+	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
+	require.NoError(t, err)
+	remote := true
+	resp, err := client.GetKibanaOapiClient().API.PostFleetServiceTokensWithResponse(t.Context(), kbapi.PostFleetServiceTokensJSONRequestBody{
+		Remote: &remote,
+	})
+	require.NoError(t, err)
+	if resp == nil {
+		t.Skip("skipping remote output acceptance test: no response when creating remote service token")
+	}
+	if resp.JSON200 == nil || strings.TrimSpace(resp.JSON200.Value) == "" {
+		t.Skipf("skipping remote output acceptance test: unable to create remote service token (status=%d, body=%s)", resp.StatusCode(), string(resp.Body))
+	}
+	serviceToken := strings.Trim(strings.TrimSpace(resp.JSON200.Value), "\"")
+	if !strings.Contains(serviceToken, ":") {
+		t.Skipf("skipping remote output acceptance test: unexpected remote service token format (status=%d, body=%s)", resp.StatusCode(), string(resp.Body))
+	}
+	return serviceToken
 }
 
 // checkOutputStoredValue verifies how Fleet holds field ("password",

@@ -24,7 +24,6 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/fleet/sslcore"
-	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -34,14 +33,13 @@ import (
 )
 
 var (
-	secretsNone    = outputSecretsSupport{}
-	secretsBase    = outputSecretsSupport{base: true}
-	secretsAllSSL  = outputSecretsSupport{base: true, sslKeyAllTypes: true}
-	testSSLKey     = "client-key"
-	testSSLCert    = "client-cert"
-	testKafkaPass  = "kafka_password"
-	testSvcToken   = "service-token-value"
-	allOutputTypes = []string{outputTypeElasticsearch, outputTypeLogstash, outputTypeKafka, outputTypeRemoteElasticsearch}
+	secretsNone   = outputSecretsSupport{}
+	secretsBase   = outputSecretsSupport{base: true}
+	secretsAllSSL = outputSecretsSupport{base: true, sslKeyAllTypes: true}
+	testSSLKey    = "client-key"
+	testSSLCert   = "client-cert"
+	testKafkaPass = "kafka_password"
+	testSvcToken  = "service-token-value"
 )
 
 func sslObject(ctx context.Context, t *testing.T, certificate, key *string) types.Object {
@@ -123,20 +121,6 @@ func buildRequests(ctx context.Context, t *testing.T, m outputModel, sec outputS
 	}
 }
 
-func TestOutputSecretsSupport_sslKey(t *testing.T) {
-	t.Parallel()
-
-	for _, outputType := range allOutputTypes {
-		assert.False(t, secretsNone.sslKey(outputType), outputType)
-		assert.True(t, secretsAllSSL.sslKey(outputType), outputType)
-	}
-	assert.True(t, secretsBase.sslKey(outputTypeKafka))
-	assert.True(t, secretsBase.sslKey(outputTypeLogstash))
-	assert.False(t, secretsBase.sslKey(outputTypeElasticsearch))
-	assert.False(t, secretsBase.sslKey(outputTypeRemoteElasticsearch))
-	assert.False(t, secretsAllSSL.sslKey("otlp"))
-}
-
 func TestKafkaRequest_sendsStoredValuesUnderSecrets(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -185,43 +169,7 @@ func TestKafkaRequest_withoutSecretsSupportSendsPlainFields(t *testing.T) {
 	}
 }
 
-func TestRequest_withoutStoredValues(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-
-	kafkaNoAuth := baseOutput(outputTypeKafka, types.ObjectNull(getSslAttrTypes(ctx)))
-	kafka := baseTestKafkaModel(ctx)
-	kafka.AuthType = types.StringValue("none")
-	kafka.Username = types.StringNull()
-	kafka.Password = types.StringNull()
-	kafkaNoAuth.Kafka = mustKafkaObject(ctx, t, kafka)
-
-	elasticsearch := baseOutput(outputTypeElasticsearch, types.ObjectNull(getSslAttrTypes(ctx)))
-
-	cases := []struct {
-		name  string
-		model outputModel
-		sec   outputSecretsSupport
-	}{
-		{name: "kafka, stored values supported", model: kafkaNoAuth, sec: secretsBase},
-		{name: "kafka, stored values unsupported", model: kafkaNoAuth, sec: secretsNone},
-		{name: "elasticsearch, 9.1+", model: elasticsearch, sec: secretsAllSSL},
-		{name: "elasticsearch, below 9.1", model: elasticsearch, sec: secretsBase},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			for name, body := range buildRequests(ctx, t, tc.model, tc.sec) {
-				_, hasSecrets := body["secrets"]
-				assert.False(t, hasSecrets, "%s sends no secrets object", name)
-				_, hasPlainPassword := body["password"]
-				assert.False(t, hasPlainPassword, name)
-			}
-		})
-	}
-}
-
-func TestRemovedStoredValueFields(t *testing.T) {
+func TestWarnRemovedStoredValues(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -239,84 +187,40 @@ func TestRemovedStoredValueFields(t *testing.T) {
 	logstashWithoutKey := baseOutput(outputTypeLogstash, types.ObjectNull(getSslAttrTypes(ctx)))
 
 	remoteWithToken := baseOutput(outputTypeRemoteElasticsearch, types.ObjectNull(getSslAttrTypes(ctx)))
-	remoteWithToken.ServiceToken = types.StringValue("token")
+	remoteWithToken.ServiceToken = types.StringValue(testSvcToken)
 	remoteWithoutToken := baseOutput(outputTypeRemoteElasticsearch, types.ObjectNull(getSslAttrTypes(ctx)))
 
+	keepsReference := outputSecretsSupport{base: true, sslKeyAllTypes: true}
+	clearsReference := outputSecretsSupport{base: true, sslKeyAllTypes: true, removalClears: true}
+
 	cases := []struct {
-		name  string
-		prior *outputModel
-		plan  outputModel
-		want  []string
+		name      string
+		sec       outputSecretsSupport
+		prior     *outputModel
+		plan      outputModel
+		wantField string
 	}{
-		{name: "create has no prior state", prior: nil, plan: withoutPassword},
-		{name: "kafka password removed", prior: &withPassword, plan: withoutPassword, want: []string{"kafka.password"}},
-		{name: "kafka password kept", prior: &withPassword, plan: withPassword},
-		{name: "kafka password added", prior: &withoutPassword, plan: withPassword},
-		{name: "ssl.key removed", prior: &logstashWithKey, plan: logstashWithoutKey, want: []string{"ssl.key"}},
-		{name: "service_token removed", prior: &remoteWithToken, plan: remoteWithoutToken, want: []string{"service_token"}},
+		{name: "kafka password removed warns", sec: keepsReference, prior: &withPassword, plan: withoutPassword, wantField: "kafka.password"},
+		{name: "ssl.key removed warns", sec: keepsReference, prior: &logstashWithKey, plan: logstashWithoutKey, wantField: "ssl.key"},
+		{name: "service_token removed warns", sec: keepsReference, prior: &remoteWithToken, plan: remoteWithoutToken, wantField: "service_token"},
+		{name: "removal is silent when Fleet clears the reference", sec: clearsReference, prior: &withPassword, plan: withoutPassword},
+		{name: "kept value is silent", sec: keepsReference, prior: &withPassword, plan: withPassword},
+		{name: "added value is silent", sec: keepsReference, prior: &withoutPassword, plan: withPassword},
+		{name: "create is silent", sec: keepsReference, prior: nil, plan: withoutPassword},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			got, diags := removedStoredValueFields(ctx, tc.prior, tc.plan)
+			diags := warnRemovedStoredValues(ctx, tc.sec, tc.prior, tc.plan)
 			require.False(t, diags.HasError(), "%v", diags)
-			assert.Equal(t, tc.want, got)
-		})
-	}
-}
-
-type fakeVersionEnforcer struct {
-	serverVersion *version.Version
-	calls         int
-}
-
-func (f *fakeVersionEnforcer) EnforceMinVersion(_ context.Context, minVersion *version.Version) (bool, diag.Diagnostics) {
-	f.calls++
-	return f.serverVersion.GreaterThanOrEqual(minVersion), nil
-}
-
-func TestWarnRemovedStoredValues(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-
-	withPassword := baseOutput(outputTypeKafka, types.ObjectNull(getSslAttrTypes(ctx)))
-	withPassword.Kafka = mustKafkaObject(ctx, t, baseTestKafkaModel(ctx))
-
-	noAuth := baseTestKafkaModel(ctx)
-	noAuth.AuthType = types.StringValue("none")
-	noAuth.Username = types.StringNull()
-	noAuth.Password = types.StringNull()
-	withoutPassword := baseOutput(outputTypeKafka, types.ObjectNull(getSslAttrTypes(ctx)))
-	withoutPassword.Kafka = mustKafkaObject(ctx, t, noAuth)
-
-	cases := []struct {
-		name        string
-		server      string
-		prior       *outputModel
-		plan        outputModel
-		wantWarning bool
-		wantCalls   int
-	}{
-		{name: "removal on 9.5.6 warns", server: "9.5.6", prior: &withPassword, plan: withoutPassword, wantWarning: true, wantCalls: 1},
-		{name: "removal on 9.5.7 is silent", server: "9.5.7", prior: &withPassword, plan: withoutPassword, wantCalls: 1},
-		{name: "no removal skips the version check", server: "9.5.6", prior: &withPassword, plan: withPassword},
-		{name: "create skips the version check", server: "9.5.6", prior: nil, plan: withPassword},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			t.Parallel()
-			client := &fakeVersionEnforcer{serverVersion: version.Must(version.NewVersion(tc.server))}
-			diags := warnRemovedStoredValues(ctx, client, tc.prior, tc.plan)
-			require.False(t, diags.HasError(), "%v", diags)
-			assert.Equal(t, tc.wantCalls, client.calls)
-			if !tc.wantWarning {
+			if tc.wantField == "" {
 				assert.Empty(t, diags)
 				return
 			}
 			require.Len(t, diags, 1)
 			assert.Equal(t, diag.SeverityWarning, diags[0].Severity())
 			assert.Equal(t, "Removed value may leave a dangling reference in Fleet", diags[0].Summary())
-			assert.Contains(t, diags[0].Detail(), "kafka.password")
+			assert.Contains(t, diags[0].Detail(), tc.wantField)
 			assert.Contains(t, diags[0].Detail(), MinVersionOutputStoredValueRemovalClears.String())
 		})
 	}

@@ -38,7 +38,7 @@ func updateOutput(ctx context.Context, client *clients.KibanaScopedClient, req e
 		return entitycore.KibanaWriteResult[outputModel]{}, diags
 	}
 
-	diags.Append(warnRemovedStoredValues(ctx, client, req.Prior, planModel)...)
+	diags.Append(warnRemovedStoredValues(ctx, sec, req.Prior, planModel)...)
 	if diags.HasError() {
 		return entitycore.KibanaWriteResult[outputModel]{}, diags
 	}

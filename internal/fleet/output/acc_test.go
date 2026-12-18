@@ -25,7 +25,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/fleet"
@@ -371,26 +370,7 @@ func TestAccResourceOutputRemoteElasticsearch(t *testing.T) {
 	acctest.SkipIfNotAcceptanceTest(t)
 	versionutils.SkipIfUnsupported(t, minVersionOutput, versionutils.FlavorAny)
 
-	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
-	require.NoError(t, err)
-	kibanaOapiClient := client.GetKibanaOapiClient()
-	remote := true
-	resp, err := kibanaOapiClient.API.PostFleetServiceTokensWithResponse(t.Context(), kbapi.PostFleetServiceTokensJSONRequestBody{
-		Remote: &remote,
-	})
-	require.NoError(t, err)
-	if resp == nil {
-		t.Skip("skipping remote output acceptance test: no response when creating remote service token")
-		return
-	}
-	if resp.JSON200 == nil || strings.TrimSpace(resp.JSON200.Value) == "" {
-		t.Skipf("skipping remote output acceptance test: unable to create remote service token (status=%d, body=%s)", resp.StatusCode(), string(resp.Body))
-	}
-	serviceToken := strings.Trim(strings.TrimSpace(resp.JSON200.Value), "\"")
-	if !strings.Contains(serviceToken, ":") {
-		t.Skipf("skipping remote output acceptance test: unexpected remote service token format (status=%d, body=%s)", resp.StatusCode(), string(resp.Body))
-	}
-
+	serviceToken := newRemoteServiceToken(t)
 	policyName := sdkacctest.RandString(22)
 
 	resource.Test(t, resource.TestCase{

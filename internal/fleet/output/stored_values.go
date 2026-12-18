@@ -27,7 +27,6 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
-	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 )
@@ -58,6 +57,9 @@ type outputSecretsSupport struct {
 	// sslKeyAllTypes extends ssl.key to elasticsearch and
 	// remote_elasticsearch outputs.
 	sslKeyAllTypes bool
+	// removalClears reports that Fleet clears an output's reference to a
+	// stored value that an update removes.
+	removalClears bool
 }
 
 func resolveOutputSecretsSupport(ctx context.Context, client *clients.KibanaScopedClient) (outputSecretsSupport, diag.Diagnostics) {
@@ -68,6 +70,8 @@ func resolveOutputSecretsSupport(ctx context.Context, client *clients.KibanaScop
 	s.base, d = client.EnforceMinVersion(ctx, MinVersionOutputSecrets)
 	diags.Append(d...)
 	s.sslKeyAllTypes, d = client.EnforceMinVersion(ctx, MinVersionOutputSecretsSSLKeyAllTypes)
+	diags.Append(d...)
+	s.removalClears, d = client.EnforceMinVersion(ctx, MinVersionOutputStoredValueRemovalClears)
 	diags.Append(d...)
 
 	return s, diags
@@ -179,22 +183,14 @@ func removedStoredValueFields(ctx context.Context, prior *outputModel, plan outp
 	return removed, diags
 }
 
-// minVersionEnforcer is the part of *clients.KibanaScopedClient the removal
-// warning needs.
-type minVersionEnforcer interface {
-	EnforceMinVersion(ctx context.Context, minVersion *version.Version) (bool, diag.Diagnostics)
-}
-
 // warnRemovedStoredValues warns when an update removes a stored-value field
 // on a stack that keeps the output's reference to the deleted value.
-func warnRemovedStoredValues(ctx context.Context, client minVersionEnforcer, prior *outputModel, plan outputModel) diag.Diagnostics {
+func warnRemovedStoredValues(ctx context.Context, sec outputSecretsSupport, prior *outputModel, plan outputModel) diag.Diagnostics {
+	if sec.removalClears {
+		return nil
+	}
 	removed, diags := removedStoredValueFields(ctx, prior, plan)
 	if len(removed) == 0 || diags.HasError() {
-		return diags
-	}
-	clears, d := client.EnforceMinVersion(ctx, MinVersionOutputStoredValueRemovalClears)
-	diags.Append(d...)
-	if clears || diags.HasError() {
 		return diags
 	}
 	diags.AddWarning(
