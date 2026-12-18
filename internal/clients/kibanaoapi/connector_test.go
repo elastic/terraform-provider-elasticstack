@@ -127,17 +127,21 @@ func Test_connectorResponseToModel(t *testing.T) {
 				ConnectorTypeID: ".webhook",
 				Name:            "oauth-connector",
 				Config: func() *map[string]*any {
-					m := map[string]*any{}
-					for k, v := range map[string]any{
-						"url":            "https://api.example.com/v1/alerts",
-						"method":         "post",
-						"hasAuth":        true,
-						"authType":       "webhook-oauth2-client-credentials",
-						"accessTokenUrl": "https://auth.example.com/oauth/token",
-						"clientId":       "example-client-id",
-						"scope":          "example-scope",
-					} {
-						m[k] = &v
+					url := any("https://api.example.com/v1/alerts")
+					method := any("post")
+					hasAuth := any(true)
+					authType := any("webhook-oauth2-client-credentials")
+					accessTokenURL := any("https://auth.example.com/oauth/token")
+					clientID := any("example-client-id")
+					scope := any("example-scope")
+					m := map[string]*any{
+						"url":            &url,
+						"method":         &method,
+						"hasAuth":        &hasAuth,
+						"authType":       &authType,
+						"accessTokenUrl": &accessTokenURL,
+						"clientId":       &clientID,
+						"scope":          &scope,
 					}
 					return &m
 				}(),
