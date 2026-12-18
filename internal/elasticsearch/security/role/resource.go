@@ -35,6 +35,9 @@ var (
 	_ resource.ResourceWithUpgradeState = newRoleResource()
 )
 
+// resourceTypeName is the Terraform type name of the resource.
+const resourceTypeName = "elasticstack_elasticsearch_security_role"
+
 type roleResource struct {
 	*entitycore.ElasticsearchResource[Data]
 }

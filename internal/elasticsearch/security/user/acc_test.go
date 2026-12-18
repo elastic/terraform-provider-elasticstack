@@ -21,6 +21,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
@@ -448,6 +449,118 @@ func TestAccResourceSecurityUserWithPasswordWo(t *testing.T) {
 	})
 }
 
+func TestAccResourceSecurityUserCreateFailsIfExists(t *testing.T) {
+	username := sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum)
+	initialPassword := sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum)
+	conflictingPassword := sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum)
+	const resourceName = "elasticstack_elasticsearch_security_user.test"
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceSecurityUserDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				PreConfig: func() {
+					putUserOutOfBand(t, username, initialPassword)
+					t.Cleanup(func() { deleteUserOutOfBand(t, username) })
+				},
+				ConfigDirectory: acctest.NamedTestCaseDirectory("conflicting"),
+				ConfigVariables: config.Variables{
+					"username": config.StringVariable(username),
+					"password": config.StringVariable(conflictingPassword),
+				},
+				ExpectError: regexp.MustCompile(fmt.Sprintf(
+					`(?s)Security\s+user\s+"%[1]s"\s+already\s+exists.*`+
+						`terraform\s+import\s+elasticstack_elasticsearch_security_user\.<name>\s+[^\s/]+/%[1]s`,
+					username,
+				)),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("existing"),
+				ConfigVariables: config.Variables{
+					"username": config.StringVariable(username),
+				},
+				ResourceName:       resourceName,
+				ImportState:        true,
+				ImportStatePersist: true,
+				ImportStateIdFunc:  userImportID(username),
+				ImportStateCheck: func(is []*terraform.InstanceState) error {
+					if len(is) != 1 {
+						return fmt.Errorf("expected 1 imported instance, got %d", len(is))
+					}
+					attrs := is[0].Attributes
+					if attrs["full_name"] != "Test User" || attrs["roles.#"] != "1" || attrs["roles.0"] != "kibana_admin" {
+						return fmt.Errorf("the existing user was modified by the failed create: %v", attrs)
+					}
+					return nil
+				},
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("existing"),
+				ConfigVariables: config.Variables{
+					"username": config.StringVariable(username),
+				},
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					// Importing a user created without an email can leave a cosmetic
+					// in-place update (email null vs ""), so only assert that nothing
+					// is created or replaced.
+					PreApply: []plancheck.PlanCheck{expectNoCreateOrReplace{resourceName}},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "username", username),
+					checks.CheckUserCanAuthenticate(username, initialPassword),
+				),
+			},
+		},
+	})
+}
+
+func putUserOutOfBand(t *testing.T, username, password string) {
+	t.Helper()
+	client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+	if err != nil {
+		t.Fatalf("failed to create acceptance testing client: %v", err)
+	}
+	_, err = client.GetESClient().Security.PutUser(username).
+		Roles("kibana_admin").
+		FullName("Test User").
+		Password(password).
+		Do(t.Context())
+	if err != nil {
+		t.Fatalf("out-of-band PutUser failed: %v", err)
+	}
+}
+
+func deleteUserOutOfBand(t *testing.T, username string) {
+	t.Helper()
+	client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+	if err != nil {
+		t.Logf("cleanup: failed to create client: %v", err)
+		return
+	}
+	_, err = client.GetESClient().Security.DeleteUser(username).Do(context.Background())
+	if err != nil && !esclient.IsNotFoundElasticsearchError(err) {
+		t.Logf("cleanup: delete user %s: %v", username, err)
+	}
+}
+
+func userImportID(username string) resource.ImportStateIdFunc {
+	return func(_ *terraform.State) (string, error) {
+		client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+		if err != nil {
+			return "", err
+		}
+		clusterID, diags := client.ClusterID(context.Background())
+		if diags.HasError() {
+			return "", fmt.Errorf("failed to get cluster uuid: %s", diags[0].Summary())
+		}
+		return fmt.Sprintf("%s/%s", *clusterID, username), nil
+	}
+}
+
 func checkResourceSecurityUserDestroy(s *terraform.State) error {
 	client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
 	if err != nil {
@@ -472,4 +585,20 @@ func checkResourceSecurityUserDestroy(s *terraform.State) error {
 		return fmt.Errorf("User (%s) still exists", compID.ResourceID)
 	}
 	return nil
+}
+
+// expectNoCreateOrReplace asserts that the plan neither creates nor replaces the
+// resource: after an import, the existing object is managed in place.
+type expectNoCreateOrReplace struct{ address string }
+
+func (e expectNoCreateOrReplace) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	for _, rc := range req.Plan.ResourceChanges {
+		if rc.Address != e.address {
+			continue
+		}
+		if rc.Change.Actions.Create() || rc.Change.Actions.Replace() || rc.Change.Actions.Delete() {
+			resp.Error = fmt.Errorf("expected %s to be managed in place after import, got actions %v", e.address, rc.Change.Actions)
+		}
+		return
+	}
 }

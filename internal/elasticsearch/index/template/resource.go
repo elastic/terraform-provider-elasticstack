@@ -25,6 +25,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
+// resourceTypeName is the Terraform type name of the resource.
+const resourceTypeName = "elasticstack_elasticsearch_index_template"
+
 // Resource implements the elasticstack_elasticsearch_index_template resource.
 // It embeds *entitycore.ElasticsearchResource[Model] for schema injection, Create,
 // Read, Update, and Delete. Create and Update use a shared WriteFunc (config-derived

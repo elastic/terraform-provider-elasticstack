@@ -35,6 +35,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -284,6 +285,108 @@ func checkResourceIndexTemplateDestroy(s *terraform.State) error {
 		return fmt.Errorf("Index template (%s) still exists", compID.ResourceID)
 	}
 	return nil
+}
+
+func TestAccResourceIndexTemplateCreateFailsIfExists(t *testing.T) {
+	templateName := sdkacctest.RandStringFromCharSet(10, sdkacctest.CharSetAlphaNum)
+	const resourceName = "elasticstack_elasticsearch_index_template.test"
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceIndexTemplateDestroy,
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				PreConfig: func() {
+					putIndexTemplateOutOfBand(t, templateName, fmt.Sprintf(`{"index_patterns":["%s-*"],"priority":42}`, templateName))
+					t.Cleanup(func() { deleteIndexTemplateOutOfBand(t, templateName) })
+				},
+				ConfigDirectory: acctest.NamedTestCaseDirectory("conflicting"),
+				ConfigVariables: config.Variables{
+					"template_name": config.StringVariable(templateName),
+				},
+				ExpectError: regexp.MustCompile(fmt.Sprintf(
+					`(?s)Index\s+template\s+"%[1]s"\s+already\s+exists.*`+
+						`terraform\s+import\s+elasticstack_elasticsearch_index_template\.<name>\s+[^\s/]+/%[1]s`,
+					templateName,
+				)),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("existing"),
+				ConfigVariables: config.Variables{
+					"template_name": config.StringVariable(templateName),
+				},
+				ResourceName:       resourceName,
+				ImportState:        true,
+				ImportStatePersist: true,
+				ImportStateIdFunc:  indexTemplateImportID(templateName),
+				ImportStateCheck: func(is []*terraform.InstanceState) error {
+					if len(is) != 1 {
+						return fmt.Errorf("expected 1 imported instance, got %d", len(is))
+					}
+					attrs := is[0].Attributes
+					if attrs["priority"] != "42" || attrs["index_patterns.#"] != "1" || attrs["index_patterns.0"] != templateName+"-*" {
+						return fmt.Errorf("the existing index template was modified by the failed create: %v", attrs)
+					}
+					return nil
+				},
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("existing"),
+				ConfigVariables: config.Variables{
+					"template_name": config.StringVariable(templateName),
+				},
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "name", templateName),
+					resource.TestCheckResourceAttr(resourceName, "priority", "42"),
+				),
+			},
+		},
+	})
+}
+
+func putIndexTemplateOutOfBand(t *testing.T, name, body string) {
+	t.Helper()
+	client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+	if err != nil {
+		t.Fatalf("failed to create acceptance testing client: %v", err)
+	}
+	_, err = client.GetESClient().Indices.PutIndexTemplate(name).Raw(strings.NewReader(body)).Do(t.Context())
+	if err != nil {
+		t.Fatalf("out-of-band PutIndexTemplate failed: %v", err)
+	}
+}
+
+func deleteIndexTemplateOutOfBand(t *testing.T, name string) {
+	t.Helper()
+	client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+	if err != nil {
+		t.Logf("cleanup: failed to create client: %v", err)
+		return
+	}
+	_, err = client.GetESClient().Indices.DeleteIndexTemplate(name).Do(context.Background())
+	if err != nil && !esclient.IsNotFoundElasticsearchError(err) {
+		t.Logf("cleanup: delete index template %s: %v", name, err)
+	}
+}
+
+func indexTemplateImportID(name string) resource.ImportStateIdFunc {
+	return func(_ *terraform.State) (string, error) {
+		client, err := clients.NewAcceptanceTestingElasticsearchScopedClient()
+		if err != nil {
+			return "", err
+		}
+		clusterID, diags := client.ClusterID(context.Background())
+		if diags.HasError() {
+			return "", fmt.Errorf("failed to get cluster uuid: %s", diags[0].Summary())
+		}
+		return fmt.Sprintf("%s/%s", *clusterID, name), nil
+	}
 }
 
 func TestAccResourceIndexTemplateMetadataAndMappings(t *testing.T) {
