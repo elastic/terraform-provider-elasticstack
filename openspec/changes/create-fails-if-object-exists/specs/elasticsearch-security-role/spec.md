@@ -56,7 +56,7 @@ Before creating a role, the resource SHALL check whether a role with the configu
 
 ### Requirement: Already-exists diagnostic (REQ-041)
 
-When create fails because the role already exists, the error diagnostic SHALL name the resource type `elasticstack_elasticsearch_security_role` and the role name, SHALL state that the role exists on the cluster but not in the Terraform state, and SHALL give the import ID `<cluster_uuid>/<role_name>` both in a `terraform import` command and as the `id` of an `import` block.
+When create fails because the role already exists, the summary of the error diagnostic SHALL give the role name and say that it already exists, and its detail SHALL be the `terraform import` command for an `elasticstack_elasticsearch_security_role` address with the import ID `<cluster_uuid>/<role_name>`.
 
 #### Scenario: Diagnostic content
 
@@ -64,6 +64,4 @@ When create fails because the role already exists, the error diagnostic SHALL na
 - AND a role `custom-repro` exists in Elasticsearch but not in the Terraform state
 - WHEN a create of `elasticstack_elasticsearch_security_role` with `name = "custom-repro"` fails
 - THEN the diagnostic summary SHALL say that the security role `custom-repro` already exists
-- AND the diagnostic detail SHALL say that it exists on the cluster but not in the Terraform state
-- AND the detail SHALL contain a `terraform import` command for an `elasticstack_elasticsearch_security_role` address with the import ID `abc123/custom-repro`
-- AND the detail SHALL contain an `import` block whose `id` is `"abc123/custom-repro"`
+- AND the diagnostic detail SHALL be `terraform import elasticstack_elasticsearch_security_role.<name> abc123/custom-repro`

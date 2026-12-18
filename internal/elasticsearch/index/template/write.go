@@ -28,8 +28,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-const resourceTypeName = "elasticstack_elasticsearch_index_template"
-
 // writeIndexTemplate handles both Create (req.Prior == nil) and Update. It returns
 // a config-derived seed model (ID and elasticsearch_connection filled in) so the
 // envelope read-after-write path can call readIndexTemplate without plan Unknown

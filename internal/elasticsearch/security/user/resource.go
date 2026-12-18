@@ -32,6 +32,9 @@ var (
 	_ resource.ResourceWithImportState = newUserResource()
 )
 
+// resourceTypeName is the Terraform type name of the resource.
+const resourceTypeName = "elasticstack_elasticsearch_security_user"
+
 type userResource struct {
 	*entitycore.ElasticsearchResource[Data]
 }
@@ -42,7 +45,7 @@ func newUserResource() *userResource {
 			Schema: GetSchema,
 			Read:   readUser,
 			Delete: deleteUser,
-			Create: createUser,
+			Create: writeUser,
 			Update: writeUser,
 		}),
 	}

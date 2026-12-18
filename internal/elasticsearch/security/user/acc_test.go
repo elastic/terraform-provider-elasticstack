@@ -471,8 +471,8 @@ func TestAccResourceSecurityUserCreateFailsIfExists(t *testing.T) {
 					"password": config.StringVariable(conflictingPassword),
 				},
 				ExpectError: regexp.MustCompile(fmt.Sprintf(
-					`(?s)Security\s+user\s+"%[1]s"\s+already\s+exists.*not\s+in\s+the\s+Terraform\s+state.*`+
-						`terraform import elasticstack_elasticsearch_security_user\.<name> '[^'/]+/%[1]s'.*id = "[^"/]+/%[1]s"`,
+					`(?s)Security\s+user\s+"%[1]s"\s+already\s+exists.*`+
+						`terraform\s+import\s+elasticstack_elasticsearch_security_user\.<name>\s+[^\s/]+/%[1]s`,
 					username,
 				)),
 			},

@@ -9,7 +9,7 @@ This breaks the expectation that the plan describes what the apply will do. It h
 ## What Changes
 
 - **BREAKING** (bug fix): creating one of the three resources fails when an object with the same name already exists on the cluster and is not in the Terraform state. For the index template, Elasticsearch itself refuses the create, so the existing template is never replaced. For the user and the role, the provider checks for the object just before writing it, so an existing object is left unchanged unless it is created by someone else between that check and the write.
-- The error says that the object exists on the cluster but not in the Terraform state, names the resource type and the object, and gives the exact import ID, both in a `terraform import` command and in an `import` block. The three resources report it in the same way.
+- The error says that the object already exists, names it, and gives the `terraform import` command for the resource type with the exact import ID. The three resources report it in the same way.
 - After importing the object, applying the same configuration behaves as an ordinary update.
 - Update, read, delete and import of the three resources are unchanged.
 
@@ -29,7 +29,7 @@ None.
 
 ### Modified Capabilities
 
-- `elasticsearch-security-user`: create fails with an "already exists, import it" error when the user already exists; create and update are no longer one shared behaviour.
+- `elasticsearch-security-user`: create fails with an "already exists, import it" error when the user already exists.
 - `elasticsearch-security-role`: create fails with an "already exists, import it" error when the role already exists.
 - `elasticsearch-index-template`: create fails with an "already exists, import it" error when the index template already exists.
 

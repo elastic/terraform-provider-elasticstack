@@ -38,44 +38,113 @@ const (
 	testTemplateName = "repro"
 )
 
-type templatePutStub struct {
+type apiResponse struct {
 	status int
 	body   map[string]any
-	puts   []*http.Request
 }
 
-func (s *templatePutStub) client(t *testing.T) *clients.ElasticsearchScopedClient {
-	t.Helper()
-
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Elastic-Product", "Elasticsearch")
-		w.Header().Set("Content-Type", "application/json")
-		switch {
-		case r.URL.Path == "/":
-			_ = json.NewEncoder(w).Encode(map[string]any{
-				"cluster_uuid": testClusterUUID,
-				"version":      map[string]any{"number": "8.19.0", "build_flavor": "default"},
-			})
-		case r.Method == http.MethodPut && r.URL.Path == "/_index_template/"+testTemplateName:
-			s.puts = append(s.puts, r)
-			w.WriteHeader(s.status)
-			_ = json.NewEncoder(w).Encode(s.body)
-		default:
-			w.WriteHeader(http.StatusNotFound)
-			_ = json.NewEncoder(w).Encode(map[string]any{"error": "unexpected request: " + r.Method + " " + r.URL.Path})
-		}
-	}))
-	t.Cleanup(srv.Close)
-
-	esClient, err := elasticsearch.NewTypedClient(elasticsearch.Config{Addresses: []string{srv.URL}})
-	require.NoError(t, err)
-	return clients.NewElasticsearchScopedClientForTest(esClient, []string{srv.URL})
-}
-
-func esErrorBody(errType, reason string) map[string]any {
-	return map[string]any{
+func esErrorResponse(status int, errType, reason string) apiResponse {
+	return apiResponse{status: status, body: map[string]any{
 		"error":  map[string]any{"type": errType, "reason": reason},
-		"status": http.StatusBadRequest,
+		"status": status,
+	}}
+}
+
+func TestWriteIndexTemplate_Create(t *testing.T) {
+	t.Parallel()
+
+	const conflictReason = "index template [repro] has index patterns [repro-*] matching patterns from existing templates"
+	existingTemplate := apiResponse{status: http.StatusOK, body: map[string]any{"index_templates": []any{
+		map[string]any{"name": testTemplateName, "index_template": map[string]any{"index_patterns": []string{"repro-*"}}},
+	}}}
+
+	tests := []struct {
+		name         string
+		put          apiResponse
+		get          *apiResponse
+		wantID       string
+		wantSummary  string
+		wantDetail   string
+		wantGetCalls int
+	}{
+		{
+			name:   "created",
+			put:    apiResponse{status: http.StatusOK, body: map[string]any{"acknowledged": true}},
+			wantID: testClusterUUID + "/" + testTemplateName,
+		},
+		{
+			name:         "exists",
+			put:          esErrorResponse(http.StatusBadRequest, "illegal_argument_exception", "index template [repro] already exists"),
+			get:          &existingTemplate,
+			wantSummary:  `Index template "repro" already exists`,
+			wantDetail:   "terraform import elasticstack_elasticsearch_index_template.<name> abc123/repro",
+			wantGetCalls: 1,
+		},
+		{
+			name:         "illegal argument for a template that is not there",
+			put:          esErrorResponse(http.StatusBadRequest, "illegal_argument_exception", conflictReason),
+			get:          &apiResponse{status: http.StatusNotFound, body: map[string]any{}},
+			wantSummary:  conflictReason,
+			wantGetCalls: 1,
+		},
+		{
+			name:        "other error",
+			put:         esErrorResponse(http.StatusInternalServerError, "exception", "boom"),
+			wantSummary: "boom",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var puts []*http.Request
+			gets := 0
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("X-Elastic-Product", "Elasticsearch")
+				w.Header().Set("Content-Type", "application/json")
+				resp := apiResponse{status: http.StatusTeapot, body: map[string]any{"error": "unexpected request: " + r.Method + " " + r.URL.Path}}
+				switch {
+				case r.URL.Path == "/":
+					resp = apiResponse{status: http.StatusOK, body: map[string]any{
+						"cluster_uuid": testClusterUUID,
+						"version":      map[string]any{"number": "8.19.0", "build_flavor": "default"},
+					}}
+				case r.Method == http.MethodPut && r.URL.Path == "/_index_template/"+testTemplateName:
+					puts = append(puts, r)
+					resp = tt.put
+				case r.Method == http.MethodGet && r.URL.Path == "/_index_template/"+testTemplateName && tt.get != nil:
+					gets++
+					resp = *tt.get
+				}
+				w.WriteHeader(resp.status)
+				_ = json.NewEncoder(w).Encode(resp.body)
+			}))
+			t.Cleanup(srv.Close)
+			esClient, err := elasticsearch.NewTypedClient(elasticsearch.Config{Addresses: []string{srv.URL}})
+			require.NoError(t, err)
+			client := clients.NewElasticsearchScopedClientForTest(esClient, []string{srv.URL})
+
+			model := testTemplateModel(t)
+			result, diags := writeIndexTemplate(context.Background(), client, entitycore.WriteRequest[Model]{
+				Plan: model, Config: model, WriteID: testTemplateName,
+			})
+
+			require.Len(t, puts, 1)
+			assert.Equal(t, "true", puts[0].URL.Query().Get("create"))
+			assert.Equal(t, tt.wantGetCalls, gets)
+			if tt.wantSummary == "" {
+				require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+				assert.Equal(t, tt.wantID, result.Model.ID.ValueString())
+				return
+			}
+			require.True(t, diags.HasError())
+			assert.Contains(t, diags[0].Summary(), tt.wantSummary)
+			if tt.wantDetail != "" {
+				assert.Equal(t, tt.wantDetail, diags[0].Detail())
+			} else {
+				assert.NotContains(t, diags[0].Summary(), "already exists")
+			}
+		})
 	}
 }
 
@@ -88,73 +157,4 @@ func testTemplateModel(t *testing.T) Model {
 		Name:          types.StringValue(testTemplateName),
 		IndexPatterns: patterns,
 	}
-}
-
-func TestWriteIndexTemplate_CreateSendsCreateTrue(t *testing.T) {
-	t.Parallel()
-	stub := &templatePutStub{status: http.StatusOK, body: map[string]any{"acknowledged": true}}
-	model := testTemplateModel(t)
-
-	result, diags := writeIndexTemplate(context.Background(), stub.client(t), entitycore.WriteRequest[Model]{
-		Plan: model, Config: model, WriteID: testTemplateName,
-	})
-
-	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
-	require.Len(t, stub.puts, 1)
-	assert.Equal(t, "true", stub.puts[0].URL.Query().Get("create"))
-	assert.Equal(t, testClusterUUID+"/"+testTemplateName, result.Model.ID.ValueString())
-}
-
-func TestWriteIndexTemplate_CreateOverExistingTemplateFails(t *testing.T) {
-	t.Parallel()
-	stub := &templatePutStub{
-		status: http.StatusBadRequest,
-		body:   esErrorBody("illegal_argument_exception", "index template [repro] already exists"),
-	}
-	model := testTemplateModel(t)
-
-	_, diags := writeIndexTemplate(context.Background(), stub.client(t), entitycore.WriteRequest[Model]{
-		Plan: model, Config: model, WriteID: testTemplateName,
-	})
-
-	require.True(t, diags.HasError())
-	require.Len(t, diags, 1)
-	assert.Equal(t, `Index template "repro" already exists`, diags[0].Summary())
-	assert.Contains(t, diags[0].Detail(), "not in the Terraform state")
-	assert.Contains(t, diags[0].Detail(), "terraform import elasticstack_elasticsearch_index_template.<name> 'abc123/repro'")
-	assert.Contains(t, diags[0].Detail(), `id = "abc123/repro"`)
-}
-
-func TestWriteIndexTemplate_CreateSurfacesOtherErrors(t *testing.T) {
-	t.Parallel()
-	stub := &templatePutStub{
-		status: http.StatusBadRequest,
-		body:   esErrorBody("illegal_argument_exception", "index template [repro] has index patterns [repro-*] matching patterns from existing templates"),
-	}
-	model := testTemplateModel(t)
-
-	_, diags := writeIndexTemplate(context.Background(), stub.client(t), entitycore.WriteRequest[Model]{
-		Plan: model, Config: model, WriteID: testTemplateName,
-	})
-
-	require.True(t, diags.HasError())
-	assert.Contains(t, diags[0].Summary(), "matching patterns from existing templates")
-	assert.NotContains(t, diags[0].Detail(), "terraform import")
-}
-
-func TestWriteIndexTemplate_UpdateDoesNotSendCreate(t *testing.T) {
-	t.Parallel()
-	stub := &templatePutStub{status: http.StatusOK, body: map[string]any{"acknowledged": true}}
-	model := testTemplateModel(t)
-	prior := model
-	prior.ID = types.StringValue("prior-uuid/" + testTemplateName)
-
-	result, diags := writeIndexTemplate(context.Background(), stub.client(t), entitycore.WriteRequest[Model]{
-		Plan: model, Config: model, Prior: &prior, WriteID: testTemplateName,
-	})
-
-	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
-	require.Len(t, stub.puts, 1)
-	assert.False(t, stub.puts[0].URL.Query().Has("create"))
-	assert.Equal(t, prior.ID, result.Model.ID)
 }

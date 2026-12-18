@@ -24,7 +24,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
@@ -101,15 +100,30 @@ func PutIndexTemplate(ctx context.Context, apiClient *clients.ElasticsearchScope
 // Elasticsearch rejects the request instead of replacing a template that
 // already exists. alreadyExists reports that rejection; other errors are
 // returned as diagnostics.
+//
+// Elasticsearch rejects an existing template with 400
+// illegal_argument_exception, an error it also returns for invalid templates,
+// so the template is looked up before reporting that it already exists. When
+// it is not there, or the lookup fails, the original error is returned.
 func CreateIndexTemplate(ctx context.Context, apiClient *clients.ElasticsearchScopedClient, template *models.IndexTemplate) (alreadyExists bool, diags fwdiags.Diagnostics) {
 	err := putIndexTemplate(ctx, apiClient, template, true)
-	if isIndexTemplateAlreadyExistsError(err) {
-		return true, nil
+	if err == nil {
+		return false, nil
 	}
-	if err != nil {
-		return false, diagutil.FrameworkDiagFromError(err)
+	diags = diagutil.FrameworkDiagFromError(err)
+	if !isIllegalArgumentError(err) {
+		return false, diags
 	}
-	return false, nil
+
+	existing, getDiags := GetIndexTemplate(ctx, apiClient, template.Name)
+	if getDiags.HasError() {
+		diags.Append(getDiags...)
+		return false, diags
+	}
+	if existing == nil {
+		return false, diags
+	}
+	return true, nil
 }
 
 func putIndexTemplate(ctx context.Context, apiClient *clients.ElasticsearchScopedClient, template *models.IndexTemplate, create bool) error {
@@ -126,18 +140,14 @@ func putIndexTemplate(ctx context.Context, apiClient *clients.ElasticsearchScope
 	return err
 }
 
-// isIndexTemplateAlreadyExistsError reports whether err is the rejection of a
-// create=true Put index template request: Elasticsearch answers 400
-// illegal_argument_exception "index template [<name>] already exists".
-func isIndexTemplateAlreadyExistsError(err error) bool {
+// isIllegalArgumentError reports whether err is a 400
+// illegal_argument_exception answer from Elasticsearch.
+func isIllegalArgumentError(err error) bool {
 	var esErr *types.ElasticsearchError
 	if !errors.As(err, &esErr) || esErr == nil {
 		return false
 	}
-	return esErr.Status == http.StatusBadRequest &&
-		esErr.ErrorCause.Type == "illegal_argument_exception" &&
-		esErr.ErrorCause.Reason != nil &&
-		strings.Contains(*esErr.ErrorCause.Reason, "already exists")
+	return esErr.Status == http.StatusBadRequest && esErr.ErrorCause.Type == "illegal_argument_exception"
 }
 
 func GetIndexTemplate(ctx context.Context, apiClient *clients.ElasticsearchScopedClient, templateName string) (*models.IndexTemplateResponse, fwdiags.Diagnostics) {

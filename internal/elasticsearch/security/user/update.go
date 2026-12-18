@@ -24,6 +24,7 @@ import (
 	estypes "github.com/elastic/go-elasticsearch/v8/typedapi/types"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/elasticsearch"
+	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -31,10 +32,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// writeUser puts the user. It is the Update callback (req.Prior != nil), and
-// the Create callback (req.Prior == nil) calls it once createUser has checked
-// that the user does not exist yet. The prior is only used to detect password
-// rotation and pick the correct password source.
+// writeUser handles both Create (req.Prior == nil) and Update (req.Prior !=
+// nil). The security user PUT API creates or replaces, so on Create it first
+// checks that the user does not exist yet: writing it would silently overwrite
+// a user that is not in the Terraform state, including its password. The prior
+// is otherwise only used to detect password rotation and pick the correct
+// password source.
 func writeUser(ctx context.Context, client *clients.ElasticsearchScopedClient, req entitycore.WriteRequest[Data]) (entitycore.WriteResult[Data], diag.Diagnostics) {
 	var diags diag.Diagnostics
 	plan := req.Plan
@@ -50,6 +53,18 @@ func writeUser(ctx context.Context, client *clients.ElasticsearchScopedClient, r
 	diags.Append(idDiags...)
 	if diags.HasError() {
 		return entitycore.WriteResult[Data]{Model: plan}, diags
+	}
+
+	if req.Prior == nil {
+		existing, getDiags := elasticsearch.GetUser(ctx, client, usernameID)
+		diags.Append(getDiags...)
+		if diags.HasError() {
+			return entitycore.WriteResult[Data]{Model: plan}, diags
+		}
+		if existing != nil {
+			diags.Append(diagutil.AlreadyExistsDiagnostic(resourceTypeName, "security user", usernameID, id.String()))
+			return entitycore.WriteResult[Data]{Model: plan}, diags
+		}
 	}
 
 	user := &estypes.User{

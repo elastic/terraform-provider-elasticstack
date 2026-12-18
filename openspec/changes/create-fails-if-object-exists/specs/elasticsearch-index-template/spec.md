@@ -20,7 +20,7 @@ The resource SHALL use the Elasticsearch Put index template API to create and up
 
 ### Requirement: Create fails when the index template already exists (REQ-049)
 
-On create, the resource SHALL ask Elasticsearch to create the index template only if no template with the configured `name` exists, so that an existing template is never replaced, even one that appears between plan and apply. When Elasticsearch rejects the create for that reason, create SHALL fail with the error diagnostic of REQ-050 instead of the raw API error. Update SHALL keep replacing the template as before.
+On create, the resource SHALL ask Elasticsearch to create the index template only if no template with the configured `name` exists, so that an existing template is never replaced. When Elasticsearch rejects the create with a 400 `illegal_argument_exception`, the resource SHALL look the template up: if it exists, create SHALL fail with the error diagnostic of REQ-050; otherwise, or if the lookup fails, create SHALL surface the original error. Update SHALL keep replacing the template as before.
 
 #### Scenario: Create over an existing index template fails
 
@@ -59,9 +59,17 @@ On create, the resource SHALL ask Elasticsearch to create the index template onl
 - WHEN the create is applied
 - THEN the Elasticsearch error SHALL appear in Terraform diagnostics as before
 
+#### Scenario: Illegal argument for a template that is not there
+
+- GIVEN Elasticsearch rejects a create with a 400 `illegal_argument_exception`
+- AND no index template with the configured `name` exists
+- WHEN the create is applied
+- THEN the original Elasticsearch error SHALL appear in Terraform diagnostics
+- AND the already-exists diagnostic of REQ-050 SHALL NOT be reported
+
 ### Requirement: Already-exists diagnostic (REQ-050)
 
-When create fails because the index template already exists, the error diagnostic SHALL name the resource type `elasticstack_elasticsearch_index_template` and the template name, SHALL state that the template exists on the cluster but not in the Terraform state, and SHALL give the import ID `<cluster_uuid>/<template_name>` both in a `terraform import` command and as the `id` of an `import` block.
+When create fails because the index template already exists, the summary of the error diagnostic SHALL give the template name and say that it already exists, and its detail SHALL be the `terraform import` command for an `elasticstack_elasticsearch_index_template` address with the import ID `<cluster_uuid>/<template_name>`.
 
 #### Scenario: Diagnostic content
 
@@ -69,6 +77,4 @@ When create fails because the index template already exists, the error diagnosti
 - AND an index template `repro` exists in Elasticsearch but not in the Terraform state
 - WHEN a create of `elasticstack_elasticsearch_index_template` with `name = "repro"` fails
 - THEN the diagnostic summary SHALL say that the index template `repro` already exists
-- AND the diagnostic detail SHALL say that it exists on the cluster but not in the Terraform state
-- AND the detail SHALL contain a `terraform import` command for an `elasticstack_elasticsearch_index_template` address with the import ID `abc123/repro`
-- AND the detail SHALL contain an `import` block whose `id` is `"abc123/repro"`
+- AND the diagnostic detail SHALL be `terraform import elasticstack_elasticsearch_index_template.<name> abc123/repro`

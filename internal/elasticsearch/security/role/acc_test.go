@@ -585,8 +585,8 @@ func TestAccResourceSecurityRoleCreateFailsIfExists(t *testing.T) {
 					"role_name": config.StringVariable(roleName),
 				},
 				ExpectError: regexp.MustCompile(fmt.Sprintf(
-					`(?s)Security\s+role\s+"%[1]s"\s+already\s+exists.*not\s+in\s+the\s+Terraform\s+state.*`+
-						`terraform import elasticstack_elasticsearch_security_role\.<name> '[^'/]+/%[1]s'.*id = "[^"/]+/%[1]s"`,
+					`(?s)Security\s+role\s+"%[1]s"\s+already\s+exists.*`+
+						`terraform\s+import\s+elasticstack_elasticsearch_security_role\.<name>\s+[^\s/]+/%[1]s`,
 					roleName,
 				)),
 			},

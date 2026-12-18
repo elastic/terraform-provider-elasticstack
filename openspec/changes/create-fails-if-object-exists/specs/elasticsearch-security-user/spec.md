@@ -2,7 +2,7 @@
 
 ### Requirement: Create and update behavior (REQ-010–REQ-012)
 
-Create and update SHALL be implemented via the Elasticsearch envelope, with one `WriteFunc[Data]` for create and one for update. Both callbacks SHALL receive `WriteRequest[Data]` (`Plan`, `Prior`, `Config`, `WriteID`) and SHALL build the Put user request in the same way. The create callback SHALL first apply the existence check of REQ-019 and SHALL call the Put user API only when the user does not exist. The update callback SHALL NOT perform that check and SHALL call the Put user API with the desired user definition. Both SHALL return `WriteResult[Data]` so the envelope can read-after-write.
+Create and update SHALL be implemented via the Elasticsearch envelope, sharing a single `WriteFunc[Data]` for both operations. The callback SHALL receive `WriteRequest[Data]` (`Plan`, `Prior`, `Config`, `WriteID`) and SHALL distinguish create from update by inspecting `req.Prior == nil` (create) versus a non-nil pointer to the prior `Data` model (update). On create, the callback SHALL first apply the existence check of REQ-019 and SHALL call the Put user API only when the user does not exist. On update, it SHALL NOT perform that check. The callback SHALL call the Put user API with the desired user definition and return `WriteResult[Data]` so the envelope can read-after-write.
 
 Password handling SHALL use raw Terraform config from the request (`Config`) together with prior state (`Prior` on update) so write-only passwords (`password_wo`) and comparisons against prior plaintext/hash values behave correctly without relying solely on decoded plan models.
 
@@ -10,7 +10,7 @@ If the user cannot be read immediately after a successful callback (envelope rea
 
 The resource SHALL only send a password field when it is known and has changed from the prior state (for `password` and `password_hash`) or when `password_wo_version` has changed (for `password_wo`), using `Config` and `Prior` as needed for those comparisons.
 
-Before returning from create or update, each callback SHALL set `model.ID` to the composite `<cluster_uuid>/<username>` string so read-after-write persists a model carrying the composite ID.
+Before returning from create or update, the callback SHALL set `model.ID` to the composite `<cluster_uuid>/<username>` string so read-after-write persists a model carrying the composite ID.
 
 #### Scenario: Post-apply read
 
@@ -70,7 +70,7 @@ Before creating a user, the resource SHALL check whether a user with the configu
 
 ### Requirement: Already-exists diagnostic (REQ-020)
 
-When create fails because the user already exists, the error diagnostic SHALL name the resource type `elasticstack_elasticsearch_security_user` and the username, SHALL state that the user exists on the cluster but not in the Terraform state, and SHALL give the import ID `<cluster_uuid>/<username>` both in a `terraform import` command and as the `id` of an `import` block.
+When create fails because the user already exists, the summary of the error diagnostic SHALL give the username and say that it already exists, and its detail SHALL be the `terraform import` command for an `elasticstack_elasticsearch_security_user` address with the import ID `<cluster_uuid>/<username>`.
 
 #### Scenario: Diagnostic content
 
@@ -78,6 +78,4 @@ When create fails because the user already exists, the error diagnostic SHALL na
 - AND a user `repro` exists in Elasticsearch but not in the Terraform state
 - WHEN a create of `elasticstack_elasticsearch_security_user` with `username = "repro"` fails
 - THEN the diagnostic summary SHALL say that the security user `repro` already exists
-- AND the diagnostic detail SHALL say that it exists on the cluster but not in the Terraform state
-- AND the detail SHALL contain a `terraform import` command for an `elasticstack_elasticsearch_security_user` address with the import ID `abc123/repro`
-- AND the detail SHALL contain an `import` block whose `id` is `"abc123/repro"`
+- AND the diagnostic detail SHALL be `terraform import elasticstack_elasticsearch_security_user.<name> abc123/repro`

@@ -22,6 +22,7 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/elasticsearch"
+	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -32,9 +33,10 @@ var (
 	MinSupportedDescriptionVersion   = version.Must(version.NewVersion("8.15.0"))
 )
 
-// writeRole puts the role definition. It is the Update callback, and the
-// Create callback calls it once createRole has checked that the role does not
-// exist yet.
+// writeRole handles both Create (req.Prior == nil) and Update. The role PUT
+// API creates or replaces, so on Create it first checks that the role does not
+// exist yet: writing it would silently overwrite a role that is not in the
+// Terraform state.
 func writeRole(ctx context.Context, client *clients.ElasticsearchScopedClient, req entitycore.WriteRequest[Data]) (entitycore.WriteResult[Data], diag.Diagnostics) {
 	var diags diag.Diagnostics
 	data := req.Plan
@@ -44,6 +46,18 @@ func writeRole(ctx context.Context, client *clients.ElasticsearchScopedClient, r
 	diags.Append(idDiags...)
 	if diags.HasError() {
 		return entitycore.WriteResult[Data]{}, diags
+	}
+
+	if req.Prior == nil {
+		existing, getDiags := elasticsearch.GetRole(ctx, client, roleID)
+		diags.Append(getDiags...)
+		if diags.HasError() {
+			return entitycore.WriteResult[Data]{}, diags
+		}
+		if existing != nil {
+			diags.Append(diagutil.AlreadyExistsDiagnostic(resourceTypeName, "security role", roleID, id.ValueString()))
+			return entitycore.WriteResult[Data]{}, diags
+		}
 	}
 
 	// Convert to API model

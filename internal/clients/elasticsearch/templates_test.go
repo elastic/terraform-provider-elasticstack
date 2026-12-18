@@ -26,7 +26,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestIsIndexTemplateAlreadyExistsError(t *testing.T) {
+func TestIsIllegalArgumentError(t *testing.T) {
 	esError := func(status int, errType, reason string) error {
 		return &types.ElasticsearchError{
 			Status:     status,
@@ -41,15 +41,15 @@ func TestIsIndexTemplateAlreadyExistsError(t *testing.T) {
 	}{
 		{"nil", nil, false},
 		{"already exists", esError(400, "illegal_argument_exception", "index template [repro] already exists"), true},
-		{"wrapped already exists", fmt.Errorf("put: %w", esError(400, "illegal_argument_exception", "index template [repro] already exists")), true},
-		{"other illegal argument", esError(400, "illegal_argument_exception", "index template [repro] has index patterns [a*] matching patterns from existing templates"), false},
+		{"wrapped", fmt.Errorf("put: %w", esError(400, "illegal_argument_exception", "index template [repro] already exists")), true},
+		{"other illegal argument", esError(400, "illegal_argument_exception", "index template [repro] has index patterns [a*] matching patterns from existing templates"), true},
 		{"other status", esError(500, "illegal_argument_exception", "index template [repro] already exists"), false},
 		{"other type", esError(400, "resource_already_exists_exception", "index [repro] already exists"), false},
 		{"not an Elasticsearch error", errors.New("index template [repro] already exists"), false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, isIndexTemplateAlreadyExistsError(tt.err))
+			assert.Equal(t, tt.want, isIllegalArgumentError(tt.err))
 		})
 	}
 }
