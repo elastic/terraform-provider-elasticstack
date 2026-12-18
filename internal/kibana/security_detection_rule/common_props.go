@@ -89,7 +89,10 @@ func buildCommonRuleProps[T any](props *T, exclude ...string) *CommonRuleProps {
 // always left zero-valued even when present on rule (e.g. Threshold's AlertSuppression, which
 // is a distinct API type handled separately by the caller).
 //
-// A field present on both structs under a non-convertible type is a programmer error (not a
+// A slice field whose whole-slice type is not convertible but whose element type is (for example
+// an inline anonymous struct element versus a named element type) is converted element by element,
+// preserving nil versus empty. A field present on both structs under a type that is not
+// convertible, including a slice with non-convertible elements, is a programmer error (not a
 // runtime condition), so it panics rather than silently dropping the field.
 func buildCommonAPIRuleFields[T any](resourceID string, rule *T, exclude ...string) commonAPIRuleFields {
 	skip := make(map[string]struct{}, len(exclude))

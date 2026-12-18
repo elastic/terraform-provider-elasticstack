@@ -71,8 +71,10 @@ Lens shape (see `design.md`).
   fixture in `generated/kbapi/transform_schema_test.go`), the regenerated `generated/kbapi/kibana.gen.go`
   byproduct, `internal/kibana/security_detection_rule/common_props.go`
   (`buildCommonAPIRuleFields`), the root `Makefile` (new `kbapi-transform-test` target wired into
-  `test`), `.github/workflows/provider.yml` (new unit-test-job step).
-- **New tests**: a unit test for `buildCommonAPIRuleFields`'s element-wise slice conversion
+  `test`, delegating to the new `test` target in `generated/kbapi/Makefile`),
+  `.github/workflows/provider.yml` (new unit-test-job step).
+- **New tests**: `generated/kbapi/lenient_union_test.go`, decoding a union payload with an unknown
+  property through a generated `As*` accessor; a unit test for `buildCommonAPIRuleFields`'s element-wise slice conversion
   (anonymous element struct to named element type, nil-vs-empty, element values, and a
   non-convertible element type still panicking). The existing fixture for
   `transformRemoveAllOfObjectDefaults` is removed along with the transform.
