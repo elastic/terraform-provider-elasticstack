@@ -21428,6 +21428,24 @@ func (e SecurityEndpointManagementAPIApiSortField) Valid() bool {
 	}
 }
 
+// Defines values for SecurityEndpointManagementAPICancelOutputsType.
+const (
+	SecurityEndpointManagementAPICancelOutputsTypeJson SecurityEndpointManagementAPICancelOutputsType = "json"
+	SecurityEndpointManagementAPICancelOutputsTypeText SecurityEndpointManagementAPICancelOutputsType = "text"
+)
+
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPICancelOutputsType enum.
+func (e SecurityEndpointManagementAPICancelOutputsType) Valid() bool {
+	switch e {
+	case SecurityEndpointManagementAPICancelOutputsTypeJson:
+		return true
+	case SecurityEndpointManagementAPICancelOutputsTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SecurityEndpointManagementAPICommand.
 const (
 	SecurityEndpointManagementAPICommandCancel           SecurityEndpointManagementAPICommand = "cancel"
@@ -21560,18 +21578,72 @@ func (e SecurityEndpointManagementAPIEndpointScriptTags) Valid() bool {
 	}
 }
 
-// Defines values for SecurityEndpointManagementAPIIsolateOutputsType.
+// Defines values for SecurityEndpointManagementAPIExecuteOutputsType.
 const (
-	SecurityEndpointManagementAPIIsolateOutputsTypeJson SecurityEndpointManagementAPIIsolateOutputsType = "json"
-	SecurityEndpointManagementAPIIsolateOutputsTypeText SecurityEndpointManagementAPIIsolateOutputsType = "text"
+	SecurityEndpointManagementAPIExecuteOutputsTypeJson SecurityEndpointManagementAPIExecuteOutputsType = "json"
+	SecurityEndpointManagementAPIExecuteOutputsTypeText SecurityEndpointManagementAPIExecuteOutputsType = "text"
 )
 
-// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIIsolateOutputsType enum.
-func (e SecurityEndpointManagementAPIIsolateOutputsType) Valid() bool {
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIExecuteOutputsType enum.
+func (e SecurityEndpointManagementAPIExecuteOutputsType) Valid() bool {
 	switch e {
-	case SecurityEndpointManagementAPIIsolateOutputsTypeJson:
+	case SecurityEndpointManagementAPIExecuteOutputsTypeJson:
 		return true
-	case SecurityEndpointManagementAPIIsolateOutputsTypeText:
+	case SecurityEndpointManagementAPIExecuteOutputsTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SecurityEndpointManagementAPIGetFileOutputsType.
+const (
+	SecurityEndpointManagementAPIGetFileOutputsTypeJson SecurityEndpointManagementAPIGetFileOutputsType = "json"
+	SecurityEndpointManagementAPIGetFileOutputsTypeText SecurityEndpointManagementAPIGetFileOutputsType = "text"
+)
+
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIGetFileOutputsType enum.
+func (e SecurityEndpointManagementAPIGetFileOutputsType) Valid() bool {
+	switch e {
+	case SecurityEndpointManagementAPIGetFileOutputsTypeJson:
+		return true
+	case SecurityEndpointManagementAPIGetFileOutputsTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SecurityEndpointManagementAPIKillProcessOutputsType.
+const (
+	SecurityEndpointManagementAPIKillProcessOutputsTypeJson SecurityEndpointManagementAPIKillProcessOutputsType = "json"
+	SecurityEndpointManagementAPIKillProcessOutputsTypeText SecurityEndpointManagementAPIKillProcessOutputsType = "text"
+)
+
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIKillProcessOutputsType enum.
+func (e SecurityEndpointManagementAPIKillProcessOutputsType) Valid() bool {
+	switch e {
+	case SecurityEndpointManagementAPIKillProcessOutputsTypeJson:
+		return true
+	case SecurityEndpointManagementAPIKillProcessOutputsTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SecurityEndpointManagementAPIMemoryDumpOutputsType.
+const (
+	SecurityEndpointManagementAPIMemoryDumpOutputsTypeJson SecurityEndpointManagementAPIMemoryDumpOutputsType = "json"
+	SecurityEndpointManagementAPIMemoryDumpOutputsTypeText SecurityEndpointManagementAPIMemoryDumpOutputsType = "text"
+)
+
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIMemoryDumpOutputsType enum.
+func (e SecurityEndpointManagementAPIMemoryDumpOutputsType) Valid() bool {
+	switch e {
+	case SecurityEndpointManagementAPIMemoryDumpOutputsTypeJson:
+		return true
+	case SecurityEndpointManagementAPIMemoryDumpOutputsTypeText:
 		return true
 	default:
 		return false
@@ -21701,6 +21773,60 @@ func (e SecurityEndpointManagementAPIResponseActionDetailsOutputsType) Valid() b
 	}
 }
 
+// Defines values for SecurityEndpointManagementAPIRunningProcessesOutputsType.
+const (
+	SecurityEndpointManagementAPIRunningProcessesOutputsTypeJson SecurityEndpointManagementAPIRunningProcessesOutputsType = "json"
+	SecurityEndpointManagementAPIRunningProcessesOutputsTypeText SecurityEndpointManagementAPIRunningProcessesOutputsType = "text"
+)
+
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIRunningProcessesOutputsType enum.
+func (e SecurityEndpointManagementAPIRunningProcessesOutputsType) Valid() bool {
+	switch e {
+	case SecurityEndpointManagementAPIRunningProcessesOutputsTypeJson:
+		return true
+	case SecurityEndpointManagementAPIRunningProcessesOutputsTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SecurityEndpointManagementAPIRunscriptOutputsType.
+const (
+	SecurityEndpointManagementAPIRunscriptOutputsTypeJson SecurityEndpointManagementAPIRunscriptOutputsType = "json"
+	SecurityEndpointManagementAPIRunscriptOutputsTypeText SecurityEndpointManagementAPIRunscriptOutputsType = "text"
+)
+
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIRunscriptOutputsType enum.
+func (e SecurityEndpointManagementAPIRunscriptOutputsType) Valid() bool {
+	switch e {
+	case SecurityEndpointManagementAPIRunscriptOutputsTypeJson:
+		return true
+	case SecurityEndpointManagementAPIRunscriptOutputsTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for SecurityEndpointManagementAPIScanOutputsType.
+const (
+	SecurityEndpointManagementAPIScanOutputsTypeJson SecurityEndpointManagementAPIScanOutputsType = "json"
+	SecurityEndpointManagementAPIScanOutputsTypeText SecurityEndpointManagementAPIScanOutputsType = "text"
+)
+
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIScanOutputsType enum.
+func (e SecurityEndpointManagementAPIScanOutputsType) Valid() bool {
+	switch e {
+	case SecurityEndpointManagementAPIScanOutputsTypeJson:
+		return true
+	case SecurityEndpointManagementAPIScanOutputsTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SecurityEndpointManagementAPISortDirection.
 const (
 	SecurityEndpointManagementAPISortDirectionAsc  SecurityEndpointManagementAPISortDirection = "asc"
@@ -21758,6 +21884,24 @@ func (e SecurityEndpointManagementAPISortField) Valid() bool {
 	}
 }
 
+// Defines values for SecurityEndpointManagementAPISuspendProcessOutputsType.
+const (
+	SecurityEndpointManagementAPISuspendProcessOutputsTypeJson SecurityEndpointManagementAPISuspendProcessOutputsType = "json"
+	SecurityEndpointManagementAPISuspendProcessOutputsTypeText SecurityEndpointManagementAPISuspendProcessOutputsType = "text"
+)
+
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPISuspendProcessOutputsType enum.
+func (e SecurityEndpointManagementAPISuspendProcessOutputsType) Valid() bool {
+	switch e {
+	case SecurityEndpointManagementAPISuspendProcessOutputsTypeJson:
+		return true
+	case SecurityEndpointManagementAPISuspendProcessOutputsTypeText:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SecurityEndpointManagementAPIType.
 const (
 	SecurityEndpointManagementAPITypeAutomated SecurityEndpointManagementAPIType = "automated"
@@ -21776,18 +21920,18 @@ func (e SecurityEndpointManagementAPIType) Valid() bool {
 	}
 }
 
-// Defines values for SecurityEndpointManagementAPIUnisolateOutputsType.
+// Defines values for SecurityEndpointManagementAPIUploadOutputsType.
 const (
-	SecurityEndpointManagementAPIUnisolateOutputsTypeJson SecurityEndpointManagementAPIUnisolateOutputsType = "json"
-	SecurityEndpointManagementAPIUnisolateOutputsTypeText SecurityEndpointManagementAPIUnisolateOutputsType = "text"
+	SecurityEndpointManagementAPIUploadOutputsTypeJson SecurityEndpointManagementAPIUploadOutputsType = "json"
+	SecurityEndpointManagementAPIUploadOutputsTypeText SecurityEndpointManagementAPIUploadOutputsType = "text"
 )
 
-// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIUnisolateOutputsType enum.
-func (e SecurityEndpointManagementAPIUnisolateOutputsType) Valid() bool {
+// Valid indicates whether the value is a known member of the SecurityEndpointManagementAPIUploadOutputsType enum.
+func (e SecurityEndpointManagementAPIUploadOutputsType) Valid() bool {
 	switch e {
-	case SecurityEndpointManagementAPIUnisolateOutputsTypeJson:
+	case SecurityEndpointManagementAPIUploadOutputsTypeJson:
 		return true
-	case SecurityEndpointManagementAPIUnisolateOutputsTypeText:
+	case SecurityEndpointManagementAPIUploadOutputsTypeText:
 		return true
 	default:
 		return false
@@ -63434,6 +63578,8 @@ type SecurityAIAssistantAPIEsqlContentReference struct {
 		From string `json:"from"`
 		To   string `json:"to"`
 	} `json:"timerange,omitempty"`
+
+	// Type Type of the content reference
 	Type SecurityAIAssistantAPIEsqlContentReferenceType `json:"type"`
 }
 
@@ -63461,8 +63607,10 @@ type SecurityAIAssistantAPIHrefContentReference struct {
 	Id string `json:"id"`
 
 	// Label Label of the query
-	Label *string                                        `json:"label,omitempty"`
-	Type  SecurityAIAssistantAPIHrefContentReferenceType `json:"type"`
+	Label *string `json:"label,omitempty"`
+
+	// Type Type of the content reference
+	Type SecurityAIAssistantAPIHrefContentReferenceType `json:"type"`
 }
 
 // SecurityAIAssistantAPIHrefContentReferenceType defines model for SecurityAIAssistantAPIHrefContentReference.Type.
@@ -63674,6 +63822,7 @@ type SecurityAIAssistantAPIInputSchema = []struct {
 
 // SecurityAIAssistantAPIInputTextInterruptResumeValue A resume value for input text
 type SecurityAIAssistantAPIInputTextInterruptResumeValue struct {
+	// Type The type of interrupt
 	Type SecurityAIAssistantAPIInputTextInterruptResumeValueType `json:"type"`
 
 	// Value Text value used to resume the graph execution with.
@@ -63695,8 +63844,10 @@ type SecurityAIAssistantAPIInputTextInterruptValue struct {
 	Placeholder *string `json:"placeholder,omitempty"`
 
 	// ThreadId Thread ID of the graph execution that produced this message.
-	ThreadId string                                            `json:"threadId"`
-	Type     SecurityAIAssistantAPIInputTextInterruptValueType `json:"type"`
+	ThreadId string `json:"threadId"`
+
+	// Type The type of interrupt
+	Type SecurityAIAssistantAPIInputTextInterruptValueType `json:"type"`
 }
 
 // SecurityAIAssistantAPIInputTextInterruptValueType defines model for SecurityAIAssistantAPIInputTextInterruptValue.Type.
@@ -63791,8 +63942,10 @@ type SecurityAIAssistantAPIKnowledgeBaseEntryContentReference struct {
 	KnowledgeBaseEntryId string `json:"knowledgeBaseEntryId"`
 
 	// KnowledgeBaseEntryName Name of the knowledge base entry
-	KnowledgeBaseEntryName string                                                       `json:"knowledgeBaseEntryName"`
-	Type                   SecurityAIAssistantAPIKnowledgeBaseEntryContentReferenceType `json:"type"`
+	KnowledgeBaseEntryName string `json:"knowledgeBaseEntryName"`
+
+	// Type Type of the content reference
+	Type SecurityAIAssistantAPIKnowledgeBaseEntryContentReferenceType `json:"type"`
 }
 
 // SecurityAIAssistantAPIKnowledgeBaseEntryContentReferenceType defines model for SecurityAIAssistantAPIKnowledgeBaseEntryContentReference.Type.
@@ -63990,8 +64143,10 @@ type SecurityAIAssistantAPIProductDocumentationContentReference struct {
 	Id string `json:"id"`
 
 	// Title Title of the documentation
-	Title string                                                         `json:"title"`
-	Type  SecurityAIAssistantAPIProductDocumentationContentReferenceType `json:"type"`
+	Title string `json:"title"`
+
+	// Type Type of the content reference
+	Type SecurityAIAssistantAPIProductDocumentationContentReferenceType `json:"type"`
 
 	// Url URL to the documentation
 	Url string `json:"url"`
@@ -64198,7 +64353,9 @@ type SecurityAIAssistantAPISecurityAlertContentReference struct {
 	AlertId string `json:"alertId"`
 
 	// Id Id of the content reference
-	Id   string                                                  `json:"id"`
+	Id string `json:"id"`
+
+	// Type Type of the content reference
 	Type SecurityAIAssistantAPISecurityAlertContentReferenceType `json:"type"`
 }
 
@@ -64208,7 +64365,9 @@ type SecurityAIAssistantAPISecurityAlertContentReferenceType string
 // SecurityAIAssistantAPISecurityAlertsPageContentReference References the security alerts page
 type SecurityAIAssistantAPISecurityAlertsPageContentReference struct {
 	// Id Id of the content reference
-	Id   string                                                       `json:"id"`
+	Id string `json:"id"`
+
+	// Type Type of the content reference
 	Type SecurityAIAssistantAPISecurityAlertsPageContentReferenceType `json:"type"`
 }
 
@@ -64227,6 +64386,7 @@ type SecurityAIAssistantAPISelectOptionInterruptOptionButtonColor string
 
 // SecurityAIAssistantAPISelectOptionInterruptResumeValue A request approval resume schema
 type SecurityAIAssistantAPISelectOptionInterruptResumeValue struct {
+	// Type The type of interrupt
 	Type SecurityAIAssistantAPISelectOptionInterruptResumeValueType `json:"type"`
 
 	// Value The value of the selected option to resume the graph execution with
@@ -64248,8 +64408,10 @@ type SecurityAIAssistantAPISelectOptionInterruptValue struct {
 	Options []SecurityAIAssistantAPISelectOptionInterruptOption `json:"options"`
 
 	// ThreadId Thread ID of the graph execution that produced this message.
-	ThreadId string                                               `json:"threadId"`
-	Type     SecurityAIAssistantAPISelectOptionInterruptValueType `json:"type"`
+	ThreadId string `json:"threadId"`
+
+	// Type The type of interrupt
+	Type SecurityAIAssistantAPISelectOptionInterruptValueType `json:"type"`
 }
 
 // SecurityAIAssistantAPISelectOptionInterruptValueType defines model for SecurityAIAssistantAPISelectOptionInterruptValue.Type.
@@ -65682,8 +65844,21 @@ type SecurityDetectionsAPIEqlRule struct {
 	// References Array containing notes about or references to relevant information about the rule. Defaults to an empty array.
 	References          SecurityDetectionsAPIRuleReferenceArray      `json:"references"`
 	RelatedIntegrations SecurityDetectionsAPIRelatedIntegrationArray `json:"related_integrations"`
-	RequiredFields      SecurityDetectionsAPIRequiredFieldArray      `json:"required_fields"`
-	ResponseActions     *[]SecurityDetectionsAPIResponseAction       `json:"response_actions,omitempty"`
+
+	// RequiredFields Elasticsearch fields and their types that need to be present for the rule to function.
+	// > info
+	// > The value of `required_fields` does not affect the rule’s behavior, and specifying it incorrectly won’t cause the rule to fail. Use `required_fields` as an informational property to document the fields that the rule expects to be present in the data.
+	RequiredFields []struct {
+		// Ecs Indicates whether the field is ECS-compliant. This property is only present in responses. Its value is computed based on field’s name and type.
+		Ecs bool `json:"ecs"`
+
+		// Name Name of an Elasticsearch field
+		Name string `json:"name"`
+
+		// Type Type of the Elasticsearch field
+		Type string `json:"type"`
+	} `json:"required_fields"`
+	ResponseActions *[]SecurityDetectionsAPIResponseAction `json:"response_actions,omitempty"`
 
 	// Revision The rule's revision number.
 	//
@@ -66488,8 +66663,21 @@ type SecurityDetectionsAPIEsqlRule struct {
 	// References Array containing notes about or references to relevant information about the rule. Defaults to an empty array.
 	References          SecurityDetectionsAPIRuleReferenceArray      `json:"references"`
 	RelatedIntegrations SecurityDetectionsAPIRelatedIntegrationArray `json:"related_integrations"`
-	RequiredFields      SecurityDetectionsAPIRequiredFieldArray      `json:"required_fields"`
-	ResponseActions     *[]SecurityDetectionsAPIResponseAction       `json:"response_actions,omitempty"`
+
+	// RequiredFields Elasticsearch fields and their types that need to be present for the rule to function.
+	// > info
+	// > The value of `required_fields` does not affect the rule’s behavior, and specifying it incorrectly won’t cause the rule to fail. Use `required_fields` as an informational property to document the fields that the rule expects to be present in the data.
+	RequiredFields []struct {
+		// Ecs Indicates whether the field is ECS-compliant. This property is only present in responses. Its value is computed based on field’s name and type.
+		Ecs bool `json:"ecs"`
+
+		// Name Name of an Elasticsearch field
+		Name string `json:"name"`
+
+		// Type Type of the Elasticsearch field
+		Type string `json:"type"`
+	} `json:"required_fields"`
+	ResponseActions *[]SecurityDetectionsAPIResponseAction `json:"response_actions,omitempty"`
 
 	// Revision The rule's revision number.
 	//
@@ -67288,8 +67476,21 @@ type SecurityDetectionsAPIMachineLearningRule struct {
 	// References Array containing notes about or references to relevant information about the rule. Defaults to an empty array.
 	References          SecurityDetectionsAPIRuleReferenceArray      `json:"references"`
 	RelatedIntegrations SecurityDetectionsAPIRelatedIntegrationArray `json:"related_integrations"`
-	RequiredFields      SecurityDetectionsAPIRequiredFieldArray      `json:"required_fields"`
-	ResponseActions     *[]SecurityDetectionsAPIResponseAction       `json:"response_actions,omitempty"`
+
+	// RequiredFields Elasticsearch fields and their types that need to be present for the rule to function.
+	// > info
+	// > The value of `required_fields` does not affect the rule’s behavior, and specifying it incorrectly won’t cause the rule to fail. Use `required_fields` as an informational property to document the fields that the rule expects to be present in the data.
+	RequiredFields []struct {
+		// Ecs Indicates whether the field is ECS-compliant. This property is only present in responses. Its value is computed based on field’s name and type.
+		Ecs bool `json:"ecs"`
+
+		// Name Name of an Elasticsearch field
+		Name string `json:"name"`
+
+		// Type Type of the Elasticsearch field
+		Type string `json:"type"`
+	} `json:"required_fields"`
+	ResponseActions *[]SecurityDetectionsAPIResponseAction `json:"response_actions,omitempty"`
 
 	// Revision The rule's revision number.
 	//
@@ -68050,8 +68251,21 @@ type SecurityDetectionsAPINewTermsRule struct {
 	// References Array containing notes about or references to relevant information about the rule. Defaults to an empty array.
 	References          SecurityDetectionsAPIRuleReferenceArray      `json:"references"`
 	RelatedIntegrations SecurityDetectionsAPIRelatedIntegrationArray `json:"related_integrations"`
-	RequiredFields      SecurityDetectionsAPIRequiredFieldArray      `json:"required_fields"`
-	ResponseActions     *[]SecurityDetectionsAPIResponseAction       `json:"response_actions,omitempty"`
+
+	// RequiredFields Elasticsearch fields and their types that need to be present for the rule to function.
+	// > info
+	// > The value of `required_fields` does not affect the rule’s behavior, and specifying it incorrectly won’t cause the rule to fail. Use `required_fields` as an informational property to document the fields that the rule expects to be present in the data.
+	RequiredFields []struct {
+		// Ecs Indicates whether the field is ECS-compliant. This property is only present in responses. Its value is computed based on field’s name and type.
+		Ecs bool `json:"ecs"`
+
+		// Name Name of an Elasticsearch field
+		Name string `json:"name"`
+
+		// Type Type of the Elasticsearch field
+		Type string `json:"type"`
+	} `json:"required_fields"`
+	ResponseActions *[]SecurityDetectionsAPIResponseAction `json:"response_actions,omitempty"`
 
 	// Revision The rule's revision number.
 	//
@@ -69030,8 +69244,21 @@ type SecurityDetectionsAPIQueryRule struct {
 	// References Array containing notes about or references to relevant information about the rule. Defaults to an empty array.
 	References          SecurityDetectionsAPIRuleReferenceArray      `json:"references"`
 	RelatedIntegrations SecurityDetectionsAPIRelatedIntegrationArray `json:"related_integrations"`
-	RequiredFields      SecurityDetectionsAPIRequiredFieldArray      `json:"required_fields"`
-	ResponseActions     *[]SecurityDetectionsAPIResponseAction       `json:"response_actions,omitempty"`
+
+	// RequiredFields Elasticsearch fields and their types that need to be present for the rule to function.
+	// > info
+	// > The value of `required_fields` does not affect the rule’s behavior, and specifying it incorrectly won’t cause the rule to fail. Use `required_fields` as an informational property to document the fields that the rule expects to be present in the data.
+	RequiredFields []struct {
+		// Ecs Indicates whether the field is ECS-compliant. This property is only present in responses. Its value is computed based on field’s name and type.
+		Ecs bool `json:"ecs"`
+
+		// Name Name of an Elasticsearch field
+		Name string `json:"name"`
+
+		// Type Type of the Elasticsearch field
+		Type string `json:"type"`
+	} `json:"required_fields"`
+	ResponseActions *[]SecurityDetectionsAPIResponseAction `json:"response_actions,omitempty"`
 
 	// Revision The rule's revision number.
 	//
@@ -70430,8 +70657,21 @@ type SecurityDetectionsAPISavedQueryRule struct {
 	// References Array containing notes about or references to relevant information about the rule. Defaults to an empty array.
 	References          SecurityDetectionsAPIRuleReferenceArray      `json:"references"`
 	RelatedIntegrations SecurityDetectionsAPIRelatedIntegrationArray `json:"related_integrations"`
-	RequiredFields      SecurityDetectionsAPIRequiredFieldArray      `json:"required_fields"`
-	ResponseActions     *[]SecurityDetectionsAPIResponseAction       `json:"response_actions,omitempty"`
+
+	// RequiredFields Elasticsearch fields and their types that need to be present for the rule to function.
+	// > info
+	// > The value of `required_fields` does not affect the rule’s behavior, and specifying it incorrectly won’t cause the rule to fail. Use `required_fields` as an informational property to document the fields that the rule expects to be present in the data.
+	RequiredFields []struct {
+		// Ecs Indicates whether the field is ECS-compliant. This property is only present in responses. Its value is computed based on field’s name and type.
+		Ecs bool `json:"ecs"`
+
+		// Name Name of an Elasticsearch field
+		Name string `json:"name"`
+
+		// Type Type of the Elasticsearch field
+		Type string `json:"type"`
+	} `json:"required_fields"`
+	ResponseActions *[]SecurityDetectionsAPIResponseAction `json:"response_actions,omitempty"`
 
 	// Revision The rule's revision number.
 	//
@@ -71462,8 +71702,21 @@ type SecurityDetectionsAPIThreatMatchRule struct {
 	// References Array containing notes about or references to relevant information about the rule. Defaults to an empty array.
 	References          SecurityDetectionsAPIRuleReferenceArray      `json:"references"`
 	RelatedIntegrations SecurityDetectionsAPIRelatedIntegrationArray `json:"related_integrations"`
-	RequiredFields      SecurityDetectionsAPIRequiredFieldArray      `json:"required_fields"`
-	ResponseActions     *[]SecurityDetectionsAPIResponseAction       `json:"response_actions,omitempty"`
+
+	// RequiredFields Elasticsearch fields and their types that need to be present for the rule to function.
+	// > info
+	// > The value of `required_fields` does not affect the rule’s behavior, and specifying it incorrectly won’t cause the rule to fail. Use `required_fields` as an informational property to document the fields that the rule expects to be present in the data.
+	RequiredFields []struct {
+		// Ecs Indicates whether the field is ECS-compliant. This property is only present in responses. Its value is computed based on field’s name and type.
+		Ecs bool `json:"ecs"`
+
+		// Name Name of an Elasticsearch field
+		Name string `json:"name"`
+
+		// Type Type of the Elasticsearch field
+		Type string `json:"type"`
+	} `json:"required_fields"`
+	ResponseActions *[]SecurityDetectionsAPIResponseAction `json:"response_actions,omitempty"`
 
 	// Revision The rule's revision number.
 	//
@@ -72528,8 +72781,21 @@ type SecurityDetectionsAPIThresholdRule struct {
 	// References Array containing notes about or references to relevant information about the rule. Defaults to an empty array.
 	References          SecurityDetectionsAPIRuleReferenceArray      `json:"references"`
 	RelatedIntegrations SecurityDetectionsAPIRelatedIntegrationArray `json:"related_integrations"`
-	RequiredFields      SecurityDetectionsAPIRequiredFieldArray      `json:"required_fields"`
-	ResponseActions     *[]SecurityDetectionsAPIResponseAction       `json:"response_actions,omitempty"`
+
+	// RequiredFields Elasticsearch fields and their types that need to be present for the rule to function.
+	// > info
+	// > The value of `required_fields` does not affect the rule’s behavior, and specifying it incorrectly won’t cause the rule to fail. Use `required_fields` as an informational property to document the fields that the rule expects to be present in the data.
+	RequiredFields []struct {
+		// Ecs Indicates whether the field is ECS-compliant. This property is only present in responses. Its value is computed based on field’s name and type.
+		Ecs bool `json:"ecs"`
+
+		// Name Name of an Elasticsearch field
+		Name string `json:"name"`
+
+		// Type Type of the Elasticsearch field
+		Type string `json:"type"`
+	} `json:"required_fields"`
+	ResponseActions *[]SecurityDetectionsAPIResponseAction `json:"response_actions,omitempty"`
 
 	// Revision The rule's revision number.
 	//
@@ -73758,11 +74024,16 @@ type SecurityEndpointManagementAPICancel struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *struct {
-			Code *string `json:"code,omitempty"`
-		} `json:"content,omitempty"`
+
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPICancel_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPICancelOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
+
+	// Parameters The parameters of the response action. Content different depending on the response action command
 	Parameters *struct {
 		Id *openapi_types.UUID `json:"id,omitempty"`
 	} `json:"parameters,omitempty"`
@@ -73780,6 +74051,21 @@ type SecurityEndpointManagementAPICancel struct {
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
 
+// SecurityEndpointManagementAPICancelOutputsContent0 defines model for SecurityEndpointManagementAPICancel.Outputs.Content.0.
+type SecurityEndpointManagementAPICancelOutputsContent0 = map[string]any
+
+// SecurityEndpointManagementAPICancelOutputsContent1 defines model for SecurityEndpointManagementAPICancel.Outputs.Content.1.
+type SecurityEndpointManagementAPICancelOutputsContent1 = string
+
+// SecurityEndpointManagementAPICancel_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
+type SecurityEndpointManagementAPICancel_Outputs_Content struct {
+	Code  *string `json:"code,omitempty"`
+	union json.RawMessage
+}
+
+// SecurityEndpointManagementAPICancelOutputsType defines model for SecurityEndpointManagementAPICancel.Outputs.Type.
+type SecurityEndpointManagementAPICancelOutputsType string
+
 // SecurityEndpointManagementAPICancelRouteRequestBody defines model for Security_Endpoint_Management_API_CancelRouteRequestBody.
 type SecurityEndpointManagementAPICancelRouteRequestBody struct {
 	// AgentType List of agent types to retrieve. Defaults to `endpoint`.
@@ -73795,11 +74081,13 @@ type SecurityEndpointManagementAPICancelRouteRequestBody struct {
 	Comment *SecurityEndpointManagementAPIComment `json:"comment,omitempty"`
 
 	// EndpointIds List of endpoint IDs (cannot contain empty strings). Max of 250.
-	EndpointIds SecurityEndpointManagementAPIEndpointIds                       `json:"endpoint_ids"`
-	Parameters  SecurityEndpointManagementAPICancelRouteRequestBody_Parameters `json:"parameters"`
+	EndpointIds SecurityEndpointManagementAPIEndpointIds `json:"endpoint_ids"`
+
+	// Parameters Parameters object
+	Parameters SecurityEndpointManagementAPICancelRouteRequestBody_Parameters `json:"parameters"`
 }
 
-// SecurityEndpointManagementAPICancelRouteRequestBody_Parameters defines model for SecurityEndpointManagementAPICancelRouteRequestBody.Parameters.
+// SecurityEndpointManagementAPICancelRouteRequestBody_Parameters Parameters object
 type SecurityEndpointManagementAPICancelRouteRequestBody_Parameters struct {
 	union json.RawMessage
 }
@@ -73981,24 +74269,16 @@ type SecurityEndpointManagementAPIExecute struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *struct {
-			Code *string `json:"code,omitempty"`
-			Cwd  *string `json:"cwd,omitempty"`
 
-			// DownloadUri The server relative URI to download the file associated with the output of the response action.
-			// URI does **not** include the space prefix
-			DownloadUri               *string  `json:"downloadUri,omitempty"`
-			OutputFileId              *string  `json:"output_file_id,omitempty"`
-			OutputFileStderrTruncated *bool    `json:"output_file_stderr_truncated,omitempty"`
-			OutputFileStdoutTruncated *bool    `json:"output_file_stdout_truncated,omitempty"`
-			ShellCode                 *float32 `json:"shell_code,omitempty"`
-			Stderr                    *string  `json:"stderr,omitempty"`
-			StderrTruncated           *bool    `json:"stderr_truncated,omitempty"`
-			Stdout                    *string  `json:"stdout,omitempty"`
-			StdoutTruncated           *bool    `json:"stdout_truncated,omitempty"`
-		} `json:"content,omitempty"`
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPIExecute_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPIExecuteOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
+
+	// Parameters The parameters of the response action. Content different depending on the response action command
 	Parameters *struct {
 		Command *string  `json:"command,omitempty"`
 		Timeout *float32 `json:"timeout,omitempty"`
@@ -74017,6 +74297,34 @@ type SecurityEndpointManagementAPIExecute struct {
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
 
+// SecurityEndpointManagementAPIExecuteOutputsContent0 defines model for SecurityEndpointManagementAPIExecute.Outputs.Content.0.
+type SecurityEndpointManagementAPIExecuteOutputsContent0 = map[string]any
+
+// SecurityEndpointManagementAPIExecuteOutputsContent1 defines model for SecurityEndpointManagementAPIExecute.Outputs.Content.1.
+type SecurityEndpointManagementAPIExecuteOutputsContent1 = string
+
+// SecurityEndpointManagementAPIExecute_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
+type SecurityEndpointManagementAPIExecute_Outputs_Content struct {
+	Code *string `json:"code,omitempty"`
+	Cwd  *string `json:"cwd,omitempty"`
+
+	// DownloadUri The server relative URI to download the file associated with the output of the response action.
+	// URI does **not** include the space prefix
+	DownloadUri               *string  `json:"downloadUri,omitempty"`
+	OutputFileId              *string  `json:"output_file_id,omitempty"`
+	OutputFileStderrTruncated *bool    `json:"output_file_stderr_truncated,omitempty"`
+	OutputFileStdoutTruncated *bool    `json:"output_file_stdout_truncated,omitempty"`
+	ShellCode                 *float32 `json:"shell_code,omitempty"`
+	Stderr                    *string  `json:"stderr,omitempty"`
+	StderrTruncated           *bool    `json:"stderr_truncated,omitempty"`
+	Stdout                    *string  `json:"stdout,omitempty"`
+	StdoutTruncated           *bool    `json:"stdout_truncated,omitempty"`
+	union                     json.RawMessage
+}
+
+// SecurityEndpointManagementAPIExecuteOutputsType defines model for SecurityEndpointManagementAPIExecute.Outputs.Type.
+type SecurityEndpointManagementAPIExecuteOutputsType string
+
 // SecurityEndpointManagementAPIExecuteRouteRequestBody defines model for Security_Endpoint_Management_API_ExecuteRouteRequestBody.
 type SecurityEndpointManagementAPIExecuteRouteRequestBody struct {
 	// AgentType List of agent types to retrieve. Defaults to `endpoint`.
@@ -74033,7 +74341,9 @@ type SecurityEndpointManagementAPIExecuteRouteRequestBody struct {
 
 	// EndpointIds List of endpoint IDs (cannot contain empty strings). Max of 250.
 	EndpointIds SecurityEndpointManagementAPIEndpointIds `json:"endpoint_ids"`
-	Parameters  struct {
+
+	// Parameters Parameters object
+	Parameters struct {
 		// Command The shell command to execute on the endpoint.
 		Command string `json:"command"`
 
@@ -74124,23 +74434,16 @@ type SecurityEndpointManagementAPIGetFile struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *struct {
-			Code     *string `json:"code,omitempty"`
-			Contents *[]struct {
-				FileName *string  `json:"file_name,omitempty"`
-				Path     *string  `json:"path,omitempty"`
-				Sha256   *string  `json:"sha256,omitempty"`
-				Size     *float32 `json:"size,omitempty"`
-				Type     *string  `json:"type,omitempty"`
-			} `json:"contents,omitempty"`
 
-			// DownloadUri The server relative URI to download the file associated with the output of the response action.
-			// URI does **not** include the space prefix
-			DownloadUri *string  `json:"downloadUri,omitempty"`
-			ZipSize     *float32 `json:"zip_size,omitempty"`
-		} `json:"content,omitempty"`
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPIGetFile_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPIGetFileOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
+
+	// Parameters The parameters of the response action. Content different depending on the response action command
 	Parameters *struct {
 		Path *string `json:"path,omitempty"`
 	} `json:"parameters,omitempty"`
@@ -74158,6 +74461,33 @@ type SecurityEndpointManagementAPIGetFile struct {
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
 
+// SecurityEndpointManagementAPIGetFileOutputsContent0 defines model for SecurityEndpointManagementAPIGetFile.Outputs.Content.0.
+type SecurityEndpointManagementAPIGetFileOutputsContent0 = map[string]any
+
+// SecurityEndpointManagementAPIGetFileOutputsContent1 defines model for SecurityEndpointManagementAPIGetFile.Outputs.Content.1.
+type SecurityEndpointManagementAPIGetFileOutputsContent1 = string
+
+// SecurityEndpointManagementAPIGetFile_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
+type SecurityEndpointManagementAPIGetFile_Outputs_Content struct {
+	Code     *string `json:"code,omitempty"`
+	Contents *[]struct {
+		FileName *string  `json:"file_name,omitempty"`
+		Path     *string  `json:"path,omitempty"`
+		Sha256   *string  `json:"sha256,omitempty"`
+		Size     *float32 `json:"size,omitempty"`
+		Type     *string  `json:"type,omitempty"`
+	} `json:"contents,omitempty"`
+
+	// DownloadUri The server relative URI to download the file associated with the output of the response action.
+	// URI does **not** include the space prefix
+	DownloadUri *string  `json:"downloadUri,omitempty"`
+	ZipSize     *float32 `json:"zip_size,omitempty"`
+	union       json.RawMessage
+}
+
+// SecurityEndpointManagementAPIGetFileOutputsType defines model for SecurityEndpointManagementAPIGetFile.Outputs.Type.
+type SecurityEndpointManagementAPIGetFileOutputsType string
+
 // SecurityEndpointManagementAPIGetFileRouteRequestBody defines model for Security_Endpoint_Management_API_GetFileRouteRequestBody.
 type SecurityEndpointManagementAPIGetFileRouteRequestBody struct {
 	// AgentType List of agent types to retrieve. Defaults to `endpoint`.
@@ -74174,7 +74504,9 @@ type SecurityEndpointManagementAPIGetFileRouteRequestBody struct {
 
 	// EndpointIds List of endpoint IDs (cannot contain empty strings). Max of 250.
 	EndpointIds SecurityEndpointManagementAPIEndpointIds `json:"endpoint_ids"`
-	Parameters  struct {
+
+	// Parameters Parameters object
+	Parameters struct {
 		// Force Read a file locked by the OS from a volume snapshot. Endpoint on Windows only.
 		Force *bool `json:"force,omitempty"`
 
@@ -74219,90 +74551,8 @@ type SecurityEndpointManagementAPIHostPathScriptParameters struct {
 // SecurityEndpointManagementAPIHostStatuses A set of agent health statuses to filter by.
 type SecurityEndpointManagementAPIHostStatuses = []string
 
-// SecurityEndpointManagementAPIIsolate defines model for Security_Endpoint_Management_API_Isolate.
-type SecurityEndpointManagementAPIIsolate struct {
-	// AgentState The state of the response action for each agent ID that it was sent to
-	AgentState *map[string]struct {
-		// CompletedAt The date and time the response action was completed for the agent ID
-		CompletedAt *string `json:"completedAt,omitempty"`
-
-		// IsCompleted Whether the response action is completed for the agent ID
-		IsCompleted *bool `json:"isCompleted,omitempty"`
-
-		// WasCanceled Whether the response action was canceled for the agent ID
-		WasCanceled *bool `json:"wasCanceled,omitempty"`
-
-		// WasSuccessful Whether the response action was successful for the agent ID
-		WasSuccessful *bool `json:"wasSuccessful,omitempty"`
-	} `json:"agentState,omitempty"`
-
-	// AgentType List of agent types to retrieve. Defaults to `endpoint`.
-	AgentType *SecurityEndpointManagementAPIAgentTypes `json:"agentType,omitempty"`
-
-	// Agents The agent IDs for the hosts that the response action was sent to
-	Agents *[]openapi_types.UUID `json:"agents,omitempty"`
-
-	// Command The command for the response action
-	Command SecurityEndpointManagementAPICommand `json:"command"`
-
-	// CompletedAt The response action completion time
-	CompletedAt *time.Time `json:"completedAt,omitempty"`
-
-	// CreatedBy The user who created the response action
-	CreatedBy *string `json:"createdBy,omitempty"`
-
-	// Hosts An object containing the host names associated with the agent IDs the response action was sent to
-	Hosts *map[string]struct {
-		// Name The host name
-		Name *string `json:"name,omitempty"`
-	} `json:"hosts,omitempty"`
-
-	// Id The response action ID
-	Id *openapi_types.UUID `json:"id,omitempty"`
-
-	// IsComplete Whether the response action is complete
-	IsComplete *bool `json:"isComplete,omitempty"`
-
-	// IsExpired Whether the response action is expired
-	IsExpired *bool `json:"isExpired,omitempty"`
-
-	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
-	// response action command and will only be present for agents that have responded to the response action
-	Outputs *map[string]struct {
-		// Content The response action output content for the agent ID. Exact format depends on the response action command.
-		Content SecurityEndpointManagementAPIIsolate_Outputs_Content `json:"content"`
-		Type    SecurityEndpointManagementAPIIsolateOutputsType      `json:"type"`
-	} `json:"outputs,omitempty"`
-
-	// Parameters The parameters of the response action. Content different depending on the response action command
-	Parameters *map[string]any `json:"parameters,omitempty"`
-
-	// StartedAt The response action start time
-	StartedAt *time.Time `json:"startedAt,omitempty"`
-
-	// Status The response action status
-	Status *string `json:"status,omitempty"`
-
-	// WasCanceled Whether the response action was canceled
-	WasCanceled *bool `json:"wasCanceled,omitempty"`
-
-	// WasSuccessful Whether the response action was successful
-	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
-}
-
-// SecurityEndpointManagementAPIIsolateOutputsContent0 defines model for SecurityEndpointManagementAPIIsolate.Outputs.Content.0.
-type SecurityEndpointManagementAPIIsolateOutputsContent0 = map[string]any
-
-// SecurityEndpointManagementAPIIsolateOutputsContent1 defines model for SecurityEndpointManagementAPIIsolate.Outputs.Content.1.
-type SecurityEndpointManagementAPIIsolateOutputsContent1 = string
-
-// SecurityEndpointManagementAPIIsolate_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
-type SecurityEndpointManagementAPIIsolate_Outputs_Content struct {
-	union json.RawMessage
-}
-
-// SecurityEndpointManagementAPIIsolateOutputsType defines model for SecurityEndpointManagementAPIIsolate.Outputs.Type.
-type SecurityEndpointManagementAPIIsolateOutputsType string
+// SecurityEndpointManagementAPIIsolate Details of an isolate action response.
+type SecurityEndpointManagementAPIIsolate = SecurityEndpointManagementAPIResponseActionDetails
 
 // SecurityEndpointManagementAPIIsolateRouteResponse defines model for Security_Endpoint_Management_API_IsolateRouteResponse.
 type SecurityEndpointManagementAPIIsolateRouteResponse struct {
@@ -74357,9 +74607,16 @@ type SecurityEndpointManagementAPIKillProcess struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *SecurityEndpointManagementAPIKillProcess_Outputs_Content `json:"content,omitempty"`
+
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPIKillProcess_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPIKillProcessOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
+
+	// Parameters The parameters of the response action. Content different depending on the response action command
 	Parameters *SecurityEndpointManagementAPIKillProcess_Parameters `json:"parameters,omitempty"`
 
 	// StartedAt The response action start time
@@ -74375,31 +74632,40 @@ type SecurityEndpointManagementAPIKillProcess struct {
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
 
-// SecurityEndpointManagementAPIKillProcessOutputsContent0 defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Content.0.
-type SecurityEndpointManagementAPIKillProcessOutputsContent0 struct {
+// SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00 defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Content.OneOf0.0.
+type SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00 = map[string]any
+
+// SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01 defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Content.OneOf0.1.
+type SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01 = string
+
+// SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10 defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Content.OneOf1.0.
+type SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10 struct {
 	Code    *string  `json:"code,omitempty"`
 	Command *string  `json:"command,omitempty"`
 	Pid     *float32 `json:"pid,omitempty"`
 }
 
-// SecurityEndpointManagementAPIKillProcessOutputsContent1 defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Content.1.
-type SecurityEndpointManagementAPIKillProcessOutputsContent1 struct {
+// SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11 defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Content.OneOf1.1.
+type SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11 struct {
 	Code     *string `json:"code,omitempty"`
 	Command  *string `json:"command,omitempty"`
 	EntityId *string `json:"entity_id,omitempty"`
 }
 
-// SecurityEndpointManagementAPIKillProcessOutputsContent2 defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Content.2.
-type SecurityEndpointManagementAPIKillProcessOutputsContent2 struct {
+// SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12 defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Content.OneOf1.2.
+type SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12 struct {
 	Code        *string `json:"code,omitempty"`
 	Command     *string `json:"command,omitempty"`
 	ProcessName *string `json:"process_name,omitempty"`
 }
 
-// SecurityEndpointManagementAPIKillProcess_Outputs_Content defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Content.
+// SecurityEndpointManagementAPIKillProcess_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
 type SecurityEndpointManagementAPIKillProcess_Outputs_Content struct {
 	union json.RawMessage
 }
+
+// SecurityEndpointManagementAPIKillProcessOutputsType defines model for SecurityEndpointManagementAPIKillProcess.Outputs.Type.
+type SecurityEndpointManagementAPIKillProcessOutputsType string
 
 // SecurityEndpointManagementAPIKillProcessParameters0 defines model for SecurityEndpointManagementAPIKillProcess.Parameters.0.
 type SecurityEndpointManagementAPIKillProcessParameters0 struct {
@@ -74419,7 +74685,7 @@ type SecurityEndpointManagementAPIKillProcessParameters2 struct {
 	ProcessName *string `json:"process_name,omitempty"`
 }
 
-// SecurityEndpointManagementAPIKillProcess_Parameters defines model for SecurityEndpointManagementAPIKillProcess.Parameters.
+// SecurityEndpointManagementAPIKillProcess_Parameters The parameters of the response action. Content different depending on the response action command
 type SecurityEndpointManagementAPIKillProcess_Parameters struct {
 	union json.RawMessage
 }
@@ -74439,8 +74705,10 @@ type SecurityEndpointManagementAPIKillProcessRouteRequestBody struct {
 	Comment *SecurityEndpointManagementAPIComment `json:"comment,omitempty"`
 
 	// EndpointIds List of endpoint IDs (cannot contain empty strings). Max of 250.
-	EndpointIds SecurityEndpointManagementAPIEndpointIds                            `json:"endpoint_ids"`
-	Parameters  SecurityEndpointManagementAPIKillProcessRouteRequestBody_Parameters `json:"parameters"`
+	EndpointIds SecurityEndpointManagementAPIEndpointIds `json:"endpoint_ids"`
+
+	// Parameters Parameters object
+	Parameters SecurityEndpointManagementAPIKillProcessRouteRequestBody_Parameters `json:"parameters"`
 }
 
 // SecurityEndpointManagementAPIKillProcessRouteRequestBodyParameters0 defines model for SecurityEndpointManagementAPIKillProcessRouteRequestBody.Parameters.0.
@@ -74461,7 +74729,7 @@ type SecurityEndpointManagementAPIKillProcessRouteRequestBodyParameters2 struct 
 	ProcessName *string `json:"process_name,omitempty"`
 }
 
-// SecurityEndpointManagementAPIKillProcessRouteRequestBody_Parameters defines model for SecurityEndpointManagementAPIKillProcessRouteRequestBody.Parameters.
+// SecurityEndpointManagementAPIKillProcessRouteRequestBody_Parameters Parameters object
 type SecurityEndpointManagementAPIKillProcessRouteRequestBody_Parameters struct {
 	union json.RawMessage
 }
@@ -74530,20 +74798,16 @@ type SecurityEndpointManagementAPIMemoryDump struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *struct {
-			Code *string `json:"code,omitempty"`
 
-			// DiskFreeSpace The free space on the host machine in bytes after the memory dump is written to disk
-			DiskFreeSpace *float32 `json:"disk_free_space,omitempty"`
-
-			// FileSize The size of the memory dump compressed file in bytes
-			FileSize *string `json:"file_size,omitempty"`
-
-			// Path The path to the memory dump compressed file on the host machine
-			Path *string `json:"path,omitempty"`
-		} `json:"content,omitempty"`
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPIMemoryDump_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPIMemoryDumpOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
+
+	// Parameters The parameters of the response action. Content different depending on the response action command
 	Parameters SecurityEndpointManagementAPIMemoryDump_Parameters `json:"parameters"`
 
 	// StartedAt The response action start time
@@ -74558,6 +74822,30 @@ type SecurityEndpointManagementAPIMemoryDump struct {
 	// WasSuccessful Whether the response action was successful
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
+
+// SecurityEndpointManagementAPIMemoryDumpOutputsContent0 defines model for SecurityEndpointManagementAPIMemoryDump.Outputs.Content.0.
+type SecurityEndpointManagementAPIMemoryDumpOutputsContent0 = map[string]any
+
+// SecurityEndpointManagementAPIMemoryDumpOutputsContent1 defines model for SecurityEndpointManagementAPIMemoryDump.Outputs.Content.1.
+type SecurityEndpointManagementAPIMemoryDumpOutputsContent1 = string
+
+// SecurityEndpointManagementAPIMemoryDump_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
+type SecurityEndpointManagementAPIMemoryDump_Outputs_Content struct {
+	Code *string `json:"code,omitempty"`
+
+	// DiskFreeSpace The free space on the host machine in bytes after the memory dump is written to disk
+	DiskFreeSpace *float32 `json:"disk_free_space,omitempty"`
+
+	// FileSize The size of the memory dump compressed file in bytes
+	FileSize *string `json:"file_size,omitempty"`
+
+	// Path The path to the memory dump compressed file on the host machine
+	Path  *string `json:"path,omitempty"`
+	union json.RawMessage
+}
+
+// SecurityEndpointManagementAPIMemoryDumpOutputsType defines model for SecurityEndpointManagementAPIMemoryDump.Outputs.Type.
+type SecurityEndpointManagementAPIMemoryDumpOutputsType string
 
 // SecurityEndpointManagementAPIMemoryDumpParameters0 defines model for SecurityEndpointManagementAPIMemoryDump.Parameters.0.
 type SecurityEndpointManagementAPIMemoryDumpParameters0 struct {
@@ -74592,7 +74880,7 @@ type SecurityEndpointManagementAPIMemoryDumpParameters2 struct {
 // SecurityEndpointManagementAPIMemoryDumpParameters2Type Process-level memory dump using an entity ID
 type SecurityEndpointManagementAPIMemoryDumpParameters2Type string
 
-// SecurityEndpointManagementAPIMemoryDump_Parameters defines model for SecurityEndpointManagementAPIMemoryDump.Parameters.
+// SecurityEndpointManagementAPIMemoryDump_Parameters The parameters of the response action. Content different depending on the response action command
 type SecurityEndpointManagementAPIMemoryDump_Parameters struct {
 	union json.RawMessage
 }
@@ -74612,8 +74900,10 @@ type SecurityEndpointManagementAPIMemoryDumpRouteRequestBody struct {
 	Comment *SecurityEndpointManagementAPIComment `json:"comment,omitempty"`
 
 	// EndpointIds List of endpoint IDs (cannot contain empty strings). Max of 250.
-	EndpointIds SecurityEndpointManagementAPIEndpointIds                           `json:"endpoint_ids"`
-	Parameters  SecurityEndpointManagementAPIMemoryDumpRouteRequestBody_Parameters `json:"parameters"`
+	EndpointIds SecurityEndpointManagementAPIEndpointIds `json:"endpoint_ids"`
+
+	// Parameters Parameters object
+	Parameters SecurityEndpointManagementAPIMemoryDumpRouteRequestBody_Parameters `json:"parameters"`
 }
 
 // SecurityEndpointManagementAPIMemoryDumpRouteRequestBodyParameters0 Dump the entire kernel memory.
@@ -74650,7 +74940,7 @@ type SecurityEndpointManagementAPIMemoryDumpRouteRequestBodyParameters3 struct {
 // SecurityEndpointManagementAPIMemoryDumpRouteRequestBodyParameters3Type defines model for SecurityEndpointManagementAPIMemoryDumpRouteRequestBody.Parameters.3.Type.
 type SecurityEndpointManagementAPIMemoryDumpRouteRequestBodyParameters3Type string
 
-// SecurityEndpointManagementAPIMemoryDumpRouteRequestBody_Parameters defines model for SecurityEndpointManagementAPIMemoryDumpRouteRequestBody.Parameters.
+// SecurityEndpointManagementAPIMemoryDumpRouteRequestBody_Parameters Parameters object
 type SecurityEndpointManagementAPIMemoryDumpRouteRequestBody_Parameters struct {
 	union json.RawMessage
 }
@@ -74921,8 +75211,13 @@ type SecurityEndpointManagementAPIRunningProcesses struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *SecurityEndpointManagementAPIRunningProcesses_Outputs_Content `json:"content,omitempty"`
+
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPIRunningProcesses_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPIRunningProcessesOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
 
 	// Parameters The parameters of the response action. Content different depending on the response action command
@@ -74941,10 +75236,19 @@ type SecurityEndpointManagementAPIRunningProcesses struct {
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
 
-// SecurityEndpointManagementAPIRunningProcesses_Outputs_Content defines model for SecurityEndpointManagementAPIRunningProcesses.Outputs.Content.
+// SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00 defines model for SecurityEndpointManagementAPIRunningProcesses.Outputs.Content.OneOf0.0.
+type SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00 = map[string]any
+
+// SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01 defines model for SecurityEndpointManagementAPIRunningProcesses.Outputs.Content.OneOf0.1.
+type SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01 = string
+
+// SecurityEndpointManagementAPIRunningProcesses_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
 type SecurityEndpointManagementAPIRunningProcesses_Outputs_Content struct {
 	union json.RawMessage
 }
+
+// SecurityEndpointManagementAPIRunningProcessesOutputsType defines model for SecurityEndpointManagementAPIRunningProcesses.Outputs.Type.
+type SecurityEndpointManagementAPIRunningProcessesOutputsType string
 
 // SecurityEndpointManagementAPIRunningProcessesOutputEndpoint Processes output for `agentType` of `endpoint`
 type SecurityEndpointManagementAPIRunningProcessesOutputEndpoint struct {
@@ -75012,17 +75316,16 @@ type SecurityEndpointManagementAPIRunscript struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *struct {
-			Code *string `json:"code,omitempty"`
 
-			// DownloadUri The server relative URI to download the file associated with the output of the response action.
-			// URI does **not** include the space prefix
-			DownloadUri *string `json:"downloadUri,omitempty"`
-			Stderr      *string `json:"stderr,omitempty"`
-			Stdout      *string `json:"stdout,omitempty"`
-		} `json:"content,omitempty"`
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPIRunscript_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPIRunscriptOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
+
+	// Parameters The parameters of the response action. Content different depending on the response action command
 	Parameters *SecurityEndpointManagementAPIRunscript_Parameters `json:"parameters,omitempty"`
 
 	// StartedAt The response action start time
@@ -75038,7 +75341,28 @@ type SecurityEndpointManagementAPIRunscript struct {
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
 
-// SecurityEndpointManagementAPIRunscript_Parameters defines model for SecurityEndpointManagementAPIRunscript.Parameters.
+// SecurityEndpointManagementAPIRunscriptOutputsContent0 defines model for SecurityEndpointManagementAPIRunscript.Outputs.Content.0.
+type SecurityEndpointManagementAPIRunscriptOutputsContent0 = map[string]any
+
+// SecurityEndpointManagementAPIRunscriptOutputsContent1 defines model for SecurityEndpointManagementAPIRunscript.Outputs.Content.1.
+type SecurityEndpointManagementAPIRunscriptOutputsContent1 = string
+
+// SecurityEndpointManagementAPIRunscript_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
+type SecurityEndpointManagementAPIRunscript_Outputs_Content struct {
+	Code *string `json:"code,omitempty"`
+
+	// DownloadUri The server relative URI to download the file associated with the output of the response action.
+	// URI does **not** include the space prefix
+	DownloadUri *string `json:"downloadUri,omitempty"`
+	Stderr      *string `json:"stderr,omitempty"`
+	Stdout      *string `json:"stdout,omitempty"`
+	union       json.RawMessage
+}
+
+// SecurityEndpointManagementAPIRunscriptOutputsType defines model for SecurityEndpointManagementAPIRunscript.Outputs.Type.
+type SecurityEndpointManagementAPIRunscriptOutputsType string
+
+// SecurityEndpointManagementAPIRunscript_Parameters The parameters of the response action. Content different depending on the response action command
 type SecurityEndpointManagementAPIRunscript_Parameters struct {
 	union json.RawMessage
 }
@@ -75110,11 +75434,16 @@ type SecurityEndpointManagementAPIScan struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *struct {
-			Code *string `json:"code,omitempty"`
-		} `json:"content,omitempty"`
+
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPIScan_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPIScanOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
+
+	// Parameters The parameters of the response action. Content different depending on the response action command
 	Parameters *struct {
 		Path *string `json:"path,omitempty"`
 	} `json:"parameters,omitempty"`
@@ -75132,6 +75461,21 @@ type SecurityEndpointManagementAPIScan struct {
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
 
+// SecurityEndpointManagementAPIScanOutputsContent0 defines model for SecurityEndpointManagementAPIScan.Outputs.Content.0.
+type SecurityEndpointManagementAPIScanOutputsContent0 = map[string]any
+
+// SecurityEndpointManagementAPIScanOutputsContent1 defines model for SecurityEndpointManagementAPIScan.Outputs.Content.1.
+type SecurityEndpointManagementAPIScanOutputsContent1 = string
+
+// SecurityEndpointManagementAPIScan_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
+type SecurityEndpointManagementAPIScan_Outputs_Content struct {
+	Code  *string `json:"code,omitempty"`
+	union json.RawMessage
+}
+
+// SecurityEndpointManagementAPIScanOutputsType defines model for SecurityEndpointManagementAPIScan.Outputs.Type.
+type SecurityEndpointManagementAPIScanOutputsType string
+
 // SecurityEndpointManagementAPIScanRouteRequestBody defines model for Security_Endpoint_Management_API_ScanRouteRequestBody.
 type SecurityEndpointManagementAPIScanRouteRequestBody struct {
 	// AgentType List of agent types to retrieve. Defaults to `endpoint`.
@@ -75148,7 +75492,9 @@ type SecurityEndpointManagementAPIScanRouteRequestBody struct {
 
 	// EndpointIds List of endpoint IDs (cannot contain empty strings). Max of 250.
 	EndpointIds SecurityEndpointManagementAPIEndpointIds `json:"endpoint_ids"`
-	Parameters  struct {
+
+	// Parameters Parameters object
+	Parameters struct {
 		// Path The folder or file's full path (including the file name).
 		Path string `json:"path"`
 	} `json:"parameters"`
@@ -75229,9 +75575,16 @@ type SecurityEndpointManagementAPISuspendProcess struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *SecurityEndpointManagementAPISuspendProcess_Outputs_Content `json:"content,omitempty"`
+
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPISuspendProcess_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPISuspendProcessOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
+
+	// Parameters The parameters of the response action. Content different depending on the response action command
 	Parameters *SecurityEndpointManagementAPISuspendProcess_Parameters `json:"parameters,omitempty"`
 
 	// StartedAt The response action start time
@@ -75247,24 +75600,33 @@ type SecurityEndpointManagementAPISuspendProcess struct {
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
 
-// SecurityEndpointManagementAPISuspendProcessOutputsContent0 defines model for SecurityEndpointManagementAPISuspendProcess.Outputs.Content.0.
-type SecurityEndpointManagementAPISuspendProcessOutputsContent0 struct {
+// SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00 defines model for SecurityEndpointManagementAPISuspendProcess.Outputs.Content.OneOf0.0.
+type SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00 = map[string]any
+
+// SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01 defines model for SecurityEndpointManagementAPISuspendProcess.Outputs.Content.OneOf0.1.
+type SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01 = string
+
+// SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10 defines model for SecurityEndpointManagementAPISuspendProcess.Outputs.Content.OneOf1.0.
+type SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10 struct {
 	Code    *string  `json:"code,omitempty"`
 	Command *string  `json:"command,omitempty"`
 	Pid     *float32 `json:"pid,omitempty"`
 }
 
-// SecurityEndpointManagementAPISuspendProcessOutputsContent1 defines model for SecurityEndpointManagementAPISuspendProcess.Outputs.Content.1.
-type SecurityEndpointManagementAPISuspendProcessOutputsContent1 struct {
+// SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11 defines model for SecurityEndpointManagementAPISuspendProcess.Outputs.Content.OneOf1.1.
+type SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11 struct {
 	Code     *string `json:"code,omitempty"`
 	Command  *string `json:"command,omitempty"`
 	EntityId *string `json:"entity_id,omitempty"`
 }
 
-// SecurityEndpointManagementAPISuspendProcess_Outputs_Content defines model for SecurityEndpointManagementAPISuspendProcess.Outputs.Content.
+// SecurityEndpointManagementAPISuspendProcess_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
 type SecurityEndpointManagementAPISuspendProcess_Outputs_Content struct {
 	union json.RawMessage
 }
+
+// SecurityEndpointManagementAPISuspendProcessOutputsType defines model for SecurityEndpointManagementAPISuspendProcess.Outputs.Type.
+type SecurityEndpointManagementAPISuspendProcessOutputsType string
 
 // SecurityEndpointManagementAPISuspendProcessParameters0 defines model for SecurityEndpointManagementAPISuspendProcess.Parameters.0.
 type SecurityEndpointManagementAPISuspendProcessParameters0 struct {
@@ -75278,7 +75640,7 @@ type SecurityEndpointManagementAPISuspendProcessParameters1 struct {
 	EntityId *string `json:"entity_id,omitempty"`
 }
 
-// SecurityEndpointManagementAPISuspendProcess_Parameters defines model for SecurityEndpointManagementAPISuspendProcess.Parameters.
+// SecurityEndpointManagementAPISuspendProcess_Parameters The parameters of the response action. Content different depending on the response action command
 type SecurityEndpointManagementAPISuspendProcess_Parameters struct {
 	union json.RawMessage
 }
@@ -75298,8 +75660,10 @@ type SecurityEndpointManagementAPISuspendProcessRouteRequestBody struct {
 	Comment *SecurityEndpointManagementAPIComment `json:"comment,omitempty"`
 
 	// EndpointIds List of endpoint IDs (cannot contain empty strings). Max of 250.
-	EndpointIds SecurityEndpointManagementAPIEndpointIds                               `json:"endpoint_ids"`
-	Parameters  SecurityEndpointManagementAPISuspendProcessRouteRequestBody_Parameters `json:"parameters"`
+	EndpointIds SecurityEndpointManagementAPIEndpointIds `json:"endpoint_ids"`
+
+	// Parameters Parameters object
+	Parameters SecurityEndpointManagementAPISuspendProcessRouteRequestBody_Parameters `json:"parameters"`
 }
 
 // SecurityEndpointManagementAPISuspendProcessRouteRequestBodyParameters0 defines model for SecurityEndpointManagementAPISuspendProcessRouteRequestBody.Parameters.0.
@@ -75314,7 +75678,7 @@ type SecurityEndpointManagementAPISuspendProcessRouteRequestBodyParameters1 stru
 	EntityId *string `json:"entity_id,omitempty"`
 }
 
-// SecurityEndpointManagementAPISuspendProcessRouteRequestBody_Parameters defines model for SecurityEndpointManagementAPISuspendProcessRouteRequestBody.Parameters.
+// SecurityEndpointManagementAPISuspendProcessRouteRequestBody_Parameters Parameters object
 type SecurityEndpointManagementAPISuspendProcessRouteRequestBody_Parameters struct {
 	union json.RawMessage
 }
@@ -75325,90 +75689,8 @@ type SecurityEndpointManagementAPIType string
 // SecurityEndpointManagementAPITypes List of types of response actions
 type SecurityEndpointManagementAPITypes = []SecurityEndpointManagementAPIType
 
-// SecurityEndpointManagementAPIUnisolate defines model for Security_Endpoint_Management_API_Unisolate.
-type SecurityEndpointManagementAPIUnisolate struct {
-	// AgentState The state of the response action for each agent ID that it was sent to
-	AgentState *map[string]struct {
-		// CompletedAt The date and time the response action was completed for the agent ID
-		CompletedAt *string `json:"completedAt,omitempty"`
-
-		// IsCompleted Whether the response action is completed for the agent ID
-		IsCompleted *bool `json:"isCompleted,omitempty"`
-
-		// WasCanceled Whether the response action was canceled for the agent ID
-		WasCanceled *bool `json:"wasCanceled,omitempty"`
-
-		// WasSuccessful Whether the response action was successful for the agent ID
-		WasSuccessful *bool `json:"wasSuccessful,omitempty"`
-	} `json:"agentState,omitempty"`
-
-	// AgentType List of agent types to retrieve. Defaults to `endpoint`.
-	AgentType *SecurityEndpointManagementAPIAgentTypes `json:"agentType,omitempty"`
-
-	// Agents The agent IDs for the hosts that the response action was sent to
-	Agents *[]openapi_types.UUID `json:"agents,omitempty"`
-
-	// Command The command for the response action
-	Command SecurityEndpointManagementAPICommand `json:"command"`
-
-	// CompletedAt The response action completion time
-	CompletedAt *time.Time `json:"completedAt,omitempty"`
-
-	// CreatedBy The user who created the response action
-	CreatedBy *string `json:"createdBy,omitempty"`
-
-	// Hosts An object containing the host names associated with the agent IDs the response action was sent to
-	Hosts *map[string]struct {
-		// Name The host name
-		Name *string `json:"name,omitempty"`
-	} `json:"hosts,omitempty"`
-
-	// Id The response action ID
-	Id *openapi_types.UUID `json:"id,omitempty"`
-
-	// IsComplete Whether the response action is complete
-	IsComplete *bool `json:"isComplete,omitempty"`
-
-	// IsExpired Whether the response action is expired
-	IsExpired *bool `json:"isExpired,omitempty"`
-
-	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
-	// response action command and will only be present for agents that have responded to the response action
-	Outputs *map[string]struct {
-		// Content The response action output content for the agent ID. Exact format depends on the response action command.
-		Content SecurityEndpointManagementAPIUnisolate_Outputs_Content `json:"content"`
-		Type    SecurityEndpointManagementAPIUnisolateOutputsType      `json:"type"`
-	} `json:"outputs,omitempty"`
-
-	// Parameters The parameters of the response action. Content different depending on the response action command
-	Parameters *map[string]any `json:"parameters,omitempty"`
-
-	// StartedAt The response action start time
-	StartedAt *time.Time `json:"startedAt,omitempty"`
-
-	// Status The response action status
-	Status *string `json:"status,omitempty"`
-
-	// WasCanceled Whether the response action was canceled
-	WasCanceled *bool `json:"wasCanceled,omitempty"`
-
-	// WasSuccessful Whether the response action was successful
-	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
-}
-
-// SecurityEndpointManagementAPIUnisolateOutputsContent0 defines model for SecurityEndpointManagementAPIUnisolate.Outputs.Content.0.
-type SecurityEndpointManagementAPIUnisolateOutputsContent0 = map[string]any
-
-// SecurityEndpointManagementAPIUnisolateOutputsContent1 defines model for SecurityEndpointManagementAPIUnisolate.Outputs.Content.1.
-type SecurityEndpointManagementAPIUnisolateOutputsContent1 = string
-
-// SecurityEndpointManagementAPIUnisolate_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
-type SecurityEndpointManagementAPIUnisolate_Outputs_Content struct {
-	union json.RawMessage
-}
-
-// SecurityEndpointManagementAPIUnisolateOutputsType defines model for SecurityEndpointManagementAPIUnisolate.Outputs.Type.
-type SecurityEndpointManagementAPIUnisolateOutputsType string
+// SecurityEndpointManagementAPIUnisolate Details of an unisolate action response.
+type SecurityEndpointManagementAPIUnisolate = SecurityEndpointManagementAPIResponseActionDetails
 
 // SecurityEndpointManagementAPIUnisolateRouteResponse defines model for Security_Endpoint_Management_API_UnisolateRouteResponse.
 type SecurityEndpointManagementAPIUnisolateRouteResponse struct {
@@ -75463,12 +75745,13 @@ type SecurityEndpointManagementAPIUpload struct {
 
 	// IsExpired Whether the response action is expired
 	IsExpired *bool `json:"isExpired,omitempty"`
-	Outputs   *map[string]struct {
-		Content *struct {
-			Code          *string  `json:"code,omitempty"`
-			DiskFreeSpace *float32 `json:"disk_free_space,omitempty"`
-			Path          *string  `json:"path,omitempty"`
-		} `json:"content,omitempty"`
+
+	// Outputs The outputs of the response action for each agent ID that it was sent to. Content different depending on the
+	// response action command and will only be present for agents that have responded to the response action
+	Outputs *map[string]struct {
+		// Content The response action output content for the agent ID. Exact format depends on the response action command.
+		Content SecurityEndpointManagementAPIUpload_Outputs_Content `json:"content"`
+		Type    SecurityEndpointManagementAPIUploadOutputsType      `json:"type"`
 	} `json:"outputs,omitempty"`
 
 	// Parameters The parameters for upload returned on the details are derived via the API from the file that
@@ -75493,6 +75776,23 @@ type SecurityEndpointManagementAPIUpload struct {
 	WasSuccessful *bool `json:"wasSuccessful,omitempty"`
 }
 
+// SecurityEndpointManagementAPIUploadOutputsContent0 defines model for SecurityEndpointManagementAPIUpload.Outputs.Content.0.
+type SecurityEndpointManagementAPIUploadOutputsContent0 = map[string]any
+
+// SecurityEndpointManagementAPIUploadOutputsContent1 defines model for SecurityEndpointManagementAPIUpload.Outputs.Content.1.
+type SecurityEndpointManagementAPIUploadOutputsContent1 = string
+
+// SecurityEndpointManagementAPIUpload_Outputs_Content The response action output content for the agent ID. Exact format depends on the response action command.
+type SecurityEndpointManagementAPIUpload_Outputs_Content struct {
+	Code          *string  `json:"code,omitempty"`
+	DiskFreeSpace *float32 `json:"disk_free_space,omitempty"`
+	Path          *string  `json:"path,omitempty"`
+	union         json.RawMessage
+}
+
+// SecurityEndpointManagementAPIUploadOutputsType defines model for SecurityEndpointManagementAPIUpload.Outputs.Type.
+type SecurityEndpointManagementAPIUploadOutputsType string
+
 // SecurityEndpointManagementAPIUploadRouteRequestBody defines model for Security_Endpoint_Management_API_UploadRouteRequestBody.
 type SecurityEndpointManagementAPIUploadRouteRequestBody struct {
 	// AgentType List of agent types to retrieve. Defaults to `endpoint`.
@@ -75511,7 +75811,9 @@ type SecurityEndpointManagementAPIUploadRouteRequestBody struct {
 	EndpointIds SecurityEndpointManagementAPIEndpointIds `json:"endpoint_ids"`
 
 	// File The binary content of the file.
-	File       openapi_types.File `json:"file"`
+	File openapi_types.File `json:"file"`
+
+	// Parameters Parameters object
 	Parameters struct {
 		// Overwrite Overwrite the file on the host if it already exists.
 		Overwrite *bool `json:"overwrite,omitempty"`
@@ -82981,28 +83283,18 @@ type RunCloseincident struct {
 	// SubAction The action to test.
 	SubAction       RunCloseincidentSubAction `json:"subAction"`
 	SubActionParams struct {
-		Incident RunCloseincident_SubActionParams_Incident `json:"incident"`
+		Incident struct {
+			// CorrelationId An identifier that is assigned to the incident when it is created by the connector. NOTE: If you use the default value and the rule generates multiple alerts that use the same alert IDs, the latest open incident for this correlation ID is closed unless you specify the external ID.
+			CorrelationId *string `json:"correlation_id,omitempty"`
+
+			// ExternalId The unique identifier (`incidentId`) for the incident in ServiceNow.
+			ExternalId *string `json:"externalId,omitempty"`
+		} `json:"incident"`
 	} `json:"subActionParams"`
 }
 
 // RunCloseincidentSubAction The action to test.
 type RunCloseincidentSubAction string
-
-// RunCloseincidentSubActionParamsIncident0 defines model for RunCloseincident.SubActionParams.Incident.0.
-type RunCloseincidentSubActionParamsIncident0 = any
-
-// RunCloseincidentSubActionParamsIncident1 defines model for RunCloseincident.SubActionParams.Incident.1.
-type RunCloseincidentSubActionParamsIncident1 = any
-
-// RunCloseincident_SubActionParams_Incident defines model for RunCloseincident.SubActionParams.Incident.
-type RunCloseincident_SubActionParams_Incident struct {
-	// CorrelationId An identifier that is assigned to the incident when it is created by the connector. NOTE: If you use the default value and the rule generates multiple alerts that use the same alert IDs, the latest open incident for this correlation ID is closed unless you specify the external ID.
-	CorrelationId *string `json:"correlation_id,omitempty"`
-
-	// ExternalId The unique identifier (`incidentId`) for the incident in ServiceNow.
-	ExternalId *string `json:"externalId,omitempty"`
-	union      json.RawMessage
-}
 
 // RunCreatealert The `createAlert` subaction for Opsgenie and TheHive connectors.
 type RunCreatealert struct {
@@ -88429,7 +88721,7 @@ type EndpointScriptLibraryListScriptsParams struct {
 	SortDirection *SecurityEndpointManagementAPISortDirection `form:"sortDirection,omitempty" json:"sortDirection,omitempty"`
 
 	// Kuery A KQL query string to filter the list of scripts. Nearly all fields in the script object are searchable.
-	Kuery *string `form:"kuery,omitempty" json:"kuery,omitempty"`
+	Kuery *SecurityEndpointManagementAPIKuery `form:"kuery,omitempty" json:"kuery,omitempty"`
 }
 
 // CreateEndpointList400JSONResponseBody defines the 400 response body for CreateEndpointList for application/json ContentType.
@@ -175471,6 +175763,102 @@ func (t *SecurityEndpointManagementAPIAgentIds) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsSecurityEndpointManagementAPICancelOutputsContent0 returns the union data inside the SecurityEndpointManagementAPICancel_Outputs_Content as a SecurityEndpointManagementAPICancelOutputsContent0
+func (t SecurityEndpointManagementAPICancel_Outputs_Content) AsSecurityEndpointManagementAPICancelOutputsContent0() (SecurityEndpointManagementAPICancelOutputsContent0, error) {
+	var body SecurityEndpointManagementAPICancelOutputsContent0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPICancelOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPICancel_Outputs_Content as the provided SecurityEndpointManagementAPICancelOutputsContent0
+func (t *SecurityEndpointManagementAPICancel_Outputs_Content) FromSecurityEndpointManagementAPICancelOutputsContent0(v SecurityEndpointManagementAPICancelOutputsContent0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPICancelOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPICancel_Outputs_Content, using the provided SecurityEndpointManagementAPICancelOutputsContent0
+func (t *SecurityEndpointManagementAPICancel_Outputs_Content) MergeSecurityEndpointManagementAPICancelOutputsContent0(v SecurityEndpointManagementAPICancelOutputsContent0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPICancelOutputsContent1 returns the union data inside the SecurityEndpointManagementAPICancel_Outputs_Content as a SecurityEndpointManagementAPICancelOutputsContent1
+func (t SecurityEndpointManagementAPICancel_Outputs_Content) AsSecurityEndpointManagementAPICancelOutputsContent1() (SecurityEndpointManagementAPICancelOutputsContent1, error) {
+	var body SecurityEndpointManagementAPICancelOutputsContent1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPICancelOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPICancel_Outputs_Content as the provided SecurityEndpointManagementAPICancelOutputsContent1
+func (t *SecurityEndpointManagementAPICancel_Outputs_Content) FromSecurityEndpointManagementAPICancelOutputsContent1(v SecurityEndpointManagementAPICancelOutputsContent1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPICancelOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPICancel_Outputs_Content, using the provided SecurityEndpointManagementAPICancelOutputsContent1
+func (t *SecurityEndpointManagementAPICancel_Outputs_Content) MergeSecurityEndpointManagementAPICancelOutputsContent1(v SecurityEndpointManagementAPICancelOutputsContent1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SecurityEndpointManagementAPICancel_Outputs_Content) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = runtime.JSONUnmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Code != nil {
+		object["code"], err = runtime.JSONMarshal(t.Code)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'code': %w", err)
+		}
+	}
+	b, err = runtime.JSONMarshal(object)
+	return b, err
+}
+
+func (t *SecurityEndpointManagementAPICancel_Outputs_Content) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["code"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Code)
+		if err != nil {
+			return fmt.Errorf("error reading 'code': %w", err)
+		}
+	}
+
+	return err
+}
+
 // AsSecurityEndpointManagementAPIElasticDefendCancelParameters returns the union data inside the SecurityEndpointManagementAPICancelRouteRequestBody_Parameters as a SecurityEndpointManagementAPIElasticDefendCancelParameters
 func (t SecurityEndpointManagementAPICancelRouteRequestBody_Parameters) AsSecurityEndpointManagementAPIElasticDefendCancelParameters() (SecurityEndpointManagementAPIElasticDefendCancelParameters, error) {
 	var body SecurityEndpointManagementAPIElasticDefendCancelParameters
@@ -175533,22 +175921,22 @@ func (t *SecurityEndpointManagementAPICancelRouteRequestBody_Parameters) Unmarsh
 	return err
 }
 
-// AsSecurityEndpointManagementAPIIsolateOutputsContent0 returns the union data inside the SecurityEndpointManagementAPIIsolate_Outputs_Content as a SecurityEndpointManagementAPIIsolateOutputsContent0
-func (t SecurityEndpointManagementAPIIsolate_Outputs_Content) AsSecurityEndpointManagementAPIIsolateOutputsContent0() (SecurityEndpointManagementAPIIsolateOutputsContent0, error) {
-	var body SecurityEndpointManagementAPIIsolateOutputsContent0
+// AsSecurityEndpointManagementAPIExecuteOutputsContent0 returns the union data inside the SecurityEndpointManagementAPIExecute_Outputs_Content as a SecurityEndpointManagementAPIExecuteOutputsContent0
+func (t SecurityEndpointManagementAPIExecute_Outputs_Content) AsSecurityEndpointManagementAPIExecuteOutputsContent0() (SecurityEndpointManagementAPIExecuteOutputsContent0, error) {
+	var body SecurityEndpointManagementAPIExecuteOutputsContent0
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPIIsolateOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPIIsolate_Outputs_Content as the provided SecurityEndpointManagementAPIIsolateOutputsContent0
-func (t *SecurityEndpointManagementAPIIsolate_Outputs_Content) FromSecurityEndpointManagementAPIIsolateOutputsContent0(v SecurityEndpointManagementAPIIsolateOutputsContent0) error {
+// FromSecurityEndpointManagementAPIExecuteOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPIExecute_Outputs_Content as the provided SecurityEndpointManagementAPIExecuteOutputsContent0
+func (t *SecurityEndpointManagementAPIExecute_Outputs_Content) FromSecurityEndpointManagementAPIExecuteOutputsContent0(v SecurityEndpointManagementAPIExecuteOutputsContent0) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeSecurityEndpointManagementAPIIsolateOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPIIsolate_Outputs_Content, using the provided SecurityEndpointManagementAPIIsolateOutputsContent0
-func (t *SecurityEndpointManagementAPIIsolate_Outputs_Content) MergeSecurityEndpointManagementAPIIsolateOutputsContent0(v SecurityEndpointManagementAPIIsolateOutputsContent0) error {
+// MergeSecurityEndpointManagementAPIExecuteOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPIExecute_Outputs_Content, using the provided SecurityEndpointManagementAPIExecuteOutputsContent0
+func (t *SecurityEndpointManagementAPIExecute_Outputs_Content) MergeSecurityEndpointManagementAPIExecuteOutputsContent0(v SecurityEndpointManagementAPIExecuteOutputsContent0) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -175559,22 +175947,22 @@ func (t *SecurityEndpointManagementAPIIsolate_Outputs_Content) MergeSecurityEndp
 	return err
 }
 
-// AsSecurityEndpointManagementAPIIsolateOutputsContent1 returns the union data inside the SecurityEndpointManagementAPIIsolate_Outputs_Content as a SecurityEndpointManagementAPIIsolateOutputsContent1
-func (t SecurityEndpointManagementAPIIsolate_Outputs_Content) AsSecurityEndpointManagementAPIIsolateOutputsContent1() (SecurityEndpointManagementAPIIsolateOutputsContent1, error) {
-	var body SecurityEndpointManagementAPIIsolateOutputsContent1
+// AsSecurityEndpointManagementAPIExecuteOutputsContent1 returns the union data inside the SecurityEndpointManagementAPIExecute_Outputs_Content as a SecurityEndpointManagementAPIExecuteOutputsContent1
+func (t SecurityEndpointManagementAPIExecute_Outputs_Content) AsSecurityEndpointManagementAPIExecuteOutputsContent1() (SecurityEndpointManagementAPIExecuteOutputsContent1, error) {
+	var body SecurityEndpointManagementAPIExecuteOutputsContent1
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPIIsolateOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPIIsolate_Outputs_Content as the provided SecurityEndpointManagementAPIIsolateOutputsContent1
-func (t *SecurityEndpointManagementAPIIsolate_Outputs_Content) FromSecurityEndpointManagementAPIIsolateOutputsContent1(v SecurityEndpointManagementAPIIsolateOutputsContent1) error {
+// FromSecurityEndpointManagementAPIExecuteOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPIExecute_Outputs_Content as the provided SecurityEndpointManagementAPIExecuteOutputsContent1
+func (t *SecurityEndpointManagementAPIExecute_Outputs_Content) FromSecurityEndpointManagementAPIExecuteOutputsContent1(v SecurityEndpointManagementAPIExecuteOutputsContent1) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeSecurityEndpointManagementAPIIsolateOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPIIsolate_Outputs_Content, using the provided SecurityEndpointManagementAPIIsolateOutputsContent1
-func (t *SecurityEndpointManagementAPIIsolate_Outputs_Content) MergeSecurityEndpointManagementAPIIsolateOutputsContent1(v SecurityEndpointManagementAPIIsolateOutputsContent1) error {
+// MergeSecurityEndpointManagementAPIExecuteOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPIExecute_Outputs_Content, using the provided SecurityEndpointManagementAPIExecuteOutputsContent1
+func (t *SecurityEndpointManagementAPIExecute_Outputs_Content) MergeSecurityEndpointManagementAPIExecuteOutputsContent1(v SecurityEndpointManagementAPIExecuteOutputsContent1) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -175585,32 +175973,206 @@ func (t *SecurityEndpointManagementAPIIsolate_Outputs_Content) MergeSecurityEndp
 	return err
 }
 
-func (t SecurityEndpointManagementAPIIsolate_Outputs_Content) MarshalJSON() ([]byte, error) {
+func (t SecurityEndpointManagementAPIExecute_Outputs_Content) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = runtime.JSONUnmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Code != nil {
+		object["code"], err = runtime.JSONMarshal(t.Code)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'code': %w", err)
+		}
+	}
+
+	if t.Cwd != nil {
+		object["cwd"], err = runtime.JSONMarshal(t.Cwd)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'cwd': %w", err)
+		}
+	}
+
+	if t.DownloadUri != nil {
+		object["downloadUri"], err = runtime.JSONMarshal(t.DownloadUri)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'downloadUri': %w", err)
+		}
+	}
+
+	if t.OutputFileId != nil {
+		object["output_file_id"], err = runtime.JSONMarshal(t.OutputFileId)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'output_file_id': %w", err)
+		}
+	}
+
+	if t.OutputFileStderrTruncated != nil {
+		object["output_file_stderr_truncated"], err = runtime.JSONMarshal(t.OutputFileStderrTruncated)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'output_file_stderr_truncated': %w", err)
+		}
+	}
+
+	if t.OutputFileStdoutTruncated != nil {
+		object["output_file_stdout_truncated"], err = runtime.JSONMarshal(t.OutputFileStdoutTruncated)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'output_file_stdout_truncated': %w", err)
+		}
+	}
+
+	if t.ShellCode != nil {
+		object["shell_code"], err = runtime.JSONMarshal(t.ShellCode)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'shell_code': %w", err)
+		}
+	}
+
+	if t.Stderr != nil {
+		object["stderr"], err = runtime.JSONMarshal(t.Stderr)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'stderr': %w", err)
+		}
+	}
+
+	if t.StderrTruncated != nil {
+		object["stderr_truncated"], err = runtime.JSONMarshal(t.StderrTruncated)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'stderr_truncated': %w", err)
+		}
+	}
+
+	if t.Stdout != nil {
+		object["stdout"], err = runtime.JSONMarshal(t.Stdout)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'stdout': %w", err)
+		}
+	}
+
+	if t.StdoutTruncated != nil {
+		object["stdout_truncated"], err = runtime.JSONMarshal(t.StdoutTruncated)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'stdout_truncated': %w", err)
+		}
+	}
+	b, err = runtime.JSONMarshal(object)
 	return b, err
 }
 
-func (t *SecurityEndpointManagementAPIIsolate_Outputs_Content) UnmarshalJSON(b []byte) error {
+func (t *SecurityEndpointManagementAPIExecute_Outputs_Content) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["code"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Code)
+		if err != nil {
+			return fmt.Errorf("error reading 'code': %w", err)
+		}
+	}
+
+	if raw, found := object["cwd"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Cwd)
+		if err != nil {
+			return fmt.Errorf("error reading 'cwd': %w", err)
+		}
+	}
+
+	if raw, found := object["downloadUri"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.DownloadUri)
+		if err != nil {
+			return fmt.Errorf("error reading 'downloadUri': %w", err)
+		}
+	}
+
+	if raw, found := object["output_file_id"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.OutputFileId)
+		if err != nil {
+			return fmt.Errorf("error reading 'output_file_id': %w", err)
+		}
+	}
+
+	if raw, found := object["output_file_stderr_truncated"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.OutputFileStderrTruncated)
+		if err != nil {
+			return fmt.Errorf("error reading 'output_file_stderr_truncated': %w", err)
+		}
+	}
+
+	if raw, found := object["output_file_stdout_truncated"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.OutputFileStdoutTruncated)
+		if err != nil {
+			return fmt.Errorf("error reading 'output_file_stdout_truncated': %w", err)
+		}
+	}
+
+	if raw, found := object["shell_code"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.ShellCode)
+		if err != nil {
+			return fmt.Errorf("error reading 'shell_code': %w", err)
+		}
+	}
+
+	if raw, found := object["stderr"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Stderr)
+		if err != nil {
+			return fmt.Errorf("error reading 'stderr': %w", err)
+		}
+	}
+
+	if raw, found := object["stderr_truncated"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.StderrTruncated)
+		if err != nil {
+			return fmt.Errorf("error reading 'stderr_truncated': %w", err)
+		}
+	}
+
+	if raw, found := object["stdout"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Stdout)
+		if err != nil {
+			return fmt.Errorf("error reading 'stdout': %w", err)
+		}
+	}
+
+	if raw, found := object["stdout_truncated"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.StdoutTruncated)
+		if err != nil {
+			return fmt.Errorf("error reading 'stdout_truncated': %w", err)
+		}
+	}
+
 	return err
 }
 
-// AsSecurityEndpointManagementAPIKillProcessOutputsContent0 returns the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as a SecurityEndpointManagementAPIKillProcessOutputsContent0
-func (t SecurityEndpointManagementAPIKillProcess_Outputs_Content) AsSecurityEndpointManagementAPIKillProcessOutputsContent0() (SecurityEndpointManagementAPIKillProcessOutputsContent0, error) {
-	var body SecurityEndpointManagementAPIKillProcessOutputsContent0
+// AsSecurityEndpointManagementAPIGetFileOutputsContent0 returns the union data inside the SecurityEndpointManagementAPIGetFile_Outputs_Content as a SecurityEndpointManagementAPIGetFileOutputsContent0
+func (t SecurityEndpointManagementAPIGetFile_Outputs_Content) AsSecurityEndpointManagementAPIGetFileOutputsContent0() (SecurityEndpointManagementAPIGetFileOutputsContent0, error) {
+	var body SecurityEndpointManagementAPIGetFileOutputsContent0
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPIKillProcessOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as the provided SecurityEndpointManagementAPIKillProcessOutputsContent0
-func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) FromSecurityEndpointManagementAPIKillProcessOutputsContent0(v SecurityEndpointManagementAPIKillProcessOutputsContent0) error {
+// FromSecurityEndpointManagementAPIGetFileOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPIGetFile_Outputs_Content as the provided SecurityEndpointManagementAPIGetFileOutputsContent0
+func (t *SecurityEndpointManagementAPIGetFile_Outputs_Content) FromSecurityEndpointManagementAPIGetFileOutputsContent0(v SecurityEndpointManagementAPIGetFileOutputsContent0) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeSecurityEndpointManagementAPIKillProcessOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content, using the provided SecurityEndpointManagementAPIKillProcessOutputsContent0
-func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurityEndpointManagementAPIKillProcessOutputsContent0(v SecurityEndpointManagementAPIKillProcessOutputsContent0) error {
+// MergeSecurityEndpointManagementAPIGetFileOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPIGetFile_Outputs_Content, using the provided SecurityEndpointManagementAPIGetFileOutputsContent0
+func (t *SecurityEndpointManagementAPIGetFile_Outputs_Content) MergeSecurityEndpointManagementAPIGetFileOutputsContent0(v SecurityEndpointManagementAPIGetFileOutputsContent0) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -175621,22 +176183,22 @@ func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurity
 	return err
 }
 
-// AsSecurityEndpointManagementAPIKillProcessOutputsContent1 returns the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as a SecurityEndpointManagementAPIKillProcessOutputsContent1
-func (t SecurityEndpointManagementAPIKillProcess_Outputs_Content) AsSecurityEndpointManagementAPIKillProcessOutputsContent1() (SecurityEndpointManagementAPIKillProcessOutputsContent1, error) {
-	var body SecurityEndpointManagementAPIKillProcessOutputsContent1
+// AsSecurityEndpointManagementAPIGetFileOutputsContent1 returns the union data inside the SecurityEndpointManagementAPIGetFile_Outputs_Content as a SecurityEndpointManagementAPIGetFileOutputsContent1
+func (t SecurityEndpointManagementAPIGetFile_Outputs_Content) AsSecurityEndpointManagementAPIGetFileOutputsContent1() (SecurityEndpointManagementAPIGetFileOutputsContent1, error) {
+	var body SecurityEndpointManagementAPIGetFileOutputsContent1
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPIKillProcessOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as the provided SecurityEndpointManagementAPIKillProcessOutputsContent1
-func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) FromSecurityEndpointManagementAPIKillProcessOutputsContent1(v SecurityEndpointManagementAPIKillProcessOutputsContent1) error {
+// FromSecurityEndpointManagementAPIGetFileOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPIGetFile_Outputs_Content as the provided SecurityEndpointManagementAPIGetFileOutputsContent1
+func (t *SecurityEndpointManagementAPIGetFile_Outputs_Content) FromSecurityEndpointManagementAPIGetFileOutputsContent1(v SecurityEndpointManagementAPIGetFileOutputsContent1) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeSecurityEndpointManagementAPIKillProcessOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content, using the provided SecurityEndpointManagementAPIKillProcessOutputsContent1
-func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurityEndpointManagementAPIKillProcessOutputsContent1(v SecurityEndpointManagementAPIKillProcessOutputsContent1) error {
+// MergeSecurityEndpointManagementAPIGetFileOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPIGetFile_Outputs_Content, using the provided SecurityEndpointManagementAPIGetFileOutputsContent1
+func (t *SecurityEndpointManagementAPIGetFile_Outputs_Content) MergeSecurityEndpointManagementAPIGetFileOutputsContent1(v SecurityEndpointManagementAPIGetFileOutputsContent1) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -175647,22 +176209,337 @@ func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurity
 	return err
 }
 
-// AsSecurityEndpointManagementAPIKillProcessOutputsContent2 returns the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as a SecurityEndpointManagementAPIKillProcessOutputsContent2
-func (t SecurityEndpointManagementAPIKillProcess_Outputs_Content) AsSecurityEndpointManagementAPIKillProcessOutputsContent2() (SecurityEndpointManagementAPIKillProcessOutputsContent2, error) {
-	var body SecurityEndpointManagementAPIKillProcessOutputsContent2
+func (t SecurityEndpointManagementAPIGetFile_Outputs_Content) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = runtime.JSONUnmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Code != nil {
+		object["code"], err = runtime.JSONMarshal(t.Code)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'code': %w", err)
+		}
+	}
+
+	if t.Contents != nil {
+		object["contents"], err = runtime.JSONMarshal(t.Contents)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'contents': %w", err)
+		}
+	}
+
+	if t.DownloadUri != nil {
+		object["downloadUri"], err = runtime.JSONMarshal(t.DownloadUri)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'downloadUri': %w", err)
+		}
+	}
+
+	if t.ZipSize != nil {
+		object["zip_size"], err = runtime.JSONMarshal(t.ZipSize)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'zip_size': %w", err)
+		}
+	}
+	b, err = runtime.JSONMarshal(object)
+	return b, err
+}
+
+func (t *SecurityEndpointManagementAPIGetFile_Outputs_Content) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["code"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Code)
+		if err != nil {
+			return fmt.Errorf("error reading 'code': %w", err)
+		}
+	}
+
+	if raw, found := object["contents"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Contents)
+		if err != nil {
+			return fmt.Errorf("error reading 'contents': %w", err)
+		}
+	}
+
+	if raw, found := object["downloadUri"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.DownloadUri)
+		if err != nil {
+			return fmt.Errorf("error reading 'downloadUri': %w", err)
+		}
+	}
+
+	if raw, found := object["zip_size"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.ZipSize)
+		if err != nil {
+			return fmt.Errorf("error reading 'zip_size': %w", err)
+		}
+	}
+
+	return err
+}
+
+// AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf00 returns the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as a SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00
+func (t SecurityEndpointManagementAPIKillProcess_Outputs_Content) AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf00() (SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00, error) {
+	var body SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPIKillProcessOutputsContent2 overwrites any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as the provided SecurityEndpointManagementAPIKillProcessOutputsContent2
-func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) FromSecurityEndpointManagementAPIKillProcessOutputsContent2(v SecurityEndpointManagementAPIKillProcessOutputsContent2) error {
+// FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf00 sets the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content to the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00. It replaces
+// the data of SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf00(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00) error {
 	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
 	t.union = b
 	return err
 }
 
-// MergeSecurityEndpointManagementAPIKillProcessOutputsContent2 performs a merge with any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content, using the provided SecurityEndpointManagementAPIKillProcessOutputsContent2
-func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurityEndpointManagementAPIKillProcessOutputsContent2(v SecurityEndpointManagementAPIKillProcessOutputsContent2) error {
+// MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf00 performs a merge with any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content, using the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf00(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf00) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf01 returns the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as a SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01
+func (t SecurityEndpointManagementAPIKillProcess_Outputs_Content) AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf01() (SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01, error) {
+	var body SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf01 sets the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content to the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01. It replaces
+// the data of SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf01(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf01 performs a merge with any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content, using the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf01(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf01) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf10 returns the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as a SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10
+func (t SecurityEndpointManagementAPIKillProcess_Outputs_Content) AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf10() (SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10, error) {
+	var body SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf10 sets the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content to the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10. It replaces
+// the data of SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf10(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		delete(kept, "code")
+		delete(kept, "command")
+		delete(kept, "entity_id")
+		delete(kept, "pid")
+		delete(kept, "process_name")
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf10 performs a merge with any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content, using the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf10(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf10) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf11 returns the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as a SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11
+func (t SecurityEndpointManagementAPIKillProcess_Outputs_Content) AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf11() (SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11, error) {
+	var body SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf11 sets the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content to the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11. It replaces
+// the data of SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf11(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		delete(kept, "code")
+		delete(kept, "command")
+		delete(kept, "entity_id")
+		delete(kept, "pid")
+		delete(kept, "process_name")
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf11 performs a merge with any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content, using the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf11(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf11) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf12 returns the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content as a SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12
+func (t SecurityEndpointManagementAPIKillProcess_Outputs_Content) AsSecurityEndpointManagementAPIKillProcessOutputsContentOneOf12() (SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12, error) {
+	var body SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf12 sets the union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content to the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12. It replaces
+// the data of SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) FromSecurityEndpointManagementAPIKillProcessOutputsContentOneOf12(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		delete(kept, "code")
+		delete(kept, "command")
+		delete(kept, "entity_id")
+		delete(kept, "pid")
+		delete(kept, "process_name")
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf12 performs a merge with any union data inside the SecurityEndpointManagementAPIKillProcess_Outputs_Content, using the provided SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12
+func (t *SecurityEndpointManagementAPIKillProcess_Outputs_Content) MergeSecurityEndpointManagementAPIKillProcessOutputsContentOneOf12(v SecurityEndpointManagementAPIKillProcessOutputsContentOneOf12) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -175856,6 +176733,144 @@ func (t SecurityEndpointManagementAPIKillProcessRouteRequestBody_Parameters) Mar
 
 func (t *SecurityEndpointManagementAPIKillProcessRouteRequestBody_Parameters) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSecurityEndpointManagementAPIMemoryDumpOutputsContent0 returns the union data inside the SecurityEndpointManagementAPIMemoryDump_Outputs_Content as a SecurityEndpointManagementAPIMemoryDumpOutputsContent0
+func (t SecurityEndpointManagementAPIMemoryDump_Outputs_Content) AsSecurityEndpointManagementAPIMemoryDumpOutputsContent0() (SecurityEndpointManagementAPIMemoryDumpOutputsContent0, error) {
+	var body SecurityEndpointManagementAPIMemoryDumpOutputsContent0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIMemoryDumpOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPIMemoryDump_Outputs_Content as the provided SecurityEndpointManagementAPIMemoryDumpOutputsContent0
+func (t *SecurityEndpointManagementAPIMemoryDump_Outputs_Content) FromSecurityEndpointManagementAPIMemoryDumpOutputsContent0(v SecurityEndpointManagementAPIMemoryDumpOutputsContent0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIMemoryDumpOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPIMemoryDump_Outputs_Content, using the provided SecurityEndpointManagementAPIMemoryDumpOutputsContent0
+func (t *SecurityEndpointManagementAPIMemoryDump_Outputs_Content) MergeSecurityEndpointManagementAPIMemoryDumpOutputsContent0(v SecurityEndpointManagementAPIMemoryDumpOutputsContent0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPIMemoryDumpOutputsContent1 returns the union data inside the SecurityEndpointManagementAPIMemoryDump_Outputs_Content as a SecurityEndpointManagementAPIMemoryDumpOutputsContent1
+func (t SecurityEndpointManagementAPIMemoryDump_Outputs_Content) AsSecurityEndpointManagementAPIMemoryDumpOutputsContent1() (SecurityEndpointManagementAPIMemoryDumpOutputsContent1, error) {
+	var body SecurityEndpointManagementAPIMemoryDumpOutputsContent1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIMemoryDumpOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPIMemoryDump_Outputs_Content as the provided SecurityEndpointManagementAPIMemoryDumpOutputsContent1
+func (t *SecurityEndpointManagementAPIMemoryDump_Outputs_Content) FromSecurityEndpointManagementAPIMemoryDumpOutputsContent1(v SecurityEndpointManagementAPIMemoryDumpOutputsContent1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIMemoryDumpOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPIMemoryDump_Outputs_Content, using the provided SecurityEndpointManagementAPIMemoryDumpOutputsContent1
+func (t *SecurityEndpointManagementAPIMemoryDump_Outputs_Content) MergeSecurityEndpointManagementAPIMemoryDumpOutputsContent1(v SecurityEndpointManagementAPIMemoryDumpOutputsContent1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SecurityEndpointManagementAPIMemoryDump_Outputs_Content) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = runtime.JSONUnmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Code != nil {
+		object["code"], err = runtime.JSONMarshal(t.Code)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'code': %w", err)
+		}
+	}
+
+	if t.DiskFreeSpace != nil {
+		object["disk_free_space"], err = runtime.JSONMarshal(t.DiskFreeSpace)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'disk_free_space': %w", err)
+		}
+	}
+
+	if t.FileSize != nil {
+		object["file_size"], err = runtime.JSONMarshal(t.FileSize)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'file_size': %w", err)
+		}
+	}
+
+	if t.Path != nil {
+		object["path"], err = runtime.JSONMarshal(t.Path)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'path': %w", err)
+		}
+	}
+	b, err = runtime.JSONMarshal(object)
+	return b, err
+}
+
+func (t *SecurityEndpointManagementAPIMemoryDump_Outputs_Content) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["code"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Code)
+		if err != nil {
+			return fmt.Errorf("error reading 'code': %w", err)
+		}
+	}
+
+	if raw, found := object["disk_free_space"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.DiskFreeSpace)
+		if err != nil {
+			return fmt.Errorf("error reading 'disk_free_space': %w", err)
+		}
+	}
+
+	if raw, found := object["file_size"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.FileSize)
+		if err != nil {
+			return fmt.Errorf("error reading 'file_size': %w", err)
+		}
+	}
+
+	if raw, found := object["path"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Path)
+		if err != nil {
+			return fmt.Errorf("error reading 'path': %w", err)
+		}
+	}
+
 	return err
 }
 
@@ -176351,6 +177366,102 @@ func (t *SecurityEndpointManagementAPIRunScriptRouteRequestBody_Parameters) Unma
 	return err
 }
 
+// AsSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00 returns the union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content as a SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00
+func (t SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) AsSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00() (SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00, error) {
+	var body SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00 sets the union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content to the provided SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00. It replaces
+// the data of SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) FromSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00(v SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00 performs a merge with any union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content, using the provided SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00
+func (t *SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) MergeSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00(v SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf00) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01 returns the union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content as a SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01
+func (t SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) AsSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01() (SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01, error) {
+	var body SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01 sets the union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content to the provided SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01. It replaces
+// the data of SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) FromSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01(v SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01 performs a merge with any union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content, using the provided SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01
+func (t *SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) MergeSecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01(v SecurityEndpointManagementAPIRunningProcessesOutputsContentOneOf01) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsSecurityEndpointManagementAPIRunningProcessesOutputEndpoint returns the union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content as a SecurityEndpointManagementAPIRunningProcessesOutputEndpoint
 func (t SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) AsSecurityEndpointManagementAPIRunningProcessesOutputEndpoint() (SecurityEndpointManagementAPIRunningProcessesOutputEndpoint, error) {
 	var body SecurityEndpointManagementAPIRunningProcessesOutputEndpoint
@@ -176358,9 +177469,34 @@ func (t SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) AsSecurit
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPIRunningProcessesOutputEndpoint overwrites any union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content as the provided SecurityEndpointManagementAPIRunningProcessesOutputEndpoint
+// FromSecurityEndpointManagementAPIRunningProcessesOutputEndpoint sets the union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content to the provided SecurityEndpointManagementAPIRunningProcessesOutputEndpoint. It replaces
+// the data of SecurityEndpointManagementAPIRunningProcessesOutputEndpoint's own union and keeps the other unions' data.
 func (t *SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) FromSecurityEndpointManagementAPIRunningProcessesOutputEndpoint(v SecurityEndpointManagementAPIRunningProcessesOutputEndpoint) error {
 	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		delete(kept, "code")
+		delete(kept, "downloadUri")
+		delete(kept, "entries")
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
 	t.union = b
 	return err
 }
@@ -176384,9 +177520,34 @@ func (t SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) AsSecurit
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPIRunningProcessesOutputSentinelOne overwrites any union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content as the provided SecurityEndpointManagementAPIRunningProcessesOutputSentinelOne
+// FromSecurityEndpointManagementAPIRunningProcessesOutputSentinelOne sets the union data inside the SecurityEndpointManagementAPIRunningProcesses_Outputs_Content to the provided SecurityEndpointManagementAPIRunningProcessesOutputSentinelOne. It replaces
+// the data of SecurityEndpointManagementAPIRunningProcessesOutputSentinelOne's own union and keeps the other unions' data.
 func (t *SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) FromSecurityEndpointManagementAPIRunningProcessesOutputSentinelOne(v SecurityEndpointManagementAPIRunningProcessesOutputSentinelOne) error {
 	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		delete(kept, "code")
+		delete(kept, "downloadUri")
+		delete(kept, "entries")
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
 	t.union = b
 	return err
 }
@@ -176410,6 +177571,144 @@ func (t SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) MarshalJS
 
 func (t *SecurityEndpointManagementAPIRunningProcesses_Outputs_Content) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsSecurityEndpointManagementAPIRunscriptOutputsContent0 returns the union data inside the SecurityEndpointManagementAPIRunscript_Outputs_Content as a SecurityEndpointManagementAPIRunscriptOutputsContent0
+func (t SecurityEndpointManagementAPIRunscript_Outputs_Content) AsSecurityEndpointManagementAPIRunscriptOutputsContent0() (SecurityEndpointManagementAPIRunscriptOutputsContent0, error) {
+	var body SecurityEndpointManagementAPIRunscriptOutputsContent0
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIRunscriptOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPIRunscript_Outputs_Content as the provided SecurityEndpointManagementAPIRunscriptOutputsContent0
+func (t *SecurityEndpointManagementAPIRunscript_Outputs_Content) FromSecurityEndpointManagementAPIRunscriptOutputsContent0(v SecurityEndpointManagementAPIRunscriptOutputsContent0) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIRunscriptOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPIRunscript_Outputs_Content, using the provided SecurityEndpointManagementAPIRunscriptOutputsContent0
+func (t *SecurityEndpointManagementAPIRunscript_Outputs_Content) MergeSecurityEndpointManagementAPIRunscriptOutputsContent0(v SecurityEndpointManagementAPIRunscriptOutputsContent0) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPIRunscriptOutputsContent1 returns the union data inside the SecurityEndpointManagementAPIRunscript_Outputs_Content as a SecurityEndpointManagementAPIRunscriptOutputsContent1
+func (t SecurityEndpointManagementAPIRunscript_Outputs_Content) AsSecurityEndpointManagementAPIRunscriptOutputsContent1() (SecurityEndpointManagementAPIRunscriptOutputsContent1, error) {
+	var body SecurityEndpointManagementAPIRunscriptOutputsContent1
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPIRunscriptOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPIRunscript_Outputs_Content as the provided SecurityEndpointManagementAPIRunscriptOutputsContent1
+func (t *SecurityEndpointManagementAPIRunscript_Outputs_Content) FromSecurityEndpointManagementAPIRunscriptOutputsContent1(v SecurityEndpointManagementAPIRunscriptOutputsContent1) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPIRunscriptOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPIRunscript_Outputs_Content, using the provided SecurityEndpointManagementAPIRunscriptOutputsContent1
+func (t *SecurityEndpointManagementAPIRunscript_Outputs_Content) MergeSecurityEndpointManagementAPIRunscriptOutputsContent1(v SecurityEndpointManagementAPIRunscriptOutputsContent1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SecurityEndpointManagementAPIRunscript_Outputs_Content) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = runtime.JSONUnmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Code != nil {
+		object["code"], err = runtime.JSONMarshal(t.Code)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'code': %w", err)
+		}
+	}
+
+	if t.DownloadUri != nil {
+		object["downloadUri"], err = runtime.JSONMarshal(t.DownloadUri)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'downloadUri': %w", err)
+		}
+	}
+
+	if t.Stderr != nil {
+		object["stderr"], err = runtime.JSONMarshal(t.Stderr)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'stderr': %w", err)
+		}
+	}
+
+	if t.Stdout != nil {
+		object["stdout"], err = runtime.JSONMarshal(t.Stdout)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'stdout': %w", err)
+		}
+	}
+	b, err = runtime.JSONMarshal(object)
+	return b, err
+}
+
+func (t *SecurityEndpointManagementAPIRunscript_Outputs_Content) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["code"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Code)
+		if err != nil {
+			return fmt.Errorf("error reading 'code': %w", err)
+		}
+	}
+
+	if raw, found := object["downloadUri"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.DownloadUri)
+		if err != nil {
+			return fmt.Errorf("error reading 'downloadUri': %w", err)
+		}
+	}
+
+	if raw, found := object["stderr"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Stderr)
+		if err != nil {
+			return fmt.Errorf("error reading 'stderr': %w", err)
+		}
+	}
+
+	if raw, found := object["stdout"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Stdout)
+		if err != nil {
+			return fmt.Errorf("error reading 'stdout': %w", err)
+		}
+	}
+
 	return err
 }
 
@@ -176501,22 +177800,22 @@ func (t *SecurityEndpointManagementAPIRunscript_Parameters) UnmarshalJSON(b []by
 	return err
 }
 
-// AsSecurityEndpointManagementAPISuspendProcessOutputsContent0 returns the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content as a SecurityEndpointManagementAPISuspendProcessOutputsContent0
-func (t SecurityEndpointManagementAPISuspendProcess_Outputs_Content) AsSecurityEndpointManagementAPISuspendProcessOutputsContent0() (SecurityEndpointManagementAPISuspendProcessOutputsContent0, error) {
-	var body SecurityEndpointManagementAPISuspendProcessOutputsContent0
+// AsSecurityEndpointManagementAPIScanOutputsContent0 returns the union data inside the SecurityEndpointManagementAPIScan_Outputs_Content as a SecurityEndpointManagementAPIScanOutputsContent0
+func (t SecurityEndpointManagementAPIScan_Outputs_Content) AsSecurityEndpointManagementAPIScanOutputsContent0() (SecurityEndpointManagementAPIScanOutputsContent0, error) {
+	var body SecurityEndpointManagementAPIScanOutputsContent0
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPISuspendProcessOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content as the provided SecurityEndpointManagementAPISuspendProcessOutputsContent0
-func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) FromSecurityEndpointManagementAPISuspendProcessOutputsContent0(v SecurityEndpointManagementAPISuspendProcessOutputsContent0) error {
+// FromSecurityEndpointManagementAPIScanOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPIScan_Outputs_Content as the provided SecurityEndpointManagementAPIScanOutputsContent0
+func (t *SecurityEndpointManagementAPIScan_Outputs_Content) FromSecurityEndpointManagementAPIScanOutputsContent0(v SecurityEndpointManagementAPIScanOutputsContent0) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeSecurityEndpointManagementAPISuspendProcessOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content, using the provided SecurityEndpointManagementAPISuspendProcessOutputsContent0
-func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) MergeSecurityEndpointManagementAPISuspendProcessOutputsContent0(v SecurityEndpointManagementAPISuspendProcessOutputsContent0) error {
+// MergeSecurityEndpointManagementAPIScanOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPIScan_Outputs_Content, using the provided SecurityEndpointManagementAPIScanOutputsContent0
+func (t *SecurityEndpointManagementAPIScan_Outputs_Content) MergeSecurityEndpointManagementAPIScanOutputsContent0(v SecurityEndpointManagementAPIScanOutputsContent0) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -176527,22 +177826,266 @@ func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) MergeSecur
 	return err
 }
 
-// AsSecurityEndpointManagementAPISuspendProcessOutputsContent1 returns the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content as a SecurityEndpointManagementAPISuspendProcessOutputsContent1
-func (t SecurityEndpointManagementAPISuspendProcess_Outputs_Content) AsSecurityEndpointManagementAPISuspendProcessOutputsContent1() (SecurityEndpointManagementAPISuspendProcessOutputsContent1, error) {
-	var body SecurityEndpointManagementAPISuspendProcessOutputsContent1
+// AsSecurityEndpointManagementAPIScanOutputsContent1 returns the union data inside the SecurityEndpointManagementAPIScan_Outputs_Content as a SecurityEndpointManagementAPIScanOutputsContent1
+func (t SecurityEndpointManagementAPIScan_Outputs_Content) AsSecurityEndpointManagementAPIScanOutputsContent1() (SecurityEndpointManagementAPIScanOutputsContent1, error) {
+	var body SecurityEndpointManagementAPIScanOutputsContent1
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPISuspendProcessOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content as the provided SecurityEndpointManagementAPISuspendProcessOutputsContent1
-func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) FromSecurityEndpointManagementAPISuspendProcessOutputsContent1(v SecurityEndpointManagementAPISuspendProcessOutputsContent1) error {
+// FromSecurityEndpointManagementAPIScanOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPIScan_Outputs_Content as the provided SecurityEndpointManagementAPIScanOutputsContent1
+func (t *SecurityEndpointManagementAPIScan_Outputs_Content) FromSecurityEndpointManagementAPIScanOutputsContent1(v SecurityEndpointManagementAPIScanOutputsContent1) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeSecurityEndpointManagementAPISuspendProcessOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content, using the provided SecurityEndpointManagementAPISuspendProcessOutputsContent1
-func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) MergeSecurityEndpointManagementAPISuspendProcessOutputsContent1(v SecurityEndpointManagementAPISuspendProcessOutputsContent1) error {
+// MergeSecurityEndpointManagementAPIScanOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPIScan_Outputs_Content, using the provided SecurityEndpointManagementAPIScanOutputsContent1
+func (t *SecurityEndpointManagementAPIScan_Outputs_Content) MergeSecurityEndpointManagementAPIScanOutputsContent1(v SecurityEndpointManagementAPIScanOutputsContent1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t SecurityEndpointManagementAPIScan_Outputs_Content) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = runtime.JSONUnmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Code != nil {
+		object["code"], err = runtime.JSONMarshal(t.Code)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'code': %w", err)
+		}
+	}
+	b, err = runtime.JSONMarshal(object)
+	return b, err
+}
+
+func (t *SecurityEndpointManagementAPIScan_Outputs_Content) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["code"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Code)
+		if err != nil {
+			return fmt.Errorf("error reading 'code': %w", err)
+		}
+	}
+
+	return err
+}
+
+// AsSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00 returns the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content as a SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00
+func (t SecurityEndpointManagementAPISuspendProcess_Outputs_Content) AsSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00() (SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00, error) {
+	var body SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00 sets the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content to the provided SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00. It replaces
+// the data of SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) FromSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00(v SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00 performs a merge with any union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content, using the provided SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00
+func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) MergeSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00(v SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf00) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01 returns the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content as a SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01
+func (t SecurityEndpointManagementAPISuspendProcess_Outputs_Content) AsSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01() (SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01, error) {
+	var body SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01 sets the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content to the provided SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01. It replaces
+// the data of SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) FromSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01(v SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01 performs a merge with any union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content, using the provided SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01
+func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) MergeSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01(v SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf01) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10 returns the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content as a SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10
+func (t SecurityEndpointManagementAPISuspendProcess_Outputs_Content) AsSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10() (SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10, error) {
+	var body SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10 sets the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content to the provided SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10. It replaces
+// the data of SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) FromSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10(v SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		delete(kept, "code")
+		delete(kept, "command")
+		delete(kept, "entity_id")
+		delete(kept, "pid")
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10 performs a merge with any union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content, using the provided SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10
+func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) MergeSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10(v SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf10) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11 returns the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content as a SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11
+func (t SecurityEndpointManagementAPISuspendProcess_Outputs_Content) AsSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11() (SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11, error) {
+	var body SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11 sets the union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content to the provided SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11. It replaces
+// the data of SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11's own union and keeps the other unions' data.
+func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) FromSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11(v SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+	var object, kept map[string]json.RawMessage
+	if runtime.JSONUnmarshal(b, &object) == nil && runtime.JSONUnmarshal(t.union, &kept) == nil && kept != nil {
+		delete(kept, "code")
+		delete(kept, "command")
+		delete(kept, "entity_id")
+		delete(kept, "pid")
+		added := object == nil
+		if added {
+			object = make(map[string]json.RawMessage)
+		}
+		for key, value := range kept {
+			if _, found := object[key]; !found {
+				object[key] = value
+				added = true
+			}
+		}
+		if added {
+			if b, err = runtime.JSONMarshal(object); err != nil {
+				return err
+			}
+		}
+	}
+	t.union = b
+	return err
+}
+
+// MergeSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11 performs a merge with any union data inside the SecurityEndpointManagementAPISuspendProcess_Outputs_Content, using the provided SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11
+func (t *SecurityEndpointManagementAPISuspendProcess_Outputs_Content) MergeSecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11(v SecurityEndpointManagementAPISuspendProcessOutputsContentOneOf11) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -176687,22 +178230,22 @@ func (t *SecurityEndpointManagementAPISuspendProcessRouteRequestBody_Parameters)
 	return err
 }
 
-// AsSecurityEndpointManagementAPIUnisolateOutputsContent0 returns the union data inside the SecurityEndpointManagementAPIUnisolate_Outputs_Content as a SecurityEndpointManagementAPIUnisolateOutputsContent0
-func (t SecurityEndpointManagementAPIUnisolate_Outputs_Content) AsSecurityEndpointManagementAPIUnisolateOutputsContent0() (SecurityEndpointManagementAPIUnisolateOutputsContent0, error) {
-	var body SecurityEndpointManagementAPIUnisolateOutputsContent0
+// AsSecurityEndpointManagementAPIUploadOutputsContent0 returns the union data inside the SecurityEndpointManagementAPIUpload_Outputs_Content as a SecurityEndpointManagementAPIUploadOutputsContent0
+func (t SecurityEndpointManagementAPIUpload_Outputs_Content) AsSecurityEndpointManagementAPIUploadOutputsContent0() (SecurityEndpointManagementAPIUploadOutputsContent0, error) {
+	var body SecurityEndpointManagementAPIUploadOutputsContent0
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPIUnisolateOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPIUnisolate_Outputs_Content as the provided SecurityEndpointManagementAPIUnisolateOutputsContent0
-func (t *SecurityEndpointManagementAPIUnisolate_Outputs_Content) FromSecurityEndpointManagementAPIUnisolateOutputsContent0(v SecurityEndpointManagementAPIUnisolateOutputsContent0) error {
+// FromSecurityEndpointManagementAPIUploadOutputsContent0 overwrites any union data inside the SecurityEndpointManagementAPIUpload_Outputs_Content as the provided SecurityEndpointManagementAPIUploadOutputsContent0
+func (t *SecurityEndpointManagementAPIUpload_Outputs_Content) FromSecurityEndpointManagementAPIUploadOutputsContent0(v SecurityEndpointManagementAPIUploadOutputsContent0) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeSecurityEndpointManagementAPIUnisolateOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPIUnisolate_Outputs_Content, using the provided SecurityEndpointManagementAPIUnisolateOutputsContent0
-func (t *SecurityEndpointManagementAPIUnisolate_Outputs_Content) MergeSecurityEndpointManagementAPIUnisolateOutputsContent0(v SecurityEndpointManagementAPIUnisolateOutputsContent0) error {
+// MergeSecurityEndpointManagementAPIUploadOutputsContent0 performs a merge with any union data inside the SecurityEndpointManagementAPIUpload_Outputs_Content, using the provided SecurityEndpointManagementAPIUploadOutputsContent0
+func (t *SecurityEndpointManagementAPIUpload_Outputs_Content) MergeSecurityEndpointManagementAPIUploadOutputsContent0(v SecurityEndpointManagementAPIUploadOutputsContent0) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -176713,22 +178256,22 @@ func (t *SecurityEndpointManagementAPIUnisolate_Outputs_Content) MergeSecurityEn
 	return err
 }
 
-// AsSecurityEndpointManagementAPIUnisolateOutputsContent1 returns the union data inside the SecurityEndpointManagementAPIUnisolate_Outputs_Content as a SecurityEndpointManagementAPIUnisolateOutputsContent1
-func (t SecurityEndpointManagementAPIUnisolate_Outputs_Content) AsSecurityEndpointManagementAPIUnisolateOutputsContent1() (SecurityEndpointManagementAPIUnisolateOutputsContent1, error) {
-	var body SecurityEndpointManagementAPIUnisolateOutputsContent1
+// AsSecurityEndpointManagementAPIUploadOutputsContent1 returns the union data inside the SecurityEndpointManagementAPIUpload_Outputs_Content as a SecurityEndpointManagementAPIUploadOutputsContent1
+func (t SecurityEndpointManagementAPIUpload_Outputs_Content) AsSecurityEndpointManagementAPIUploadOutputsContent1() (SecurityEndpointManagementAPIUploadOutputsContent1, error) {
+	var body SecurityEndpointManagementAPIUploadOutputsContent1
 	err := runtime.JSONUnmarshal(t.union, &body)
 	return body, err
 }
 
-// FromSecurityEndpointManagementAPIUnisolateOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPIUnisolate_Outputs_Content as the provided SecurityEndpointManagementAPIUnisolateOutputsContent1
-func (t *SecurityEndpointManagementAPIUnisolate_Outputs_Content) FromSecurityEndpointManagementAPIUnisolateOutputsContent1(v SecurityEndpointManagementAPIUnisolateOutputsContent1) error {
+// FromSecurityEndpointManagementAPIUploadOutputsContent1 overwrites any union data inside the SecurityEndpointManagementAPIUpload_Outputs_Content as the provided SecurityEndpointManagementAPIUploadOutputsContent1
+func (t *SecurityEndpointManagementAPIUpload_Outputs_Content) FromSecurityEndpointManagementAPIUploadOutputsContent1(v SecurityEndpointManagementAPIUploadOutputsContent1) error {
 	b, err := runtime.JSONMarshal(v)
 	t.union = b
 	return err
 }
 
-// MergeSecurityEndpointManagementAPIUnisolateOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPIUnisolate_Outputs_Content, using the provided SecurityEndpointManagementAPIUnisolateOutputsContent1
-func (t *SecurityEndpointManagementAPIUnisolate_Outputs_Content) MergeSecurityEndpointManagementAPIUnisolateOutputsContent1(v SecurityEndpointManagementAPIUnisolateOutputsContent1) error {
+// MergeSecurityEndpointManagementAPIUploadOutputsContent1 performs a merge with any union data inside the SecurityEndpointManagementAPIUpload_Outputs_Content, using the provided SecurityEndpointManagementAPIUploadOutputsContent1
+func (t *SecurityEndpointManagementAPIUpload_Outputs_Content) MergeSecurityEndpointManagementAPIUploadOutputsContent1(v SecurityEndpointManagementAPIUploadOutputsContent1) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -176739,13 +178282,75 @@ func (t *SecurityEndpointManagementAPIUnisolate_Outputs_Content) MergeSecurityEn
 	return err
 }
 
-func (t SecurityEndpointManagementAPIUnisolate_Outputs_Content) MarshalJSON() ([]byte, error) {
+func (t SecurityEndpointManagementAPIUpload_Outputs_Content) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
+	if err != nil {
+		return nil, err
+	}
+	object := make(map[string]json.RawMessage)
+	if t.union != nil {
+		err = runtime.JSONUnmarshal(b, &object)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if t.Code != nil {
+		object["code"], err = runtime.JSONMarshal(t.Code)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'code': %w", err)
+		}
+	}
+
+	if t.DiskFreeSpace != nil {
+		object["disk_free_space"], err = runtime.JSONMarshal(t.DiskFreeSpace)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'disk_free_space': %w", err)
+		}
+	}
+
+	if t.Path != nil {
+		object["path"], err = runtime.JSONMarshal(t.Path)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'path': %w", err)
+		}
+	}
+	b, err = runtime.JSONMarshal(object)
 	return b, err
 }
 
-func (t *SecurityEndpointManagementAPIUnisolate_Outputs_Content) UnmarshalJSON(b []byte) error {
+func (t *SecurityEndpointManagementAPIUpload_Outputs_Content) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
+	if err != nil {
+		return err
+	}
+	object := make(map[string]json.RawMessage)
+	err = runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["code"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Code)
+		if err != nil {
+			return fmt.Errorf("error reading 'code': %w", err)
+		}
+	}
+
+	if raw, found := object["disk_free_space"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.DiskFreeSpace)
+		if err != nil {
+			return fmt.Errorf("error reading 'disk_free_space': %w", err)
+		}
+	}
+
+	if raw, found := object["path"]; found {
+		err = runtime.JSONUnmarshal(raw, &t.Path)
+		if err != nil {
+			return fmt.Errorf("error reading 'path': %w", err)
+		}
+	}
+
 	return err
 }
 
@@ -185795,116 +187400,6 @@ func (t PackagePolicyUpdateRequest) MarshalJSON() ([]byte, error) {
 
 func (t *PackagePolicyUpdateRequest) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
-	return err
-}
-
-// AsRunCloseincidentSubActionParamsIncident0 returns the union data inside the RunCloseincident_SubActionParams_Incident as a RunCloseincidentSubActionParamsIncident0
-func (t RunCloseincident_SubActionParams_Incident) AsRunCloseincidentSubActionParamsIncident0() (RunCloseincidentSubActionParamsIncident0, error) {
-	var body RunCloseincidentSubActionParamsIncident0
-	err := runtime.JSONUnmarshal(t.union, &body)
-	return body, err
-}
-
-// FromRunCloseincidentSubActionParamsIncident0 overwrites any union data inside the RunCloseincident_SubActionParams_Incident as the provided RunCloseincidentSubActionParamsIncident0
-func (t *RunCloseincident_SubActionParams_Incident) FromRunCloseincidentSubActionParamsIncident0(v RunCloseincidentSubActionParamsIncident0) error {
-	b, err := runtime.JSONMarshal(v)
-	t.union = b
-	return err
-}
-
-// MergeRunCloseincidentSubActionParamsIncident0 performs a merge with any union data inside the RunCloseincident_SubActionParams_Incident, using the provided RunCloseincidentSubActionParamsIncident0
-func (t *RunCloseincident_SubActionParams_Incident) MergeRunCloseincidentSubActionParamsIncident0(v RunCloseincidentSubActionParamsIncident0) error {
-	b, err := runtime.JSONMarshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-// AsRunCloseincidentSubActionParamsIncident1 returns the union data inside the RunCloseincident_SubActionParams_Incident as a RunCloseincidentSubActionParamsIncident1
-func (t RunCloseincident_SubActionParams_Incident) AsRunCloseincidentSubActionParamsIncident1() (RunCloseincidentSubActionParamsIncident1, error) {
-	var body RunCloseincidentSubActionParamsIncident1
-	err := runtime.JSONUnmarshal(t.union, &body)
-	return body, err
-}
-
-// FromRunCloseincidentSubActionParamsIncident1 overwrites any union data inside the RunCloseincident_SubActionParams_Incident as the provided RunCloseincidentSubActionParamsIncident1
-func (t *RunCloseincident_SubActionParams_Incident) FromRunCloseincidentSubActionParamsIncident1(v RunCloseincidentSubActionParamsIncident1) error {
-	b, err := runtime.JSONMarshal(v)
-	t.union = b
-	return err
-}
-
-// MergeRunCloseincidentSubActionParamsIncident1 performs a merge with any union data inside the RunCloseincident_SubActionParams_Incident, using the provided RunCloseincidentSubActionParamsIncident1
-func (t *RunCloseincident_SubActionParams_Incident) MergeRunCloseincidentSubActionParamsIncident1(v RunCloseincidentSubActionParamsIncident1) error {
-	b, err := runtime.JSONMarshal(v)
-	if err != nil {
-		return err
-	}
-
-	merged, err := runtime.JSONMerge(t.union, b)
-	t.union = merged
-	return err
-}
-
-func (t RunCloseincident_SubActionParams_Incident) MarshalJSON() ([]byte, error) {
-	b, err := t.union.MarshalJSON()
-	if err != nil {
-		return nil, err
-	}
-	object := make(map[string]json.RawMessage)
-	if t.union != nil {
-		err = runtime.JSONUnmarshal(b, &object)
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if t.CorrelationId != nil {
-		object["correlation_id"], err = runtime.JSONMarshal(t.CorrelationId)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'correlation_id': %w", err)
-		}
-	}
-
-	if t.ExternalId != nil {
-		object["externalId"], err = runtime.JSONMarshal(t.ExternalId)
-		if err != nil {
-			return nil, fmt.Errorf("error marshaling 'externalId': %w", err)
-		}
-	}
-	b, err = runtime.JSONMarshal(object)
-	return b, err
-}
-
-func (t *RunCloseincident_SubActionParams_Incident) UnmarshalJSON(b []byte) error {
-	err := t.union.UnmarshalJSON(b)
-	if err != nil {
-		return err
-	}
-	object := make(map[string]json.RawMessage)
-	err = runtime.JSONUnmarshal(b, &object)
-	if err != nil {
-		return err
-	}
-
-	if raw, found := object["correlation_id"]; found {
-		err = runtime.JSONUnmarshal(raw, &t.CorrelationId)
-		if err != nil {
-			return fmt.Errorf("error reading 'correlation_id': %w", err)
-		}
-	}
-
-	if raw, found := object["externalId"]; found {
-		err = runtime.JSONUnmarshal(raw, &t.ExternalId)
-		if err != nil {
-			return fmt.Errorf("error reading 'externalId': %w", err)
-		}
-	}
-
 	return err
 }
 

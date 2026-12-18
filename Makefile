@@ -157,8 +157,12 @@ targeted-testacc-dry-run: ## Print the JSON shard plan for the current branch di
 hook-test: ## Run hook JavaScript unit tests
 	@ node --test .agents/hooks/*.test.mjs
 
+.PHONY: kbapi-transform-test
+kbapi-transform-test: ## Run unit tests for the kbapi OpenAPI schema transforms
+	@ make -C generated/kbapi test
+
 .PHONY: test
-test: workflow-test hook-test ## Run unit tests and JS tests
+test: workflow-test hook-test kbapi-transform-test ## Run unit tests and JS tests
 	go test -v -short $(TEST) $(TESTARGS) -timeout=5m -parallel=4 -count=1
 
 CURL_BASE_OPTS = -sS --retry 5 --retry-all-errors -u $(ELASTICSEARCH_USERNAME):$(ELASTICSEARCH_PASSWORD) -H "Content-Type: application/json"

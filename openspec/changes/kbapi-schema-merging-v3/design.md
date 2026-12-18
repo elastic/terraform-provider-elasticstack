@@ -183,9 +183,9 @@ an implementer task, not assumed.
 - Delete `transformRemoveAllOfObjectDefaults` and its `TestTransformRemoveAllOfObjectDefaults` fixture
   outright (not deprecate/no-op it) — the human direction is unconditional on this point, pending the
   implementer's end-to-end regeneration confirming no new multi-default conflict surfaces elsewhere.
-- Do not touch `transformUnwrapSingleBranchAnyOf`, `transformUnwrapAllOfContainingUnion`,
-  `fixVisByValueConfig`, `transformRemoveAnyOfWhenOneOfPresent`, or `removeDuplicateOneOfRefs` in any
-  way in this change.
+- Do not change the behaviour of `transformUnwrapSingleBranchAnyOf`, `transformUnwrapAllOfContainingUnion`,
+  `fixVisByValueConfig`, `transformRemoveAnyOfWhenOneOfPresent`, or `removeDuplicateOneOfRefs` in this
+  change. Documentation comments recording why a kept transform stays are allowed.
 - `output-options.lenient-union-accessors: true` is a single global config key, applied once, not a
   per-schema patch — there is no narrower way to apply it with today's `oapi-codegen` config surface.
 - Fix `buildCommonAPIRuleFields` only; `buildCommonRuleProps` (the write-path counterpart in the same
