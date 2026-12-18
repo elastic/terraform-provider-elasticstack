@@ -69,9 +69,11 @@ func reconcileIncomingFieldAttrsWithTerraformPlan(ctx context.Context, planned F
 
 		plannedAV, plannedField := plannedElems[fieldName]
 		if !plannedField {
-			// Kibana may echo cleared fields as explicit null keys; omit them so removed keys
-			// do not reappear in state.
-			if incomingM.CustomLabel.IsNull() && incomingM.Count.IsNull() {
+			// Omit entries Kibana adds on its own for fields the plan does not manage: explicit
+			// null keys left after a clear, and popularity-only entries (count without a
+			// custom_label). Keeping them would put elements in state that are absent from the
+			// plan ("new element ... has appeared" inconsistent-result error).
+			if incomingM.CustomLabel.IsNull() {
 				continue
 			}
 			out[fieldName] = av

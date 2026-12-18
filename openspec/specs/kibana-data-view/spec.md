@@ -374,6 +374,14 @@ The `count` attribute SHALL remain `Optional` (not `Computed`). The provider SHA
 - WHEN `terraform plan` runs
 - THEN the plan SHALL show no changes
 
+#### Scenario: Server count-only entry for a field absent from the plan is not written to state
+
+- GIVEN a resource with `field_attrs = { "host.hostname" = { custom_label = "Host" } }` in configuration
+- AND Kibana returns `{ "host.hostname": { "customLabel": "Host", "count": 5 }, "@timestamp": { "count": 5 } }` after create or update
+- WHEN the provider reads the data view back to build state
+- THEN state SHALL NOT contain `@timestamp` (a count-only entry with no `custom_label` for a field the plan does not manage)
+- AND apply SHALL NOT fail with an inconsistent-result error
+
 ### Requirement: field_attrs write path via UpdateFieldMetadata (REQ-016)
 
 When `field_attrs` changes between prior state and plan, the provider SHALL apply those changes by calling the Kibana `POST /api/data_views/data_view/{viewId}/fields` endpoint (`UpdateFieldMetadata` wrapper). This call SHALL be made after the main data view update and after namespace reconciliation, within the same Update operation.
@@ -381,6 +389,7 @@ When `field_attrs` changes between prior state and plan, the provider SHALL appl
 The provider SHALL build the delta payload as follows:
 - For each field present in the planned `field_attrs` that differs from the prior state: include its full `fieldAttrModel` values in the payload.
 - For each field present in the prior state `field_attrs` that is absent from the planned `field_attrs`: include an entry in the payload to clear that field (exact clearing payload shape is an implementation detail).
+- For each field that is both a key of the planned `runtime_field_map` and a planned `field_attrs` entry with `custom_label` or `count` set: include it even when unchanged. The main update re-sends `runtime_field_map`, and Kibana resets a runtime field's attributes when it is re-sent.
 
 The `UpdateFieldMetadata` API call SHALL use `kibanautil.SpaceAwarePathRequestEditor` to construct the space-aware URL path, ensuring correct routing for non-default Kibana spaces.
 
@@ -396,8 +405,17 @@ If `UpdateFieldMetadata` returns a transport error or unexpected HTTP status, th
 #### Scenario: No UpdateFieldMetadata call when field_attrs unchanged
 
 - GIVEN a managed data view with no `field_attrs` change between state and plan
+- AND no planned `field_attrs` entry with attributes set for a runtime field
 - WHEN update runs
 - THEN the provider SHALL NOT call `UpdateFieldMetadata`
+
+#### Scenario: Runtime field attributes survive an update
+
+- GIVEN a planned `runtime_field_map` containing `rt.status`
+- AND planned `field_attrs = { "rt.status" = { custom_label = "Status" } }`, unchanged from prior state
+- WHEN update runs
+- THEN the provider SHALL include `rt.status` with its `custom_label` in the `UpdateFieldMetadata` payload
+- AND the final state SHALL still contain `rt.status` with `custom_label = "Status"`
 
 #### Scenario: UpdateFieldMetadata error surfaces as diagnostic
 
