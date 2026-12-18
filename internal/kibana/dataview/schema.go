@@ -111,10 +111,8 @@ func getSchema(_ context.Context) schema.Schema {
 						},
 					},
 					"field_attrs": schema.MapNestedAttribute{
-						Description: "Map of field attributes by field name. Popularity counts that Kibana records for fields " +
-							"not listed here are ignored. A custom label on a field not listed here is not ignored: it is " +
-							"shown as a change and removed on apply. To manage a field's count without a custom label, list " +
-							"the field with count set. An empty entry ({}) lists a field without managing either attribute.",
+						Description: "Map of field attributes by field name. Popularity counts Kibana records for fields not " +
+							"listed here are ignored, but a custom label on an unlisted field is removed on apply.",
 						CustomType: NewFieldAttrsType(getFieldAttrElemType()),
 						NestedObject: schema.NestedAttributeObject{
 							Attributes: map[string]schema.Attribute{
