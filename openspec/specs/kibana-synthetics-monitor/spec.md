@@ -4,7 +4,7 @@ Resource implementation: `internal/kibana/synthetics/monitor`
 
 ## Purpose
 
-Define the Terraform schema and runtime behavior for the `elasticstack_kibana_synthetics_monitor` resource: Kibana Synthetics Monitor HTTP APIs, composite identity and import, exactly-one monitor-type block validation, at-least-one location requirement, version-gated `labels` attribute, stable mapping between Terraform state and API payloads, and provider-level Kibana connection only.
+Define the Terraform schema and runtime behavior for the `elasticstack_kibana_synthetics_monitor` resource: Kibana Synthetics Monitor HTTP APIs, composite identity and import, exactly-one monitor-type block validation, at-least-one location requirement, version-gated `labels` and `maintenance_windows` attributes, stable mapping between Terraform state and API payloads, and provider-level Kibana connection only.
 
 ## Schema
 
@@ -26,7 +26,7 @@ resource "elasticstack_kibana_synthetics_monitor" "example" {
   enabled          = <optional, computed, bool>    # UseStateForUnknown; default true
   tags             = <optional, list(string)>
   labels           = <optional, map(string)>       # key-value labels; requires server version >= 8.16.0
-  maintenance_windows = <optional, set(string)>    # IDs of windows that suspend monitor execution while active
+  maintenance_windows = <optional, set(string)>    # IDs of windows that suspend monitor execution while active; stateful: 8.19.0+ on 8.x, or 9.1.0+
   service_name     = <optional, computed, string>  # APM service name; UseStateForUnknown
   timeout          = <optional, computed, int64>   # seconds; UseStateForUnknown; default 16
   params           = <optional, string>            # JSON (normalized) object; arbitrary monitor parameters; use jsonencode
@@ -307,6 +307,52 @@ When `labels` is configured with a known, non-null value, the resource SHALL ver
 #### Scenario: labels on old stack
 
 - GIVEN server version &lt; 8.16.0 and `labels` configured with a non-null value
+- WHEN create or update runs
+- THEN the provider SHALL return an "Unsupported version for `labels` attribute" error diagnostic
+
+### Requirement: Compatibility — `maintenance_windows` attribute (REQ-026)
+
+When `maintenance_windows` is a known value, create and update SHALL verify that the target supports synthetics monitor maintenance windows before calling the Kibana synthetics monitor API. Stateful support SHALL be Elastic Stack **8.19.0** and later on the 8.x line, and **9.1.0** and later. Serverless targets SHALL be treated as supported. When a stateful server version is outside those ranges, the resource SHALL return an attribute error diagnostic on `maintenance_windows` with summary "Unsupported version for `maintenance_windows` attribute" that names **8.19.0** and **9.1.0**, and SHALL NOT call the synthetics monitor API. A null or unknown `maintenance_windows` value SHALL leave this check unenforced. The `labels` version check SHALL still run when `labels` is a known value.
+
+#### Scenario: 8.18.0 rejects configured maintenance windows
+
+- GIVEN a stateful server version 8.18.0 and `maintenance_windows` set to a known value
+- WHEN create or update runs
+- THEN the provider SHALL return an "Unsupported version for `maintenance_windows` attribute" error diagnostic on `maintenance_windows` and SHALL NOT call the synthetics monitor API
+
+#### Scenario: 8.19.0 allows configured maintenance windows
+
+- GIVEN a stateful server version 8.19.0 and `maintenance_windows` set to a known value
+- WHEN create or update runs
+- THEN the provider SHALL NOT return a maintenance-windows version diagnostic
+
+#### Scenario: 9.0.0 rejects configured maintenance windows
+
+- GIVEN a stateful server version 9.0.0 and `maintenance_windows` set to a known value
+- WHEN create or update runs
+- THEN the provider SHALL return an "Unsupported version for `maintenance_windows` attribute" error diagnostic on `maintenance_windows` and SHALL NOT call the synthetics monitor API
+
+#### Scenario: 9.1.0 allows configured maintenance windows
+
+- GIVEN a stateful server version 9.1.0 and `maintenance_windows` set to a known value
+- WHEN create or update runs
+- THEN the provider SHALL NOT return a maintenance-windows version diagnostic
+
+#### Scenario: Serverless bypasses the maintenance windows version check
+
+- GIVEN a serverless Kibana target and `maintenance_windows` set to a known value
+- WHEN create or update runs
+- THEN the provider SHALL NOT return a maintenance-windows version diagnostic
+
+#### Scenario: Null or unknown maintenance windows
+
+- GIVEN `maintenance_windows` is null or unknown
+- WHEN create or update runs
+- THEN the provider SHALL NOT return a maintenance-windows version diagnostic
+
+#### Scenario: Labels version check still applies
+
+- GIVEN server version below 8.16.0 and `labels` configured with a known value
 - WHEN create or update runs
 - THEN the provider SHALL return an "Unsupported version for `labels` attribute" error diagnostic
 

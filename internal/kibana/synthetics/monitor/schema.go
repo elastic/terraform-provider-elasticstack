@@ -1292,8 +1292,11 @@ func (v tfStatusConfigV0) toAPIAlertStatus() *kbapi.SyntheticsMonitorAlertStatus
 }
 
 func (v tfModelV0) enforceVersionConstraints(ctx context.Context, client *clients.KibanaScopedClient) diag.Diagnostics {
+	var diags diag.Diagnostics
+
 	if typeutils.IsKnown(v.Labels) {
-		isSupported, diags := client.EnforceMinVersion(ctx, MinLabelsVersion)
+		isSupported, labelDiags := client.EnforceMinVersion(ctx, MinLabelsVersion)
+		diags.Append(labelDiags...)
 		if diags.HasError() {
 			return diags
 		}
@@ -1308,7 +1311,26 @@ func (v tfModelV0) enforceVersionConstraints(ctx context.Context, client *client
 		}
 	}
 
-	return nil
+	if typeutils.IsKnown(v.MaintenanceWindows) {
+		isSupported, windowDiags := client.EnforceVersionCheck(ctx, maintenanceWindowsSupported)
+		diags.Append(windowDiags...)
+		if diags.HasError() {
+			return diags
+		}
+
+		if !isSupported {
+			diags.AddAttributeError(
+				path.Root("maintenance_windows"),
+				"Unsupported version for `maintenance_windows` attribute",
+				fmt.Sprintf("The `maintenance_windows` attribute requires server version %s or higher on the 8.x line, or %s or higher. "+
+					"Either remove the `maintenance_windows` attribute or upgrade your Elastic Stack installation.",
+					maintenanceWindowsVersion8, maintenanceWindowsVersion9),
+			)
+			return diags
+		}
+	}
+
+	return diags
 }
 
 func (v tfModelV0) GetID() types.String { return v.ID }
