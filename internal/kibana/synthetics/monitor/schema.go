@@ -260,7 +260,7 @@ func monitorSchema(_ context.Context) schema.Schema {
 			"maintenance_windows": schema.SetAttribute{
 				ElementType:         types.StringType,
 				Optional:            true,
-				MarkdownDescription: "Kibana maintenance window IDs. Monitor execution is suspended while any assigned window is active.",
+				MarkdownDescription: "Kibana maintenance window IDs. Monitor execution is suspended while any assigned window is active. On stateful deployments, this requires Kibana 8.19 or later in the 8.x series, or Kibana 9.1 or later.",
 			},
 			"alert": monitorAlertConfigSchema(),
 			"service_name": schema.StringAttribute{
