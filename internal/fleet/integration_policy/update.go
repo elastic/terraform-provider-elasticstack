@@ -21,9 +21,11 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/elastic/terraform-provider-elasticstack/internal/clients/fleet"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	fleetutils "github.com/elastic/terraform-provider-elasticstack/internal/fleet"
+	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
@@ -78,13 +80,19 @@ func (r *integrationPolicyResource) Update(ctx context.Context, req resource.Upd
 	}
 
 	// Update using the operational space from STATE
-	// The API will handle adding/removing policy from spaces based on space_ids in body
-	policy, diags := fleet.UpdatePackagePolicy(ctx, fleetClient, policyID, spaceID, body)
-
+	// The API will handle adding/removing policy from spaces based on space_ids in body.
+	// The simplified update drops input- and stream-level config written by
+	// Kibana or other Kibana features (e.g. Osquery packs), so it is
+	// snapshotted first and written back afterwards.
+	policy, restoreDiags, diags := updatePackagePolicyPreservingInputConfig(ctx, fleetClient, policyID, spaceID, body)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	// The simplified update has been applied even when writing the config back
+	// failed. Report that only after the state and the private secret state
+	// below have been saved from its response, so they match the server.
+	defer func() { resp.Diagnostics.Append(restoreDiags...) }()
 
 	diags = HandleReqRespSecrets(ctx, body, policy, resp.Private)
 	resp.Diagnostics.Append(diags...)
@@ -95,6 +103,7 @@ func (r *integrationPolicyResource) Update(ctx context.Context, req resource.Upd
 	stateHadInput := inputsConfigured(stateModel.Inputs)
 	planHadInput := inputsConfigured(planModel.Inputs)
 	plannedInputs := planModel.Inputs
+	plannedVarsJSON := planModel.VarsJSON
 
 	if policy.Package == nil {
 		resp.Diagnostics.AddError(
@@ -121,6 +130,48 @@ func (r *integrationPolicyResource) Update(ctx context.Context, req resource.Upd
 		planModel.Inputs = inputsWhenUnconfigured(plannedInputs)
 	}
 
+	// After Update, the framework keeps planned values that are semantically
+	// equal to the new ones, but only when Update reports no error. Do the same
+	// when restoring the config failed, so that the state saved with that error
+	// is the state a successful update saves and the next plan is empty.
+	if restoreDiags.HasError() {
+		resp.Diagnostics.Append(keepSemanticallyEqualPlannedValues(ctx, &planModel, plannedInputs, plannedVarsJSON)...)
+	}
+
 	diags = resp.State.Set(ctx, planModel)
 	resp.Diagnostics.Append(diags...)
+}
+
+// keepSemanticallyEqualPlannedValues sets the inputs and vars_json of model,
+// read back from the API, to their planned values where the two are
+// semantically equal, as the framework does after a successful Update. A
+// planned value that is not fully known is never used, since state cannot
+// hold unknown values.
+func keepSemanticallyEqualPlannedValues(ctx context.Context, model *integrationPolicyModel, plannedInputs InputsValue, plannedVarsJSON VarsJSONValue) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if isFullyKnown(ctx, plannedInputs) && typeutils.IsKnown(model.Inputs) {
+		equal, d := plannedInputs.MapSemanticEquals(ctx, model.Inputs)
+		diags.Append(d...)
+		if equal {
+			model.Inputs = plannedInputs
+		}
+	}
+	if isFullyKnown(ctx, plannedVarsJSON) && typeutils.IsKnown(model.VarsJSON) {
+		equal, d := plannedVarsJSON.StringSemanticEquals(ctx, model.VarsJSON)
+		diags.Append(d...)
+		if equal {
+			model.VarsJSON = plannedVarsJSON
+		}
+	}
+	return diags
+}
+
+// isFullyKnown reports whether v is not null and holds no unknown value at any
+// depth.
+func isFullyKnown(ctx context.Context, v attr.Value) bool {
+	if v.IsNull() {
+		return false
+	}
+	tfValue, err := v.ToTerraformValue(ctx)
+	return err == nil && tfValue.IsFullyKnown()
 }
