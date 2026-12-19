@@ -258,9 +258,10 @@ func monitorSchema(_ context.Context) schema.Schema {
 				MarkdownDescription: "Key-value pairs of labels to associate with the monitor. Labels can be used for filtering and grouping monitors.",
 			},
 			"maintenance_windows": schema.SetAttribute{
-				ElementType:         types.StringType,
-				Optional:            true,
-				MarkdownDescription: "Kibana maintenance window IDs. Monitor execution is suspended while any assigned window is active. On stateful deployments, this requires Kibana 8.19 or later in the 8.x series, or Kibana 9.1 or later.",
+				ElementType: types.StringType,
+				Optional:    true,
+				MarkdownDescription: "Kibana maintenance window IDs. Monitor execution is suspended while any assigned window is active. " +
+					"On stateful deployments, this requires Kibana 8.19 or later in the 8.x series, or Kibana 9.1 or later.",
 			},
 			"alert": monitorAlertConfigSchema(),
 			"service_name": schema.StringAttribute{
