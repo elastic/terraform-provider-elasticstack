@@ -25,6 +25,7 @@ import (
 	kibanaoapi "github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 func updateMonitor(
@@ -40,7 +41,7 @@ func updateMonitor(
 		return entitycore.KibanaWriteResult[tfModelV0]{}, diags
 	}
 
-	input, apiDiags := planModel.toKibanaAPIRequest(ctx)
+	input, apiDiags := planModel.forUpdate(req.Prior).toKibanaAPIRequest(ctx)
 	diags.Append(apiDiags...)
 	if diags.HasError() {
 		return entitycore.KibanaWriteResult[tfModelV0]{}, diags
@@ -74,4 +75,12 @@ func updateMonitor(
 	diags.Append(updateSyncErrorsWarning(planModel.Name.ValueString(), planModel.ID.ValueString(), syncErrors)...)
 
 	return entitycore.KibanaWriteResult[tfModelV0]{Model: planModel}, diags
+}
+
+// Clear removed assignments on the wire while keeping the planned state null.
+func (v tfModelV0) forUpdate(prior *tfModelV0) *tfModelV0 {
+	if v.MaintenanceWindows.IsNull() && prior != nil && len(prior.MaintenanceWindows.Elements()) > 0 {
+		v.MaintenanceWindows = types.SetValueMust(types.StringType, nil)
+	}
+	return &v
 }
