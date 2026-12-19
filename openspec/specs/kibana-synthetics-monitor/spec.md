@@ -26,6 +26,7 @@ resource "elasticstack_kibana_synthetics_monitor" "example" {
   enabled          = <optional, computed, bool>    # UseStateForUnknown; default true
   tags             = <optional, list(string)>
   labels           = <optional, map(string)>       # key-value labels; requires server version >= 8.16.0
+  maintenance_windows = <optional, set(string)>    # IDs of windows that suspend monitor execution while active
   service_name     = <optional, computed, string>  # APM service name; UseStateForUnknown
   timeout          = <optional, computed, int64>   # seconds; UseStateForUnknown; default 16
   params           = <optional, string>            # JSON (normalized) object; arbitrary monitor parameters; use jsonencode
@@ -313,6 +314,14 @@ When `labels` is configured with a known, non-null value, the resource SHALL ver
 
 When reading a monitor from the API, the resource SHALL map every field from the API response to Terraform state according to the monitor's type. The `id` SHALL be set to `<space_id>/<api_monitor_id>`. Fields for the monitor type not returned (absent or empty from API) SHALL preserve the prior state value where the schema marks them as `UseStateForUnknown`. The `locations` list SHALL be preserved from prior state (not re-derived from the API response); the `private_locations` list SHALL be derived from the API response locations where `is_service_managed` is false, using the label of each such location.
 
+On create, refresh, update, and import, the provider SHALL map `maintenance_windows` to an unordered set of Kibana window IDs. If Kibana omits the field or returns no IDs, the provider SHALL preserve an explicitly configured empty set and otherwise store null.
+
+#### Scenario: Maintenance window order changes
+
+- GIVEN a monitor assigned to two maintenance windows
+- WHEN Kibana returns the same IDs in reverse order during refresh
+- THEN the assignments SHALL produce no Terraform diff
+
 #### Scenario: HTTP monitor read
 
 - GIVEN the API returns a monitor of type `http`
@@ -404,6 +413,14 @@ On create and update, the provider SHALL build the API request from the one conf
 ### Requirement: Write path — common config fields (REQ-023)
 
 On create and update, the provider SHALL send common monitor configuration fields: `name`, `schedule`, `locations` (as managed location strings), `private_locations` (as label strings), `enabled`, `tags`, `labels`, `alert`, `service_name` (as `apm_service_name`), `timeout`, `namespace`, `params`, and `retest_on_failure`. When `labels` is null or unknown, the provider SHALL send an empty map rather than null.
+
+For HTTP, TCP, ICMP, and browser monitors, the provider SHALL send configured `maintenance_windows` IDs as a JSON array. It SHALL omit the field on creation and unrelated updates when no assignments are configured or previously present.
+
+#### Scenario: Remove maintenance windows
+
+- GIVEN a monitor with previously assigned maintenance windows
+- WHEN the practitioner removes `maintenance_windows` or sets it to an empty set
+- THEN the update request SHALL include `"maintenance_windows": []` to clear all assignments without replacing the monitor
 
 #### Scenario: Common fields in create request
 

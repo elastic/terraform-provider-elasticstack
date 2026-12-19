@@ -500,3 +500,82 @@ func TestUnionToInt64(t *testing.T) {
 		})
 	}
 }
+
+func TestMaintenanceWindowsRequest(t *testing.T) {
+	assigned := types.SetValueMust(types.StringType, []attr.Value{types.StringValue("a"), types.StringValue("b")})
+	for kind, model := range map[string]tfModelV0{
+		"http":    {HTTP: &tfHTTPMonitorFieldsV0{}},
+		"tcp":     {TCP: &tfTCPMonitorFieldsV0{}},
+		"icmp":    {ICMP: &tfICMPMonitorFieldsV0{}},
+		"browser": {Browser: &tfBrowserMonitorFieldsV0{}},
+	} {
+		for _, tc := range []struct {
+			name  string
+			plan  types.Set
+			prior *tfModelV0
+			want  []string
+		}{
+			{"omitted", types.SetNull(types.StringType), nil, nil},
+			{"unchanged", types.SetNull(types.StringType), &tfModelV0{}, nil},
+			{"assigned", assigned, nil, []string{"a", "b"}},
+			{"empty", types.SetValueMust(types.StringType, nil), nil, []string{}},
+			{"removed", types.SetNull(types.StringType), &tfModelV0{MaintenanceWindows: assigned}, []string{}},
+		} {
+			t.Run(kind+"/"+tc.name, func(t *testing.T) {
+				plan := model
+				plan.MaintenanceWindows = tc.plan
+				input := &plan
+				if tc.prior != nil {
+					input = plan.forUpdate(tc.prior)
+				}
+				req, diags := input.toKibanaAPIRequest(t.Context())
+				require.False(t, diags.HasError(), diags)
+				var payload map[string]json.RawMessage
+				require.NoError(t, json.Unmarshal([]byte(mustJSON(t, req)), &payload))
+				if tc.want == nil {
+					assert.NotContains(t, payload, "maintenance_windows")
+					return
+				}
+				var ids []string
+				require.NoError(t, json.Unmarshal(payload["maintenance_windows"], &ids))
+				require.NotNil(t, ids)
+				assert.ElementsMatch(t, tc.want, ids)
+				assert.True(t, plan.MaintenanceWindows.Equal(tc.plan))
+			})
+		}
+	}
+}
+
+func TestMaintenanceWindowsResponse(t *testing.T) {
+	null := types.SetNull(types.StringType)
+	empty := types.SetValueMust(types.StringType, nil)
+	one := types.SetValueMust(types.StringType, []attr.Value{types.StringValue("a")})
+	both := types.SetValueMust(types.StringType, []attr.Value{types.StringValue("a"), types.StringValue("b")})
+	for _, kind := range []string{"http", "tcp", "icmp", "browser"} {
+		for _, tc := range []struct {
+			name  string
+			prior types.Set
+			body  string
+			want  types.Set
+		}{
+			{"missing", null, `{}`, null},
+			{"empty", null, `{"maintenance_windows":[]}`, null},
+			{"explicit empty", empty, `{"maintenance_windows":[]}`, empty},
+			{"explicit empty omitted", empty, `{}`, empty},
+			{"removed remotely", one, `{"maintenance_windows":[]}`, null},
+			{"single", null, `{"maintenance_windows":["a"]}`, one},
+			{"multiple", null, `{"maintenance_windows":["a","b"]}`, both},
+			{"reordered", both, `{"maintenance_windows":["b","a"]}`, both},
+		} {
+			t.Run(kind+"/"+tc.name, func(t *testing.T) {
+				var api kbapi.SyntheticsMonitor
+				require.NoError(t, json.Unmarshal([]byte(tc.body), &api))
+				api.Type = new(kbapi.SyntheticsMonitorType(kind))
+				prior := tfModelV0{MaintenanceWindows: tc.prior}
+				model, diags := prior.toModelV0(t.Context(), &api, "default")
+				require.False(t, diags.HasError(), diags)
+				assert.True(t, tc.want.Equal(model.MaintenanceWindows), "want %s, got %s", tc.want, model.MaintenanceWindows)
+			})
+		}
+	}
+}

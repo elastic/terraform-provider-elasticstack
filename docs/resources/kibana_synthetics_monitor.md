@@ -32,6 +32,18 @@ provider "elasticstack" {
   kibana {}
 }
 
+resource "elasticstack_kibana_maintenance_window" "nightly" {
+  title = "Nightly maintenance"
+
+  custom_schedule = {
+    start    = "2026-01-01T02:00:00.000Z"
+    duration = "1h"
+    recurring = {
+      every = "1d"
+    }
+  }
+}
+
 resource "elasticstack_kibana_synthetics_monitor" "my_monitor" {
   name      = "Example http monitor"
   space_id  = "default"
@@ -39,6 +51,9 @@ resource "elasticstack_kibana_synthetics_monitor" "my_monitor" {
   locations = ["us_west"]
   enabled   = false
   tags      = ["tag"]
+
+  maintenance_windows = [elasticstack_kibana_maintenance_window.nightly.id]
+
   labels = {
     environment = "production"
     team        = "platform"
@@ -88,6 +103,7 @@ resource "elasticstack_kibana_synthetics_monitor" "my_monitor" {
 - `kibana_connection` (Block List) Kibana connection configuration block. (see [below for nested schema](#nestedblock--kibana_connection))
 - `labels` (Map of String) Key-value pairs of labels to associate with the monitor. Labels can be used for filtering and grouping monitors.
 - `locations` (List of String) Where to deploy the monitor. Monitors can be deployed in multiple locations so that you can detect differences in availability and response times across those locations.
+- `maintenance_windows` (Set of String) Kibana maintenance window IDs. Monitor execution is suspended while any assigned window is active.
 - `namespace` (String) The data stream namespace. Note: if you change its value, kibana creates new datastream. A user needs permissions for new/old datastream in update case to be able to see full monitor history. The `namespace` field should be lowercase and not contain spaces. The namespace must not include any of the following characters: *, \\, /, ?, ", <, >, |, whitespace, ,, #, :, or -. Default: `default`
 - `params` (String) Monitor parameters. Raw JSON object, use `jsonencode` function to represent JSON
 - `private_locations` (List of String) These Private Locations refer to locations hosted and managed by you, whereas locations are hosted by Elastic. You can specify a Private Location using the location's name.

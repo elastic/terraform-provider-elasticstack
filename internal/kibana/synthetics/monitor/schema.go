@@ -116,25 +116,26 @@ type tfModelV0 struct {
 	entitycore.ResourceTimeoutsField
 	entitycore.KibanaConnectionField
 
-	ID               types.String              `tfsdk:"id"`
-	Name             types.String              `tfsdk:"name"`
-	SpaceID          types.String              `tfsdk:"space_id"`
-	Namespace        types.String              `tfsdk:"namespace"`
-	Schedule         types.Int64               `tfsdk:"schedule"`
-	Locations        []types.String            `tfsdk:"locations"`
-	PrivateLocations []types.String            `tfsdk:"private_locations"`
-	Enabled          types.Bool                `tfsdk:"enabled"`
-	Tags             []types.String            `tfsdk:"tags"`
-	Labels           types.Map                 `tfsdk:"labels"`
-	Alert            types.Object              `tfsdk:"alert"` // tfAlertConfigV0
-	APMServiceName   types.String              `tfsdk:"service_name"`
-	TimeoutSeconds   types.Int64               `tfsdk:"timeout"`
-	HTTP             *tfHTTPMonitorFieldsV0    `tfsdk:"http"`
-	TCP              *tfTCPMonitorFieldsV0     `tfsdk:"tcp"`
-	ICMP             *tfICMPMonitorFieldsV0    `tfsdk:"icmp"`
-	Browser          *tfBrowserMonitorFieldsV0 `tfsdk:"browser"`
-	Params           jsontypes.Normalized      `tfsdk:"params"`
-	RetestOnFailure  types.Bool                `tfsdk:"retest_on_failure"`
+	ID                 types.String              `tfsdk:"id"`
+	Name               types.String              `tfsdk:"name"`
+	SpaceID            types.String              `tfsdk:"space_id"`
+	Namespace          types.String              `tfsdk:"namespace"`
+	Schedule           types.Int64               `tfsdk:"schedule"`
+	Locations          []types.String            `tfsdk:"locations"`
+	PrivateLocations   []types.String            `tfsdk:"private_locations"`
+	Enabled            types.Bool                `tfsdk:"enabled"`
+	Tags               []types.String            `tfsdk:"tags"`
+	Labels             types.Map                 `tfsdk:"labels"`
+	MaintenanceWindows types.Set                 `tfsdk:"maintenance_windows"`
+	Alert              types.Object              `tfsdk:"alert"` // tfAlertConfigV0
+	APMServiceName     types.String              `tfsdk:"service_name"`
+	TimeoutSeconds     types.Int64               `tfsdk:"timeout"`
+	HTTP               *tfHTTPMonitorFieldsV0    `tfsdk:"http"`
+	TCP                *tfTCPMonitorFieldsV0     `tfsdk:"tcp"`
+	ICMP               *tfICMPMonitorFieldsV0    `tfsdk:"icmp"`
+	Browser            *tfBrowserMonitorFieldsV0 `tfsdk:"browser"`
+	Params             jsontypes.Normalized      `tfsdk:"params"`
+	RetestOnFailure    types.Bool                `tfsdk:"retest_on_failure"`
 }
 
 //go:embed resource-description.md
@@ -255,6 +256,11 @@ func monitorSchema(_ context.Context) schema.Schema {
 				ElementType:         types.StringType,
 				Optional:            true,
 				MarkdownDescription: "Key-value pairs of labels to associate with the monitor. Labels can be used for filtering and grouping monitors.",
+			},
+			"maintenance_windows": schema.SetAttribute{
+				ElementType:         types.StringType,
+				Optional:            true,
+				MarkdownDescription: "Kibana maintenance window IDs. Monitor execution is suspended while any assigned window is active.",
 			},
 			"alert": monitorAlertConfigSchema(),
 			"service_name": schema.StringAttribute{
@@ -627,6 +633,19 @@ func syntheticsMonitorMaxRedirectsToInt64(v *kbapi.SyntheticsMonitor_MaxRedirect
 	return unionToInt64(v.AsSyntheticsMonitorMaxRedirects0, v.AsSyntheticsMonitorMaxRedirects1, "max_redirects")
 }
 
+// The generated response decodes maintenance_windows as an additional property.
+func (v *tfModelV0) maintenanceWindowsFromAPI(ctx context.Context, api *kbapi.SyntheticsMonitor) (types.Set, diag.Diagnostics) {
+	raw, _ := api.Get("maintenance_windows")
+	ids, ok := typeutils.StringSliceFromAny(raw)
+	if raw != nil && !ok {
+		return types.SetNull(types.StringType), diagutil.FrameworkDiagFromError(fmt.Errorf("expected maintenance_windows to contain string IDs, got %T", raw))
+	}
+	if len(ids) == 0 && typeutils.IsKnown(v.MaintenanceWindows) && len(v.MaintenanceWindows.Elements()) == 0 {
+		return v.MaintenanceWindows, nil
+	}
+	return typeutils.StringSetOrNull(ctx, ids)
+}
+
 func (v *tfModelV0) toModelV0(ctx context.Context, api *kbapi.SyntheticsMonitor, space string) (*tfModelV0, diag.Diagnostics) {
 	var (
 		schedule int64
@@ -724,6 +743,12 @@ func (v *tfModelV0) toModelV0(ctx context.Context, api *kbapi.SyntheticsMonitor,
 		return nil, dg
 	}
 
+	windows, windowDiags := v.maintenanceWindowsFromAPI(ctx, api)
+	dg.Append(windowDiags...)
+	if dg.HasError() {
+		return nil, dg
+	}
+
 	return &tfModelV0{
 		ID:        types.StringValue(resourceID.String()),
 		Name:      types.StringPointerValue(api.Name),
@@ -735,21 +760,22 @@ func (v *tfModelV0) toModelV0(ctx context.Context, api *kbapi.SyntheticsMonitor,
 		// spec requires using the practitioner-configured identifiers (from state) rather
 		// than re-deriving from the API response. Private locations are re-derived from
 		// the API response where IsServiceManaged == false.
-		Locations:        v.Locations,
-		PrivateLocations: typeutils.StringSliceValue(privateLocLabels),
-		Enabled:          types.BoolPointerValue(api.Enabled),
-		Tags:             typeutils.StringSliceValue(typeutils.Deref(api.Tags)),
-		Labels:           typeutils.MapValueFrom(ctx, typeutils.Deref(api.Labels), types.StringType, path.Root("labels"), &dg),
-		Alert:            alertV0,
-		APMServiceName:   types.StringPointerValue(api.ServiceName),
-		TimeoutSeconds:   types.Int64Value(timeout),
-		Params:           params,
-		HTTP:             httpFields,
-		TCP:              tcp,
-		ICMP:             icmp,
-		Browser:          browser,
-		RetestOnFailure:  v.RetestOnFailure,
-		KibanaConnection: v.KibanaConnection,
+		Locations:          v.Locations,
+		PrivateLocations:   typeutils.StringSliceValue(privateLocLabels),
+		Enabled:            types.BoolPointerValue(api.Enabled),
+		Tags:               typeutils.StringSliceValue(typeutils.Deref(api.Tags)),
+		Labels:             typeutils.MapValueFrom(ctx, typeutils.Deref(api.Labels), types.StringType, path.Root("labels"), &dg),
+		MaintenanceWindows: windows,
+		Alert:              alertV0,
+		APMServiceName:     types.StringPointerValue(api.ServiceName),
+		TimeoutSeconds:     types.Int64Value(timeout),
+		Params:             params,
+		HTTP:               httpFields,
+		TCP:                tcp,
+		ICMP:               icmp,
+		Browser:            browser,
+		RetestOnFailure:    v.RetestOnFailure,
+		KibanaConnection:   v.KibanaConnection,
 	}, dg
 }
 
@@ -1013,6 +1039,11 @@ func (v *tfModelV0) toKibanaAPIRequest(ctx context.Context) (*kbapi.SyntheticsMo
 		return nil, dg
 	}
 
+	windows := typeutils.CollectionToSliceStringPtr(ctx, v.MaintenanceWindows, path.Root("maintenance_windows"), &dg)
+	if dg.HasError() {
+		return nil, dg
+	}
+
 	req := &kbapi.SyntheticsMonitorRequest{}
 	switch {
 	case v.HTTP != nil:
@@ -1021,6 +1052,7 @@ func (v *tfModelV0) toKibanaAPIRequest(ctx context.Context) (*kbapi.SyntheticsMo
 		if dg.HasError() {
 			return nil, dg
 		}
+		httpReq.MaintenanceWindows = windows
 		if err := req.FromKibanaHTTPAPIsHttpMonitorFields(*httpReq); err != nil {
 			return nil, diagutil.FrameworkDiagFromError(err)
 		}
@@ -1030,11 +1062,13 @@ func (v *tfModelV0) toKibanaAPIRequest(ctx context.Context) (*kbapi.SyntheticsMo
 		if dg.HasError() {
 			return nil, dg
 		}
+		tcpReq.MaintenanceWindows = windows
 		if err := req.FromKibanaHTTPAPIsTcpMonitorFields(*tcpReq); err != nil {
 			return nil, diagutil.FrameworkDiagFromError(err)
 		}
 	case v.ICMP != nil:
 		icmpReq := v.newICMPMonitorRequest(labels, locations, params, alert)
+		icmpReq.MaintenanceWindows = windows
 		if err := req.FromKibanaHTTPAPIsIcmpMonitorFields(*icmpReq); err != nil {
 			return nil, diagutil.FrameworkDiagFromError(err)
 		}
@@ -1044,6 +1078,7 @@ func (v *tfModelV0) toKibanaAPIRequest(ctx context.Context) (*kbapi.SyntheticsMo
 		if dg.HasError() {
 			return nil, dg
 		}
+		browserReq.MaintenanceWindows = windows
 		if err := req.FromKibanaHTTPAPIsBrowserMonitorFields(*browserReq); err != nil {
 			return nil, diagutil.FrameworkDiagFromError(err)
 		}
