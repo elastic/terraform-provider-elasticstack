@@ -134,8 +134,7 @@ func canonicalizeWatchTrigger(model map[string]any) map[string]any {
 	if daily, ok := schedule["daily"].(map[string]any); ok {
 		newDaily := maps.Clone(daily)
 		setDefault(newDaily, "at", watcherDefaultTime)
-		// Elasticsearch keeps daily times in the order written, duplicates included.
-		canonicalizeKey(newDaily, "at", func(v any) any { return canonicalDayTimes(v) })
+		canonicalizeKey(newDaily, "at", canonicalDayTimeList)
 		out["daily"] = newDaily
 	}
 	if weekly, ok := schedule["weekly"]; ok {
@@ -203,6 +202,12 @@ func canonicalTimesList(v any, fn func(map[string]any)) any {
 		out = append(out, newEntry)
 	}
 	return out
+}
+
+// canonicalDayTimeList canonicalizes daily times, which Elasticsearch keeps
+// in the order written, duplicates included.
+func canonicalDayTimeList(v any) any {
+	return canonicalDayTimes(v)
 }
 
 // canonicalDayTimeSet canonicalizes the times of a weekly, monthly or yearly
