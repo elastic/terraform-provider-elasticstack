@@ -60,8 +60,9 @@ func TestAccResourceOutputKafkaConnectionTypeSetOutsideTerraform(t *testing.T) {
 			},
 			{
 				PreConfig: func() {
+					// Kibana before 9.3 requires name on every output update.
 					_, err := acctest.FleetAPIRequest(http.MethodPut, "/api/fleet/outputs/"+outputID,
-						`{"type":"kafka","connection_type":"plaintext"}`)
+						fmt.Sprintf(`{"type":"kafka","name":"Kafka Output %s","connection_type":"plaintext"}`, policyName))
 					require.NoError(t, err)
 				},
 				ProtoV6ProviderFactories: acctest.Providers,
