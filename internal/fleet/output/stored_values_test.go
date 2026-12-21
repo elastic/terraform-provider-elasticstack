@@ -169,6 +169,27 @@ func TestKafkaRequest_withoutSecretsSupportSendsPlainFields(t *testing.T) {
 	}
 }
 
+// With every gate enabled, a request without stored-value fields carries no
+// `secrets` object.
+func TestRequest_withoutStoredValuesSendsNoSecrets(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	kafkaNoAuth := baseOutput(outputTypeKafka, types.ObjectNull(getSslAttrTypes(ctx)))
+	kafka := baseTestKafkaModel(ctx)
+	kafka.AuthType = types.StringValue("none")
+	kafka.Username = types.StringNull()
+	kafka.Password = types.StringNull()
+	kafkaNoAuth.Kafka = mustKafkaObject(ctx, t, kafka)
+
+	for _, m := range []outputModel{kafkaNoAuth, baseOutput(outputTypeElasticsearch, types.ObjectNull(getSslAttrTypes(ctx)))} {
+		for name, body := range buildRequests(ctx, t, m, secretsAllSSL) {
+			_, hasSecrets := body["secrets"]
+			assert.False(t, hasSecrets, "%s %s", m.Type.ValueString(), name)
+		}
+	}
+}
+
 func TestWarnRemovedStoredValues(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
