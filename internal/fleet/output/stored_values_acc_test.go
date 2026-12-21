@@ -24,6 +24,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"slices"
 	"strings"
 	"testing"
 
@@ -253,8 +254,8 @@ func createOutputWithStoredValue(t *testing.T, tc adoptStoredValueCase, policyNa
 
 	path := strings.Split(tc.field, ".")
 	var stored any = tc.uiValue
-	for i := len(path) - 1; i >= 0; i-- {
-		stored = map[string]any{path[i]: stored}
+	for _, p := range slices.Backward(path) {
+		stored = map[string]any{p: stored}
 	}
 
 	body := maps.Clone(tc.uiBody)
