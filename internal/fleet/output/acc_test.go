@@ -42,6 +42,8 @@ import (
 var (
 	minVersionOutput       = version.Must(version.NewVersion("8.6.0"))
 	minVersionOutputSpaces = version.Must(version.NewVersion("9.1.0"))
+	// write_to_logs_streams needs 9.2; the sync fields need 9.1.
+	minVersionOutputRemoteAllFields = version.Must(version.NewVersion("9.2.0"))
 )
 
 //go:embed testdata/TestAccResourceOutputElasticsearchFromSDK/create/main.tf
@@ -368,7 +370,7 @@ func TestAccResourceOutputKafkaComplex(t *testing.T) {
 
 func TestAccResourceOutputRemoteElasticsearch(t *testing.T) {
 	acctest.SkipIfNotAcceptanceTest(t)
-	versionutils.SkipIfUnsupported(t, minVersionOutput, versionutils.FlavorAny)
+	versionutils.SkipIfUnsupported(t, minVersionOutputRemoteAllFields, versionutils.FlavorAny)
 
 	serviceToken := newRemoteServiceToken(t)
 	policyName := sdkacctest.RandString(22)

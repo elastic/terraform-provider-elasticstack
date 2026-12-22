@@ -305,11 +305,7 @@ func newRemoteServiceToken(t *testing.T) string {
 	if resp.JSON200 == nil || strings.TrimSpace(resp.JSON200.Value) == "" {
 		t.Skipf("skipping remote output acceptance test: unable to create remote service token (status=%d, body=%s)", resp.StatusCode(), string(resp.Body))
 	}
-	serviceToken := strings.Trim(strings.TrimSpace(resp.JSON200.Value), "\"")
-	if !strings.Contains(serviceToken, ":") {
-		t.Skipf("skipping remote output acceptance test: unexpected remote service token format (status=%d, body=%s)", resp.StatusCode(), string(resp.Body))
-	}
-	return serviceToken
+	return resp.JSON200.Value
 }
 
 // checkOutputStoredValue verifies how Fleet holds field ("password",
