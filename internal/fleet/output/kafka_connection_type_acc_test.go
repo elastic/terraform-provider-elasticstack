@@ -23,8 +23,8 @@ import (
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
-	"github.com/elastic/terraform-provider-elasticstack/internal/fleet/output"
 	"github.com/elastic/terraform-provider-elasticstack/internal/versionutils"
+	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -39,7 +39,9 @@ import (
 func TestAccResourceOutputKafkaConnectionTypeSetOutsideTerraform(t *testing.T) {
 	policyName := sdkacctest.RandString(22)
 	outputID := fmt.Sprintf("%s-kafka-output", policyName)
-	versionutils.SkipIfUnsupported(t, output.MinVersionOutputKafka, versionutils.FlavorAny)
+	// Before 9.5.0 the Fleet API rejects connection_type unless auth_type is
+	// "none", so the test cannot save one on a user_pass output.
+	versionutils.SkipIfUnsupported(t, version.Must(version.NewVersion("9.5.0")), versionutils.FlavorAny)
 
 	const resourceName = "elasticstack_fleet_output.test_output"
 
@@ -60,7 +62,6 @@ func TestAccResourceOutputKafkaConnectionTypeSetOutsideTerraform(t *testing.T) {
 			},
 			{
 				PreConfig: func() {
-					// Kibana before 9.3 requires name on every output update.
 					_, err := acctest.FleetAPIRequest(http.MethodPut, "/api/fleet/outputs/"+outputID,
 						fmt.Sprintf(`{"type":"kafka","name":"Kafka Output %s","connection_type":"plaintext"}`, policyName))
 					require.NoError(t, err)

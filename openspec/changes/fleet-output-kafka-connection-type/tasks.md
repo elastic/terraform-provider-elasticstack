@@ -5,7 +5,7 @@
 ## 2. Tests
 
 - [x] 2.1 Unit test: `connection_type` is null for `user_pass` and `ssl` responses that contain one, read for `none`
-- [x] 2.2 Acceptance test: `connection_type` set through the Fleet API on a `user_pass` output; the next apply changes the username without an inconsistent result and a follow-up plan is empty
+- [x] 2.2 Acceptance test (9.5+, the first version whose API accepts it with `user_pass`): `connection_type` set through the Fleet API on a `user_pass` output; the next apply changes the username without an inconsistent result and a follow-up plan is empty
 
 ## 3. Validation
 
