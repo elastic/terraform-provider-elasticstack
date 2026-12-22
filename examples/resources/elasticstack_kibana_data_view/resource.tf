@@ -119,6 +119,9 @@ resource "elasticstack_kibana_data_view" "custom_fields_data_view" {
         custom_label = "Response Code"
         count        = 0
       }
+      # An empty entry lists a field without managing its label or count,
+      # so Kibana's popularity count for it is ignored.
+      "@timestamp" = {}
     }
   }
 }
