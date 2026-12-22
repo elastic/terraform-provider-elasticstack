@@ -437,10 +437,15 @@ func createTemplateReferencing(t *testing.T, fieldName string) string {
 	t.Helper()
 	tplName := fieldName + "_tpl"
 	yaml := fmt.Sprintf("name: %s\nfields:\n  - $ref: %s\n", tplName, fieldName)
+	// Send `definition` as a string: stacks that ship 9.6.0 do not accept `definitionString`.
+	def := &kbapi.CasesTemplateWriteRequest_Definition{}
+	if err := def.FromCasesTemplateWriteRequestDefinition0(yaml); err != nil {
+		t.Fatalf("failed to encode template definition: %v", err)
+	}
 	resp, err := kibanaClient(t).API.CreateCaseTemplateDefaultSpaceWithResponse(
 		context.Background(),
 		&kbapi.CreateCaseTemplateDefaultSpaceParams{},
-		kbapi.CasesTemplateWriteRequest{Owner: kbapi.CasesOwnerCases, Name: &tplName, DefinitionString: &yaml},
+		kbapi.CasesTemplateWriteRequest{Owner: kbapi.CasesOwnerCases, Name: &tplName, Definition: def},
 		kibanautil.SpaceAwarePathRequestEditor("default"),
 	)
 	if err != nil {
