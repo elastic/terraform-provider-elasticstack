@@ -600,7 +600,6 @@ var transformers = []TransformFunc{
 	fixPutSecurityRoleName,
 	fixGetSpacesParams,
 	fixSpaceResponseSchemas,
-	fixVisualizationIdParam,
 	fixSecurityExceptionListItems,
 	removeDuplicateOneOfRefs,
 	transformRemoveAnyOfWhenOneOfPresent,
@@ -1097,33 +1096,6 @@ func fixSpaceResponseSchemas(schema *Schema) {
 	// PUT /api/spaces/space/{id} — returns the updated space
 	put := schema.MustGetPath("/api/spaces/space/{id}").MustGetEndpoint("put")
 	put.Set("responses.200.content.application/json.schema", spaceRef)
-}
-
-// fixVisualizationIdParam injects the missing {id} path parameter for
-// /api/visualizations/{id} redirect stubs in the upstream Kibana OpenAPI export.
-func fixVisualizationIdParam(schema *Schema) {
-	path := schema.GetPath("/api/visualizations/{id}")
-	if path == nil {
-		return
-	}
-	idParam := Map{
-		"in":       "path",
-		"name":     "id",
-		"required": true,
-		"schema":   Map{"type": "string"},
-	}
-	for _, method := range []string{"get", "put", "post", "patch", "delete"} {
-		endpoint := path.GetEndpoint(method)
-		if endpoint == nil {
-			continue
-		}
-		if params, ok := endpoint.GetSlice("parameters"); ok {
-			params = append(params, idParam)
-			endpoint.Set("parameters", params)
-		} else {
-			endpoint.Set("parameters", Slice{idParam})
-		}
-	}
 }
 
 // fixDashboardPanelItemRefs extracts reusable dashboard panel/filter components from

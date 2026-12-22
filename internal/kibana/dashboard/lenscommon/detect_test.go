@@ -336,7 +336,7 @@ func TestDetectVizType_chartKindsPerArm(t *testing.T) {
 				require.NoError(t, v.FromKibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel(api))
 				return v
 			},
-			want: string(kbapi.LegacyMetric),
+			want: string(kbapi.KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelTypeLegacyMetric),
 		},
 		{
 			name: "metric/no_esql",

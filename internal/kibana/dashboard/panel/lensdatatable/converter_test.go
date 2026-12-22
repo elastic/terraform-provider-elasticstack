@@ -61,6 +61,7 @@ func TestConverter_roundTrip_NoESQL(t *testing.T) {
 			Density: &models.DatatableDensityModel{
 				Mode: types.StringValue(string(kbapi.KibanaHTTPAPIsVisDatatableDensityModeExpanded)),
 			},
+			Paging: types.Int64Value(20),
 		},
 		Metrics: []models.DatatableMetricModel{
 			{ConfigJSON: jsontypes.NewNormalizedValue(`{"operation":"count"}`)},
@@ -80,6 +81,8 @@ func TestConverter_roundTrip_NoESQL(t *testing.T) {
 	require.Equal(t, noESQL.Title.ValueString(), out.DatatableConfig.NoESQL.Title.ValueString())
 	require.Equal(t, noESQL.Query.Expression.ValueString(), out.DatatableConfig.NoESQL.Query.Expression.ValueString())
 	require.Len(t, out.DatatableConfig.NoESQL.Metrics, 1)
+	require.NotNil(t, out.DatatableConfig.NoESQL.Styling)
+	require.Equal(t, int64(20), out.DatatableConfig.NoESQL.Styling.Paging.ValueInt64())
 }
 
 func TestConverter_roundTrip_ESQL_datatable(t *testing.T) {
@@ -88,13 +91,17 @@ func TestConverter_roundTrip_ESQL_datatable(t *testing.T) {
 	metric := kbapi.KibanaHTTPAPIsVisDatatableESQLMetric{
 		Column: "host.name",
 	}
+	var metricItem kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item
+	require.NoError(t, metricItem.FromKibanaHTTPAPIsVisDatatableESQLMetric(metric))
 	title := "Datatable ESQL RT"
 	desc := "Converter test"
 	igf := false
 	samp := float32(1)
 	densityMode := kbapi.KibanaHTTPAPIsVisDatatableDensityModeExpanded
+	paging := kbapi.KibanaHTTPAPIsVisDatatableStylingPagingN50
 	styling := kbapi.KibanaHTTPAPIsVisDatatableStyling{
 		Density: &kbapi.KibanaHTTPAPIsVisDatatableDensity{Mode: &densityMode},
+		Paging:  &paging,
 	}
 	api := kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel{
 		Type:                kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanelTypeDataTable,
@@ -103,7 +110,7 @@ func TestConverter_roundTrip_ESQL_datatable(t *testing.T) {
 		IgnoreGlobalFilters: &igf,
 		Sampling:            &samp,
 		Styling:             &styling,
-		Metrics:             &[]kbapi.KibanaHTTPAPIsVisDatatableESQLMetric{metric},
+		Metrics:             &[]kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item{metricItem},
 	}
 	require.NoError(t, json.Unmarshal([]byte(`{"type":"esql","query":"FROM metrics-* | LIMIT 10"}`), &api.DataSource))
 
@@ -117,6 +124,8 @@ func TestConverter_roundTrip_ESQL_datatable(t *testing.T) {
 	require.Nil(t, blocks.DatatableConfig.NoESQL)
 	require.NotNil(t, blocks.DatatableConfig.ESQL)
 	assert.Contains(t, blocks.DatatableConfig.ESQL.DataSourceJSON.ValueString(), "FROM metrics-*")
+	require.NotNil(t, blocks.DatatableConfig.ESQL.Styling)
+	assert.Equal(t, int64(50), blocks.DatatableConfig.ESQL.Styling.Paging.ValueInt64())
 
 	attrs2, diags := c.BuildAttributes(blocks)
 	require.False(t, diags.HasError(), "%v", diags)
@@ -129,4 +138,22 @@ func TestConverter_roundTrip_ESQL_datatable(t *testing.T) {
 	dsBytes, err := json.Marshal(out.DataSource)
 	require.NoError(t, err)
 	assert.Contains(t, string(dsBytes), "FROM metrics-*")
+	require.NotNil(t, out.Styling)
+	require.NotNil(t, out.Styling.Paging)
+	assert.Equal(t, int64(kbapi.KibanaHTTPAPIsVisDatatableStylingPagingN50), int64(*out.Styling.Paging))
+}
+
+func TestDatatableESQLConfigToAPI_stripsLegacyOperation(t *testing.T) {
+	api, diags := datatableESQLConfigToAPI(&models.DatatableESQLConfigModel{
+		DataSourceJSON: jsontypes.NewNormalizedValue(`{"type":"esql","query":"FROM metrics-*"}`),
+		Metrics: []models.DatatableMetricModel{
+			{ConfigJSON: jsontypes.NewNormalizedValue(`{"operation":"value","column":"count","label":"Total"}`)},
+		},
+	})
+	require.False(t, diags.HasError(), "%v", diags)
+	require.NotNil(t, api.Metrics)
+	require.Len(t, *api.Metrics, 1)
+	raw, err := json.Marshal((*api.Metrics)[0])
+	require.NoError(t, err)
+	assert.JSONEq(t, `{"column":"count","label":"Total"}`, string(raw))
 }

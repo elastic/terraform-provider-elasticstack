@@ -245,26 +245,26 @@ func datatableESQLConfigToAPI(m *models.DatatableESQLConfigModel) (kbapi.KibanaH
 	api.Filters = lenscommon.BuildFiltersForAPI(m.Filters, &diags)
 
 	if len(m.Metrics) > 0 {
-		metrics := make([]kbapi.KibanaHTTPAPIsVisDatatableESQLMetric, len(m.Metrics))
-		if !lenscommon.UnmarshalJSONSliceInto(m.Metrics, metrics, datatableMetricConfigOf, "metric", &diags) {
-			return api, diags
+		metrics := make([]kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item, 0, len(m.Metrics))
+		for i := range m.Metrics {
+			cfg := datatableMetricConfigOf(&m.Metrics[i])
+			if !typeutils.IsKnown(cfg) {
+				continue
+			}
+			item, err := unmarshalDatatableESQLMetric([]byte(cfg.ValueString()))
+			if err != nil {
+				diags.AddError("Failed to unmarshal metric", err.Error())
+				return api, diags
+			}
+			metrics = append(metrics, item)
 		}
-		api.Metrics = &metrics
+		if len(metrics) > 0 {
+			api.Metrics = &metrics
+		}
 	}
 
 	if len(m.Rows) > 0 {
-		rows := make([]struct {
-			Alignment    *kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsAlignment    `json:"alignment,omitempty"`
-			ApplyColorTo *kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanelRowsApplyColorTo `json:"apply_color_to,omitempty"`
-			ClickFilter  *bool                                                             `json:"click_filter,omitempty"`
-			CollapseBy   *kbapi.KibanaHTTPAPIsVisCollapseBy                                `json:"collapse_by,omitempty"`
-			Color        *kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Color      `json:"color,omitempty"`
-			Column       string                                                            `json:"column"`
-			Format       *kbapi.KibanaHTTPAPIsVisFormatType                                `json:"format,omitempty"`
-			Label        *string                                                           `json:"label,omitempty"`
-			Visible      *bool                                                             `json:"visible,omitempty"`
-			Width        *float32                                                          `json:"width,omitempty"`
-		}, len(m.Rows))
+		rows := make([]kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Rows_Item, len(m.Rows))
 		if !lenscommon.UnmarshalJSONSliceInto(m.Rows, rows, datatableRowConfigOf, "row", &diags) {
 			return api, diags
 		}
@@ -319,17 +319,7 @@ func datatableStylingFromAPI(m *models.DatatableStylingModel, api *kbapi.KibanaH
 	}
 
 	if api.Paging != nil {
-		raw, err := json.Marshal(api.Paging)
-		if err != nil {
-			diags.AddError("Failed to marshal datatable paging", err.Error())
-		} else {
-			var n float64
-			if err := json.Unmarshal(raw, &n); err != nil {
-				diags.AddError("Failed to decode datatable paging", err.Error())
-			} else {
-				m.Paging = types.Int64Value(int64(n))
-			}
-		}
+		m.Paging = types.Int64Value(int64(*api.Paging))
 	} else {
 		m.Paging = types.Int64Null()
 	}
@@ -364,20 +354,29 @@ func datatableStylingToAPI(m *models.DatatableStylingModel) (*kbapi.KibanaHTTPAP
 	}
 
 	if typeutils.IsKnown(m.Paging) {
-		raw, err := json.Marshal(m.Paging.ValueInt64())
-		if err != nil {
-			diags.AddError("Failed to encode datatable paging", err.Error())
-			return styling, diags
-		}
-		var paging kbapi.KibanaHTTPAPIsVisDatatableStyling_Paging
-		if err := json.Unmarshal(raw, &paging); err != nil {
-			diags.AddError("Failed to unmarshal datatable paging", err.Error())
-			return styling, diags
-		}
+		paging := kbapi.KibanaHTTPAPIsVisDatatableStylingPaging(m.Paging.ValueInt64())
 		styling.Paging = &paging
 	}
 
 	return styling, diags
+}
+
+// unmarshalDatatableESQLMetric strips the legacy "operation" key (e.g.
+// {"operation":"value","column":"count"}) that pre-union typed structs used to
+// discard and that Kibana's strict additionalProperties:false schema rejects.
+func unmarshalDatatableESQLMetric(raw []byte) (kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item, error) {
+	var item kbapi.KibanaHTTPAPIsVisDatatableESQLByValuePanel_Metrics_Item
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &obj); err == nil {
+		if _, hasOp := obj["operation"]; hasOp {
+			delete(obj, "operation")
+			var err error
+			if raw, err = json.Marshal(obj); err != nil {
+				return item, err
+			}
+		}
+	}
+	return item, json.Unmarshal(raw, &item)
 }
 
 func datatableDensityFromAPI(m *models.DatatableDensityModel, api *kbapi.KibanaHTTPAPIsVisDatatableDensity) diag.Diagnostics {

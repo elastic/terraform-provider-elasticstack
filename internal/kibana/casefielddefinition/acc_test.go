@@ -440,7 +440,7 @@ func createTemplateReferencing(t *testing.T, fieldName string) string {
 	resp, err := kibanaClient(t).API.CreateCaseTemplateDefaultSpaceWithResponse(
 		context.Background(),
 		&kbapi.CreateCaseTemplateDefaultSpaceParams{},
-		kbapi.CasesTemplateWriteRequest{Owner: kbapi.CasesOwnerCases, Name: &tplName, Definition: yaml},
+		kbapi.CasesTemplateWriteRequest{Owner: kbapi.CasesOwnerCases, Name: &tplName, DefinitionString: &yaml},
 		kibanautil.SpaceAwarePathRequestEditor("default"),
 	)
 	if err != nil {

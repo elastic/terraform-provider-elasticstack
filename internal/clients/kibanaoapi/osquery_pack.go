@@ -80,7 +80,7 @@ func CreateOsqueryPack(ctx context.Context, client *Client, spaceID string, body
 // Returns (nil, nil) when the pack is not found (HTTP 404) so the caller
 // can remove the resource from state without treating absence as an error.
 func GetOsqueryPack(ctx context.Context, client *Client, spaceID string, packID string) (*OsqueryPackDetail, diag.Diagnostics) {
-	resp, err := client.API.OsqueryGetPacksDetailsWithResponse(ctx, packID, kibanautil.SpaceAwarePathRequestEditor(spaceID))
+	resp, err := client.API.OsqueryGetPacksDetailsWithResponse(ctx, packID, nil, kibanautil.SpaceAwarePathRequestEditor(spaceID))
 	if err != nil {
 		return nil, diagutil.ErrDiag(fmt.Sprintf("HTTP request failed reading osquery pack %q", packID), err)
 	}

@@ -33,7 +33,10 @@ import (
 // waivedPutBodyPaths are PUT body fields deliberately left out of the schema.
 // metadata.builder marks the Kibana UI form that authored a rule; Terraform
 // manages ES|QL rules only (design D3), so it is never sent.
-var waivedPutBodyPaths = []string{"metadata.builder"}
+// reason.template was introduced for Kibana 9.7.0 (elastic/kibana#306574,
+// elastic/kibana#308880; not present in 9.6.0) and is waived until 9.7.0
+// acceptance coverage is available.
+var waivedPutBodyPaths = []string{"metadata.builder", "reason.template"}
 
 // serverOwnedAttributes are schema attributes with no counterpart in the PUT body.
 var serverOwnedAttributes = map[string]bool{
