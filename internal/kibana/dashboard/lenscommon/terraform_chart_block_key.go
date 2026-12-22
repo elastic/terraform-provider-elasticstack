@@ -36,7 +36,7 @@ func TerraformChartBlockKey(vizType string) string {
 		return "pie_chart_config"
 	case string(kbapi.KibanaHTTPAPIsVisMetricNoESQLByValuePanelTypeMetric):
 		return "metric_chart_config"
-	case string(kbapi.LegacyMetric):
+	case string(kbapi.KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelTypeLegacyMetric):
 		return "legacy_metric_config"
 	case string(kbapi.KibanaHTTPAPIsVisGaugeNoESQLByValuePanelTypeGauge):
 		return "gauge_config"

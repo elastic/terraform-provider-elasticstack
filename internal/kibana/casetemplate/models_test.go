@@ -118,7 +118,9 @@ func TestToAPIModel(t *testing.T) {
 
 		assert.Equal(t, kbapi.CasesOwnerCases, req.Owner)
 		assert.Equal(t, "t", *req.Name)
-		assert.Equal(t, "name: t\n", req.Definition)
+		def, err := req.Definition.AsCasesTemplateWriteRequestDefinition0()
+		require.NoError(t, err)
+		assert.Equal(t, "name: t\n", def)
 		assert.Nil(t, req.Description)
 		assert.Nil(t, req.Tags)
 		assert.Nil(t, req.IsEnabled)

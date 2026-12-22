@@ -33,7 +33,7 @@ import (
 
 func TestConverter_VizType(t *testing.T) {
 	var c converter
-	require.Equal(t, string(kbapi.LegacyMetric), c.VizType())
+	require.Equal(t, string(kbapi.KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelTypeLegacyMetric), c.VizType())
 }
 
 func TestConverter_HandlesBlocks(t *testing.T) {
