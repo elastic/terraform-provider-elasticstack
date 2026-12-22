@@ -27383,6 +27383,39 @@ func (e SecurityTimelineAPIRowRendererId) Valid() bool {
 	}
 }
 
+// Defines values for SecurityTimelineAPIRuntimeFieldType.
+const (
+	SecurityTimelineAPIRuntimeFieldTypeBoolean  SecurityTimelineAPIRuntimeFieldType = "boolean"
+	SecurityTimelineAPIRuntimeFieldTypeDate     SecurityTimelineAPIRuntimeFieldType = "date"
+	SecurityTimelineAPIRuntimeFieldTypeDouble   SecurityTimelineAPIRuntimeFieldType = "double"
+	SecurityTimelineAPIRuntimeFieldTypeGeoPoint SecurityTimelineAPIRuntimeFieldType = "geo_point"
+	SecurityTimelineAPIRuntimeFieldTypeIp       SecurityTimelineAPIRuntimeFieldType = "ip"
+	SecurityTimelineAPIRuntimeFieldTypeKeyword  SecurityTimelineAPIRuntimeFieldType = "keyword"
+	SecurityTimelineAPIRuntimeFieldTypeLong     SecurityTimelineAPIRuntimeFieldType = "long"
+)
+
+// Valid indicates whether the value is a known member of the SecurityTimelineAPIRuntimeFieldType enum.
+func (e SecurityTimelineAPIRuntimeFieldType) Valid() bool {
+	switch e {
+	case SecurityTimelineAPIRuntimeFieldTypeBoolean:
+		return true
+	case SecurityTimelineAPIRuntimeFieldTypeDate:
+		return true
+	case SecurityTimelineAPIRuntimeFieldTypeDouble:
+		return true
+	case SecurityTimelineAPIRuntimeFieldTypeGeoPoint:
+		return true
+	case SecurityTimelineAPIRuntimeFieldTypeIp:
+		return true
+	case SecurityTimelineAPIRuntimeFieldTypeKeyword:
+		return true
+	case SecurityTimelineAPIRuntimeFieldTypeLong:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SecurityTimelineAPISavedObjectResolveAliasPurpose.
 const (
 	SecurityTimelineAPISavedObjectResolveAliasPurposeSavedObjectConversion SecurityTimelineAPISavedObjectResolveAliasPurpose = "savedObjectConversion"
@@ -86729,6 +86762,27 @@ type SecurityTimelineAPIBulkCreateAlertNoteError struct {
 	StatusCode int `json:"status_code"`
 }
 
+// SecurityTimelineAPIBulkCreateAlertNotesByNotes defines model for Security_Timeline_API_BulkCreateAlertNotesByNotes.
+type SecurityTimelineAPIBulkCreateAlertNotesByNotes struct {
+	// Notes The notes to create, each with the alerts it goes on.
+	Notes []SecurityTimelineAPIBulkCreateAlertNotesEntry `json:"notes"`
+}
+
+// SecurityTimelineAPIBulkCreateAlertNotesByQuery defines model for Security_Timeline_API_BulkCreateAlertNotesByQuery.
+type SecurityTimelineAPIBulkCreateAlertNotesByQuery struct {
+	// Note The text of the note to add to every alert that `query` matches.
+	Note string `json:"note"`
+
+	// Query Elasticsearch query that selects the alerts to add `note` to.
+	Query map[string]any `json:"query"`
+
+	// RuntimeFields Map of field name to runtime field type, for fields that `query` references. Kibana reads each value from the alert `_source`. Use `runtime_mappings` instead when a field needs a script. Combined with `runtime_mappings`, at most 100 unique field names.
+	RuntimeFields *map[string]SecurityTimelineAPIRuntimeFieldType `json:"runtime_fields,omitempty"`
+
+	// RuntimeMappings Use this when `query` references fields that are not in the alerts index mapping, for example data view runtime fields with a Painless script. Unlike `runtime_fields`, Elasticsearch runs your script at query time instead of reading the value from `_source`. When a script is present, Kibana sets `on_script_error` to `continue`. If the script fails on one alert, that field has no value for the alert and the search continues. Combined with `runtime_fields`, at most 100 unique field names.
+	RuntimeMappings *map[string]SecurityTimelineAPIRuntimeFieldMapping `json:"runtime_mappings,omitempty"`
+}
+
 // SecurityTimelineAPIBulkCreateAlertNotesEntry defines model for Security_Timeline_API_BulkCreateAlertNotesEntry.
 type SecurityTimelineAPIBulkCreateAlertNotesEntry struct {
 	// AlertIds The `_id` of each alert to add the note to.
@@ -87149,6 +87203,24 @@ type SecurityTimelineAPIResponseNote struct {
 
 // SecurityTimelineAPIRowRendererId Identifies the available row renderers
 type SecurityTimelineAPIRowRendererId string
+
+// SecurityTimelineAPIRuntimeFieldMapping A runtime field included in the update query so the query can match fields that are not in the alerts index mapping, for example scripted fields on a data view. Elasticsearch evaluates the field at query time.
+type SecurityTimelineAPIRuntimeFieldMapping struct {
+	// Format Format string for date runtime fields, for example `strict_date_optional_time`.
+	Format *string `json:"format,omitempty"`
+
+	// Script Inline Painless script that Elasticsearch evaluates for each alert. Only `source` is accepted. Stored scripts, parameterized scripts (`params`), and non-default `lang` values are not supported. Extra properties are rejected with a 400 so the script is not run with different semantics.
+	Script *struct {
+		// Source Painless script source to execute.
+		Source string `json:"source"`
+	} `json:"script,omitempty"`
+
+	// Type The data type for the runtime field type. Determines how the field value is indexed and queried.
+	Type SecurityTimelineAPIRuntimeFieldType `json:"type"`
+}
+
+// SecurityTimelineAPIRuntimeFieldType The data type for the runtime field type. Determines how the field value is indexed and queried.
+type SecurityTimelineAPIRuntimeFieldType string
 
 // SecurityTimelineAPISavedObjectIds One Timeline saved object ID or an array of IDs.
 type SecurityTimelineAPISavedObjectIds struct {
@@ -97840,8 +97912,7 @@ type PersistNoteRouteJSONBody struct {
 
 // BulkCreateAlertNotesJSONBody defines body for BulkCreateAlertNotes for application/json ContentType.
 type BulkCreateAlertNotesJSONBody struct {
-	// Notes The notes to create, each with the alerts it goes on.
-	Notes []SecurityTimelineAPIBulkCreateAlertNotesEntry `json:"notes"`
+	union json.RawMessage
 }
 
 // BulkCreateAlertNotes400JSONResponseBody defines the 400 response body for BulkCreateAlertNotes for application/json ContentType.
@@ -106144,6 +106215,14 @@ type PersistNoteRouteJSONRequestBody PersistNoteRouteJSONBody
 
 // BulkCreateAlertNotesJSONRequestBody defines body for BulkCreateAlertNotes for application/json ContentType.
 type BulkCreateAlertNotesJSONRequestBody BulkCreateAlertNotesJSONBody
+
+func (t BulkCreateAlertNotesJSONRequestBody) MarshalJSON() ([]byte, error) {
+	return BulkCreateAlertNotesJSONBody(t).MarshalJSON()
+}
+
+func (t *BulkCreateAlertNotesJSONRequestBody) UnmarshalJSON(b []byte) error {
+	return (*BulkCreateAlertNotesJSONBody)(t).UnmarshalJSON(b)
+}
 
 // GetSloGlobalSettingsOpJSONRequestBody defines body for GetSloGlobalSettingsOp for application/json ContentType.
 type GetSloGlobalSettingsOpJSONRequestBody GetSloGlobalSettingsOpJSONBody
@@ -216763,6 +216842,68 @@ func (t *DeleteNoteJSONBody) UnmarshalJSON(b []byte) error {
 	return err
 }
 
+// AsSecurityTimelineAPIBulkCreateAlertNotesByNotes returns the union data inside the BulkCreateAlertNotesJSONBody as a SecurityTimelineAPIBulkCreateAlertNotesByNotes
+func (t BulkCreateAlertNotesJSONBody) AsSecurityTimelineAPIBulkCreateAlertNotesByNotes() (SecurityTimelineAPIBulkCreateAlertNotesByNotes, error) {
+	var body SecurityTimelineAPIBulkCreateAlertNotesByNotes
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityTimelineAPIBulkCreateAlertNotesByNotes overwrites any union data inside the BulkCreateAlertNotesJSONBody as the provided SecurityTimelineAPIBulkCreateAlertNotesByNotes
+func (t *BulkCreateAlertNotesJSONBody) FromSecurityTimelineAPIBulkCreateAlertNotesByNotes(v SecurityTimelineAPIBulkCreateAlertNotesByNotes) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecurityTimelineAPIBulkCreateAlertNotesByNotes performs a merge with any union data inside the BulkCreateAlertNotesJSONBody, using the provided SecurityTimelineAPIBulkCreateAlertNotesByNotes
+func (t *BulkCreateAlertNotesJSONBody) MergeSecurityTimelineAPIBulkCreateAlertNotesByNotes(v SecurityTimelineAPIBulkCreateAlertNotesByNotes) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSecurityTimelineAPIBulkCreateAlertNotesByQuery returns the union data inside the BulkCreateAlertNotesJSONBody as a SecurityTimelineAPIBulkCreateAlertNotesByQuery
+func (t BulkCreateAlertNotesJSONBody) AsSecurityTimelineAPIBulkCreateAlertNotesByQuery() (SecurityTimelineAPIBulkCreateAlertNotesByQuery, error) {
+	var body SecurityTimelineAPIBulkCreateAlertNotesByQuery
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSecurityTimelineAPIBulkCreateAlertNotesByQuery overwrites any union data inside the BulkCreateAlertNotesJSONBody as the provided SecurityTimelineAPIBulkCreateAlertNotesByQuery
+func (t *BulkCreateAlertNotesJSONBody) FromSecurityTimelineAPIBulkCreateAlertNotesByQuery(v SecurityTimelineAPIBulkCreateAlertNotesByQuery) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSecurityTimelineAPIBulkCreateAlertNotesByQuery performs a merge with any union data inside the BulkCreateAlertNotesJSONBody, using the provided SecurityTimelineAPIBulkCreateAlertNotesByQuery
+func (t *BulkCreateAlertNotesJSONBody) MergeSecurityTimelineAPIBulkCreateAlertNotesByQuery(v SecurityTimelineAPIBulkCreateAlertNotesByQuery) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t BulkCreateAlertNotesJSONBody) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *BulkCreateAlertNotesJSONBody) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
 // AsSecurityTimelineAPIPlatformErrorResponse returns the union data inside the BulkCreateAlertNotes400JSONResponseBody as a SecurityTimelineAPIPlatformErrorResponse
 func (t BulkCreateAlertNotes400JSONResponseBody) AsSecurityTimelineAPIPlatformErrorResponse() (SecurityTimelineAPIPlatformErrorResponse, error) {
 	var body SecurityTimelineAPIPlatformErrorResponse
@@ -235258,9 +235399,11 @@ type ClientInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Creates one independent note on each listed alert. Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
+	// Creates one independent note on each alert. Send either `notes`, or `query` with `note`, not both.
+	// Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
 	// An alert may appear in only one `notes` entry, and all entries together may list at most 2000 alerts.
-	// Alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
+	// A `query` adds `note` to every alert it matches. A `query` that matches more than 2000 alerts is rejected and creates no notes.
+	// Listed alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
 	// An alert that already has 100 notes that are not attached to a timeline gets no note and is reported in `errors` with status code 403.
 	// A failure on one alert does not fail the request.
 	//
@@ -235279,9 +235422,11 @@ type ClientInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Creates one independent note on each listed alert. Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
+	// Creates one independent note on each alert. Send either `notes`, or `query` with `note`, not both.
+	// Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
 	// An alert may appear in only one `notes` entry, and all entries together may list at most 2000 alerts.
-	// Alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
+	// A `query` adds `note` to every alert it matches. A `query` that matches more than 2000 alerts is rejected and creates no notes.
+	// Listed alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
 	// An alert that already has 100 notes that are not attached to a timeline gets no note and is reported in `errors` with status code 403.
 	// A failure on one alert does not fail the request.
 	//
@@ -260811,9 +260956,11 @@ func (c *Client) PersistNoteRoute(ctx context.Context, body PersistNoteRouteJSON
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Creates one independent note on each listed alert. Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
+// Creates one independent note on each alert. Send either `notes`, or `query` with `note`, not both.
+// Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
 // An alert may appear in only one `notes` entry, and all entries together may list at most 2000 alerts.
-// Alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
+// A `query` adds `note` to every alert it matches. A `query` that matches more than 2000 alerts is rejected and creates no notes.
+// Listed alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
 // An alert that already has 100 notes that are not attached to a timeline gets no note and is reported in `errors` with status code 403.
 // A failure on one alert does not fail the request.
 //
@@ -260842,9 +260989,11 @@ func (c *Client) BulkCreateAlertNotesWithBody(ctx context.Context, contentType s
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Creates one independent note on each listed alert. Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
+// Creates one independent note on each alert. Send either `notes`, or `query` with `note`, not both.
+// Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
 // An alert may appear in only one `notes` entry, and all entries together may list at most 2000 alerts.
-// Alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
+// A `query` adds `note` to every alert it matches. A `query` that matches more than 2000 alerts is rejected and creates no notes.
+// Listed alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
 // An alert that already has 100 notes that are not attached to a timeline gets no note and is reported in `errors` with status code 403.
 // A failure on one alert does not fail the request.
 //
@@ -325586,9 +325735,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Creates one independent note on each listed alert. Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
+	// Creates one independent note on each alert. Send either `notes`, or `query` with `note`, not both.
+	// Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
 	// An alert may appear in only one `notes` entry, and all entries together may list at most 2000 alerts.
-	// Alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
+	// A `query` adds `note` to every alert it matches. A `query` that matches more than 2000 alerts is rejected and creates no notes.
+	// Listed alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
 	// An alert that already has 100 notes that are not attached to a timeline gets no note and is reported in `errors` with status code 403.
 	// A failure on one alert does not fail the request.
 	//
@@ -325607,9 +325758,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Creates one independent note on each listed alert. Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
+	// Creates one independent note on each alert. Send either `notes`, or `query` with `note`, not both.
+	// Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
 	// An alert may appear in only one `notes` entry, and all entries together may list at most 2000 alerts.
-	// Alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
+	// A `query` adds `note` to every alert it matches. A `query` that matches more than 2000 alerts is rejected and creates no notes.
+	// Listed alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
 	// An alert that already has 100 notes that are not attached to a timeline gets no note and is reported in `errors` with status code 403.
 	// A failure on one alert does not fail the request.
 	//
@@ -398903,9 +399056,11 @@ func (c *ClientWithResponses) PersistNoteRouteWithResponse(ctx context.Context, 
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Creates one independent note on each listed alert. Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
+// Creates one independent note on each alert. Send either `notes`, or `query` with `note`, not both.
+// Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
 // An alert may appear in only one `notes` entry, and all entries together may list at most 2000 alerts.
-// Alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
+// A `query` adds `note` to every alert it matches. A `query` that matches more than 2000 alerts is rejected and creates no notes.
+// Listed alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
 // An alert that already has 100 notes that are not attached to a timeline gets no note and is reported in `errors` with status code 403.
 // A failure on one alert does not fail the request.
 //
@@ -398930,9 +399085,11 @@ func (c *ClientWithResponses) BulkCreateAlertNotesWithBodyWithResponse(ctx conte
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Creates one independent note on each listed alert. Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
+// Creates one independent note on each alert. Send either `notes`, or `query` with `note`, not both.
+// Each `notes` entry adds its note to its own alerts, so different alerts can get different notes.
 // An alert may appear in only one `notes` entry, and all entries together may list at most 2000 alerts.
-// Alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
+// A `query` adds `note` to every alert it matches. A `query` that matches more than 2000 alerts is rejected and creates no notes.
+// Listed alerts that do not exist in the current space, or that the user cannot read, get no note and are reported in `errors` with status code 404.
 // An alert that already has 100 notes that are not attached to a timeline gets no note and is reported in `errors` with status code 403.
 // A failure on one alert does not fail the request.
 //
