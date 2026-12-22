@@ -63,7 +63,7 @@ func testWatchModel(id types.String) Data {
 		ID:                     id,
 		WatchID:                types.StringValue(testWatchID),
 		Active:                 types.BoolValue(false),
-		Trigger:                jsontypes.NewNormalizedValue(`{"schedule":{"cron":"0 0/1 * * * ?"}}`),
+		Trigger:                watchTriggerValue(`{"schedule":{"cron":"0 0/1 * * * ?"}}`),
 		Input:                  watcherJSONValue(`{"none":{}}`),
 		Condition:              watcherJSONValue(`{"always":{}}`),
 		Actions:                watcherJSONValue(`{}`),
