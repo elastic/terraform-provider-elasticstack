@@ -59,3 +59,18 @@ comment records this blocker for the next re-evaluation. Revisit if the upstream
 - Any Terraform-schema-visible change, and any change to `kbapi-schema-merging-v3`'s own scope
   (the `v3` opt-in, `transformRemoveAllOfObjectDefaults`, lenient union accessors, or the security
   detection rule slice-conversion fix).
+
+## Re-probe at implementation time
+
+Implemented against `github_ref` `544dfcf103869a13be24bcd4292821abcf4c024d` (the pin on `main` when the
+change was applied, which differs from the `cca2b0f…` ref probed during planning). Results, same
+method as above:
+
+| Transform | Diff size with transform disabled | Build result |
+|---|---|---|
+| `removeDuplicateOneOfRefs` | 0 lines, byte-identical | passes |
+| `transformRemoveAnyOfWhenOneOfPresent` | ~1.75k lines (1615 added, 135 removed) | passes |
+| `fixVisByValueConfig` | ~11.9k lines (3572 added, 8366 removed) | fails, 35 errors with `-gcflags=-e` |
+
+The earlier "11 errors" counted the 10 errors `go build` prints by default plus its
+`too many errors` line; `-gcflags=-e` shows the full count. Dispositions are unchanged.
