@@ -25,7 +25,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/acctest"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/fleet"
@@ -43,6 +42,8 @@ import (
 var (
 	minVersionOutput       = version.Must(version.NewVersion("8.6.0"))
 	minVersionOutputSpaces = version.Must(version.NewVersion("9.1.0"))
+	// write_to_logs_streams needs 9.2; the sync fields need 9.1.
+	minVersionOutputRemoteAllFields = version.Must(version.NewVersion("9.2.0"))
 )
 
 //go:embed testdata/TestAccResourceOutputElasticsearchFromSDK/create/main.tf
@@ -206,6 +207,7 @@ func TestAccResourceOutputLogstashFromSDK(t *testing.T) {
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "ssl.certificate_authorities.0", "placeholder-updated"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "ssl.certificate", "placeholder-updated"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "ssl.key", "placeholder-updated"),
+					checkOutputStoredValue("ssl.key", "placeholder-updated"),
 				),
 			},
 		},
@@ -238,6 +240,7 @@ func TestAccResourceOutputLogstash(t *testing.T) {
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "ssl.certificate_authorities.0", "placeholder"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "ssl.certificate", "placeholder"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "ssl.key", "placeholder"),
+					checkOutputStoredValue("ssl.key", "placeholder"),
 				),
 			},
 			{
@@ -257,6 +260,7 @@ func TestAccResourceOutputLogstash(t *testing.T) {
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "ssl.certificate_authorities.0", "placeholder-updated"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "ssl.certificate", "placeholder-updated"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "ssl.key", "placeholder-updated"),
+					checkOutputStoredValue("ssl.key", "placeholder-updated"),
 				),
 			},
 		},
@@ -366,28 +370,9 @@ func TestAccResourceOutputKafkaComplex(t *testing.T) {
 
 func TestAccResourceOutputRemoteElasticsearch(t *testing.T) {
 	acctest.SkipIfNotAcceptanceTest(t)
-	versionutils.SkipIfUnsupported(t, minVersionOutput, versionutils.FlavorAny)
+	versionutils.SkipIfUnsupported(t, minVersionOutputRemoteAllFields, versionutils.FlavorAny)
 
-	client, err := clients.NewAcceptanceTestingKibanaScopedClient()
-	require.NoError(t, err)
-	kibanaOapiClient := client.GetKibanaOapiClient()
-	remote := true
-	resp, err := kibanaOapiClient.API.PostFleetServiceTokensWithResponse(t.Context(), kbapi.PostFleetServiceTokensJSONRequestBody{
-		Remote: &remote,
-	})
-	require.NoError(t, err)
-	if resp == nil {
-		t.Skip("skipping remote output acceptance test: no response when creating remote service token")
-		return
-	}
-	if resp.JSON200 == nil || strings.TrimSpace(resp.JSON200.Value) == "" {
-		t.Skipf("skipping remote output acceptance test: unable to create remote service token (status=%d, body=%s)", resp.StatusCode(), string(resp.Body))
-	}
-	serviceToken := strings.Trim(strings.TrimSpace(resp.JSON200.Value), "\"")
-	if !strings.Contains(serviceToken, ":") {
-		t.Skipf("skipping remote output acceptance test: unexpected remote service token format (status=%d, body=%s)", resp.StatusCode(), string(resp.Body))
-	}
-
+	serviceToken := newRemoteServiceToken(t)
 	policyName := sdkacctest.RandString(22)
 
 	resource.Test(t, resource.TestCase{
@@ -406,6 +391,7 @@ func TestAccResourceOutputRemoteElasticsearch(t *testing.T) {
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "id", fmt.Sprintf("%s-remote-elasticsearch-output", policyName)),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "type", "remote_elasticsearch"),
 					resource.TestCheckResourceAttrSet("elasticstack_fleet_output.test_output", "service_token"),
+					checkOutputStoredValue("service_token", serviceToken),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "sync_integrations", "false"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "sync_uninstalled_integrations", "false"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "write_to_logs_streams", "false"),
@@ -424,6 +410,7 @@ func TestAccResourceOutputRemoteElasticsearch(t *testing.T) {
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "id", fmt.Sprintf("%s-remote-elasticsearch-output", policyName)),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "type", "remote_elasticsearch"),
 					resource.TestCheckResourceAttrSet("elasticstack_fleet_output.test_output", "service_token"),
+					checkOutputStoredValue("service_token", serviceToken),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "sync_integrations", "true"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "sync_uninstalled_integrations", "true"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_output.test_output", "write_to_logs_streams", "true"),
