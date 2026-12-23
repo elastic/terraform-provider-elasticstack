@@ -12,12 +12,6 @@ force resource replacement on change).
 - **THEN** Terraform SHALL plan an in-place update
 - **AND** SHALL NOT plan resource replacement
 
-#### Scenario: Attribute may be omitted
-
-- **GIVEN** a configuration that does not set `version`
-- **WHEN** the configuration is applied
-- **THEN** Terraform SHALL NOT report an error for the missing attribute
-
 ### Requirement: Write path sends `version` based on known state, not zero-value
 
 `buildPipelineBody` SHALL include `body["version"]` whenever the model's `Version` field is known
@@ -36,12 +30,12 @@ force resource replacement on change).
 - **WHEN** the create or update callback builds the request body
 - **THEN** `body["version"]` SHALL be absent from the request body
 
-### Requirement: Omitting `version` from an update clears the stored value
+### Requirement: Omitting `version` from an update omits it from the PUT
 
 Because `writeIngestPipeline` performs a full-document PUT for both create and update, a config that
-previously set `version` and is subsequently applied with `version` omitted SHALL result in the stored
-pipeline's `version` being cleared (absent on the next GET), and the resource's state SHALL reflect
-`version` as absent/null, not a leftover or zero value.
+previously set `version` and is subsequently applied with `version` omitted SHALL send a PUT body
+without `version`. Per the Elasticsearch docs this clears the stored value, so the next GET omits it
+and the resource's state SHALL reflect `version` as absent/null, not a leftover or zero value.
 
 #### Scenario: Apply with version, then apply without, clears the stored value
 

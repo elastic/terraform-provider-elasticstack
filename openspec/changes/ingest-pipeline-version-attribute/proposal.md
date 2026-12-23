@@ -8,7 +8,7 @@ marker, forcing that bookkeeping outside Terraform and risking drift (issue #178
 
 ## What Changes
 
-- Add an Optional, Computed-free `version` `Int64Attribute` to the resource schema, mirroring the
+- Add an Optional (not Computed) `version` `Int64Attribute` to the resource schema, mirroring the
   existing `version` attribute on `elasticstack_elasticsearch_index_template` and
   `elasticstack_elasticsearch_componenttemplate`, and the `metadata` optional-field pattern already on
   this same resource.
@@ -22,7 +22,7 @@ marker, forcing that bookkeeping outside Terraform and risking drift (issue #178
 - No client-level changes: `internal/clients/elasticsearch/ingest.go`'s PUT sends a raw `map[string]any`
   body and GET decodes into `models.IngestPipeline`, so both paths already pass through an added field
   once it exists in the body map / model struct.
-- Out of scope (per human direction): `if_version`-based optimistic-concurrency support on update. This
+- Out of scope: `if_version`-based optimistic-concurrency support on update. This
   proposal adds only the plain field.
 
 ## Capabilities
@@ -30,9 +30,9 @@ marker, forcing that bookkeeping outside Terraform and risking drift (issue #178
 ### Modified Capabilities
 
 - `ingest-pipeline-resource`: adds requirements for the `version` attribute's schema shape, write
-  behavior (including the zero-value and unset-clears-stored-value cases), read behavior, and the
-  acceptance-test coverage that validates all of this (unset-clears, zero-value round-trip, update,
-  out-of-band drift detection, and import of a pipeline created with `version` set).
+  behavior (including the zero-value and unset cases), read behavior, out-of-band drift detection, and
+  import of a pipeline created with `version` set. Acceptance-test coverage for these is planned in
+  `tasks.md`.
 
 ## Impact
 
@@ -41,8 +41,9 @@ marker, forcing that bookkeeping outside Terraform and risking drift (issue #178
   `internal/models/ingest.go` (`IngestPipeline.Version`).
 - **New tests** (implementation, not part of this proposal): extend
   `internal/elasticsearch/ingest/pipeline_test.go` with a `version` zero-value and round-trip case, a
-  strict unset-clears-stored-value test (apply with `version`, apply without, assert absence in state
-  and in a direct API `GET`, then an empty plan), an out-of-band drift-detection test modeled on
+  strict unset test (extending `TestAccResourceIngestPipeline_unsetOptionals`: apply with `version`,
+  apply without, assert absence in state and in a direct API `GET`, then an empty plan), an
+  out-of-band drift-detection test modeled on
   `TestAccResourceSecurityRoleDetectsOutOfBandDrift`
   (`internal/elasticsearch/security/role/acc_test.go:327-381`), and an extension of the existing import
   step to cover a pipeline created with `version` set.

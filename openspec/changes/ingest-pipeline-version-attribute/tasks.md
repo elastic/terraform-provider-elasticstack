@@ -21,7 +21,7 @@
 - [ ] 3.1 Add a `version` zero-value and round-trip case: create with `version = 0`, assert
       `resource.TestCheckResourceAttr(resourceName, "version", "0")`; update to a non-zero value,
       assert the new value and that it does not force replacement
-- [ ] 3.2 Add a strict unset-clears-stored-value test: apply a config with `version` set, then apply a
+- [ ] 3.2 Extend `TestAccResourceIngestPipeline_unsetOptionals` with a strict `version` unset check: apply a config with `version` set, then apply a
       config with `version` omitted (a real apply, not `PlanOnly`); assert
       `resource.TestCheckNoResourceAttr(resourceName, "version")` on the second apply's state, assert a
       direct `elasticsearch.GetIngestPipeline` call against the pipeline also omits `version`, then add
@@ -31,11 +31,13 @@
 - [ ] 3.3 Add an out-of-band drift-detection test (new test function, modeled on
       `TestAccResourceSecurityRoleDetectsOutOfBandDrift`,
       `internal/elasticsearch/security/role/acc_test.go:327-381`): a `PreConfig` hook calls
-      `elasticsearch.PutIngestPipeline` directly to change only `version`, followed by a
+      `elasticsearch.PutIngestPipeline` directly with the full applied pipeline body (processors,
+      description, etc. — PUT replaces the whole document) and only `version` changed, followed by a
       `PlanOnly: true, ExpectNonEmptyPlan: true` step with a `TestCheckResourceAttr` on the drifted
       value
 - [ ] 3.4 Extend the existing import step in `TestAccResourceIngestPipeline` (`pipeline_test.go:76-84`)
-      to cover a pipeline created with `version` set, keeping `ImportStateVerify: true`
+      to cover a pipeline created with `version` set (add `version` to the `update` config directory the
+      import step reuses), keeping `ImportStateVerify: true`
 
 ## 4. ES version gate (conditional)
 
