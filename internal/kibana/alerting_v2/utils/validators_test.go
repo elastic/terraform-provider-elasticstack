@@ -160,6 +160,23 @@ func TestDurationValidatorAtLeast_enforcesMinimum(t *testing.T) {
 	})
 }
 
+func TestDurationValidator_enforcesKibanaLengthLimit(t *testing.T) {
+	t.Parallel()
+
+	t.Run("accepts 32 characters", func(t *testing.T) {
+		t.Parallel()
+		resp := validateString(t, utils.DurationValidator(), types.StringValue(strings.Repeat("0", 30)+"5m"))
+		require.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %v", resp.Diagnostics)
+	})
+
+	t.Run("rejects 33 characters", func(t *testing.T) {
+		t.Parallel()
+		resp := validateString(t, utils.DurationValidator(), types.StringValue(strings.Repeat("0", 31)+"5m"))
+		require.True(t, resp.Diagnostics.HasError())
+		require.Contains(t, resp.Diagnostics[0].Detail(), "at most 32 characters")
+	})
+}
+
 func TestDurationValidator_rejectsAmountsThatOverflow(t *testing.T) {
 	t.Parallel()
 

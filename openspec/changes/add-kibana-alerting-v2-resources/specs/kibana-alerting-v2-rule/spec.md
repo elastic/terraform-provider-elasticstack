@@ -346,7 +346,7 @@ Every field of the rule write body SHALL be a typed attribute or nested attribut
 
 ### Requirement: Duration attributes
 
-`schedule.every`, `schedule.lookback`, `state_transition.pending.timeframe`, and `state_transition.recovering.timeframe` SHALL accept only an unsigned integer followed by `ms`, `s`, `m`, `h`, `d`, or `w`, at most 365 days in total. `schedule.every` SHALL additionally be at least 5 seconds. Values SHALL be stored and sent exactly as written, without normalization.
+`schedule.every`, `schedule.lookback`, `state_transition.pending.timeframe`, and `state_transition.recovering.timeframe` SHALL accept only an unsigned integer followed by `ms`, `s`, `m`, `h`, `d`, or `w`, at most 365 days in total and at most 32 characters long. `schedule.every` SHALL additionally be at least 5 seconds. Values SHALL be stored and sent exactly as written, without normalization.
 
 #### Scenario: Malformed duration rejected at plan time
 

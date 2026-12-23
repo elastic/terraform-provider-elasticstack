@@ -51,6 +51,9 @@ var durationPattern = regexp.MustCompile(`^(\d+)(ms|s|m|h|d|w)$`)
 const (
 	durationGrammarDescription = "must be an unsigned integer followed by one of ms, s, m, h, d, or w (for example 5m)"
 	maxDuration                = 365 * 24 * time.Hour
+	// maxDurationLength mirrors Kibana's MAX_DURATION_LENGTH. Only a value
+	// padded with leading zeros can be this long and still be at most 365d.
+	maxDurationLength = 32
 )
 
 var durationUnits = map[string]time.Duration{
@@ -104,6 +107,10 @@ func (v durationValidator) ValidateString(_ context.Context, req validator.Strin
 	parsed, ok := parseDuration(value)
 	if !ok {
 		resp.Diagnostics.Append(validatordiag.InvalidAttributeValueMatchDiagnostic(req.Path, durationGrammarDescription, value))
+		return
+	}
+	if len(value) > maxDurationLength {
+		resp.Diagnostics.Append(validatordiag.InvalidAttributeValueDiagnostic(req.Path, "must be at most "+strconv.Itoa(maxDurationLength)+" characters long", value))
 		return
 	}
 	if parsed > maxDuration {
