@@ -17,15 +17,15 @@ All three probes used the same method: comment out the transform's registration 
 `transformers` slice in `generated/kbapi/transform_schema.go`, run
 `make -C generated/kbapi transform generate` against the pinned `github_ref`
 (`cca2b0fef5ff788f5c69343020619c82683163a1`, set in `generated/kbapi/Makefile`), and inspect the
-regenerated `kibana.gen.go` diff and build result. The `removeDuplicateOneOfRefs` and `fixVisByValueConfig`
-results were recorded as given by human direction. The `transformRemoveAnyOfWhenOneOfPresent` probe was
-re-run while reviewing this change, to resolve the check the first draft left open.
+regenerated `kibana.gen.go` diff and build result. All three probes were re-run while reviewing this change and reproduce the recorded outcomes (the
+`fixVisByValueConfig` line delta measured ~12.2k, not the ~14.7k first reported; the 11 build errors
+reproduced). Probe results are time-bound to the pinned `github_ref`: re-run them after a spec bump.
 
 | Transform | Diff size with transform disabled | Build result | Disposition |
 |---|---|---|---|
 | `removeDuplicateOneOfRefs` | 0 lines, byte-identical output | `go build ./...` passes | **Delete.** Dead code under `v3` with the pinned spec. |
 | `transformRemoveAnyOfWhenOneOfPresent` | ~1.8k lines (1616 added, 136 removed), all within `KibanaHTTPAPIsEsQueryCreateRuleBody*` | `go build ./...` passes | **Keep, document.** See below. |
-| `fixVisByValueConfig` | ~14.7k lines changed | `go build ./...` fails, 11 errors | **Keep, document.** |
+| `fixVisByValueConfig` | ~12.2k lines changed (3,690 added, 8,484 removed; re-measured while reviewing this change, the originally reported figure was ~14.7k) | `go build ./...` fails, 11 errors | **Keep, document.** |
 
 `removeDuplicateOneOfRefs`'s guarding comment points at the upstream issue it worked around
 (kibana#244264). That duplicate-`$ref` pattern is apparently no longer present in the pinned spec, or

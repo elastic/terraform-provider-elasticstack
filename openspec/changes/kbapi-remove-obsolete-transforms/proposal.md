@@ -16,7 +16,7 @@ diff the output, run `go build ./...`):
   `go build ./...` still passes, but every change is in `KibanaHTTPAPIsEsQueryCreateRuleBody*`, and
   `internal/kibana/alertingrule/validate.go` builds its es-query params validator from
   `kbapi.KibanaHTTPAPIsEsQueryCreateRuleBodyAlerting`. It is still required and stays, documented.
-- `fixVisByValueConfig`: disabling it changes about 14.7k generated lines and breaks the build with 11
+- `fixVisByValueConfig`: disabling it changes about 12.2k generated lines (3,690 added, 8,484 removed) and breaks the build with 11
   errors. It is still required and stays; its doc comment should record the probe result so a future
   re-evaluation doesn't start from zero.
 
@@ -39,7 +39,7 @@ any other provider code.
 
 ## Capabilities
 
-### Modified Capabilities
+### New Capabilities
 
 - `generated-kbapi-codegen`: Adds requirements for the disposition of `removeDuplicateOneOfRefs`,
   `transformRemoveAnyOfWhenOneOfPresent`, and `fixVisByValueConfig` under `schema-merging-behavior: v3`.
