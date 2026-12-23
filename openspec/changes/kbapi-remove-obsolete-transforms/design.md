@@ -28,8 +28,11 @@ reproduced). Probe results are time-bound to the pinned `github_ref`: re-run the
 | `fixVisByValueConfig` | ~12.2k lines changed (3,690 added, 8,484 removed; re-measured while reviewing this change, the originally reported figure was ~14.7k) | `go build ./...` fails, 11 errors | **Keep, document.** |
 
 `removeDuplicateOneOfRefs`'s guarding comment points at the upstream issue it worked around
-(kibana#244264). That duplicate-`$ref` pattern is apparently no longer present in the pinned spec, or
-`v3`'s merging already collapses it. Either way, the byte-identical result is the operative fact.
+(kibana#244264: duplicate `Security_Endpoint_Management_API_ResponseActionDetails` refs in a `oneOf`).
+That issue is closed by kibana PR #259900 (merged 2026-03-30), and the pinned `github_ref` is 16,314
+commits after that merge. A scan of the pinned `oas.yaml` finds no `oneOf` anywhere in
+`components.schemas` with a repeated `$ref`, so the transform has nothing left to remove. The
+byte-identical probe result is explained by the upstream fix, not by `v3` merging.
 
 ## Decision: keep `transformRemoveAnyOfWhenOneOfPresent`
 
