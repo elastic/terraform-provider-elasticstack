@@ -91,6 +91,67 @@ func Test_fromAPIKafkaModel_preservesNullSasl(t *testing.T) {
 	assert.True(t, result.Sasl.IsNull())
 }
 
+func Test_fromAPIKafkaModel_connectionTypeOnlyForAuthTypeNone(t *testing.T) {
+	plaintext := kbapi.KibanaHTTPAPIsOutputResponseKafkaConnectionTypePlaintext
+	encryption := kbapi.KibanaHTTPAPIsOutputResponseKafkaConnectionTypeEncryption
+
+	tests := []struct {
+		name           string
+		authType       kbapi.KibanaHTTPAPIsOutputResponseKafkaAuthType
+		connectionType *kbapi.KibanaHTTPAPIsOutputResponseKafkaConnectionType
+		want           types.String
+	}{
+		{
+			name:           "user_pass output saved by the Fleet UI with a connection_type",
+			authType:       kbapi.KibanaHTTPAPIsOutputResponseKafkaAuthTypeUserPass,
+			connectionType: &plaintext,
+			want:           types.StringNull(),
+		},
+		{
+			name:           "ssl output with a connection_type",
+			authType:       kbapi.KibanaHTTPAPIsOutputResponseKafkaAuthTypeSsl,
+			connectionType: &encryption,
+			want:           types.StringNull(),
+		},
+		{
+			name:           "auth_type none reads connection_type",
+			authType:       kbapi.KibanaHTTPAPIsOutputResponseKafkaAuthTypeNone,
+			connectionType: &encryption,
+			want:           types.StringValue("encryption"),
+		},
+		{
+			name:     "auth_type none without connection_type",
+			authType: kbapi.KibanaHTTPAPIsOutputResponseKafkaAuthTypeNone,
+			want:     types.StringNull(),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
+			model := outputModel{
+				Type:  types.StringValue("kafka"),
+				Kafka: mustKafkaObject(ctx, t, baseTestKafkaModel(ctx)),
+			}
+
+			diags := model.fromAPIKafkaModel(ctx, &kbapi.KibanaHTTPAPIsOutputResponseKafka{
+				Type:           kbapi.KibanaHTTPAPIsOutputResponseKafkaTypeKafka,
+				Name:           "Kafka Output",
+				Hosts:          []string{"kafka:9092"},
+				AuthType:       tt.authType,
+				ConnectionType: tt.connectionType,
+				Topic:          new("elastic-beats"),
+			})
+			require.False(t, diags.HasError())
+
+			var result outputKafkaModel
+			diags = model.Kafka.As(ctx, &result, basetypes.ObjectAsOptions{})
+			require.False(t, diags.HasError())
+			assert.Equal(t, tt.want, result.ConnectionType)
+		})
+	}
+}
+
 func Test_fromAPIKafkaModel_readsConfiguredSasl(t *testing.T) {
 	ctx := context.Background()
 

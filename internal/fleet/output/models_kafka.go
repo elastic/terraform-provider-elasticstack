@@ -322,8 +322,13 @@ func computeKafkaFields(ctx context.Context, kafkaModel outputKafkaModel, diags 
 	}
 }
 
-func readOutputKafkaConnectionType(value *kbapi.KibanaHTTPAPIsOutputResponseKafkaConnectionType) *string {
-	if value == nil {
+// readOutputKafkaConnectionType returns connection_type only for auth_type
+// "none", the only auth type that accepts it. Fleet keeps a connection_type
+// saved with another auth type (the Fleet UI always sends one) because an
+// update that omits it leaves it untouched; reading it would plan its removal
+// on every run and fail the apply with an inconsistent result.
+func readOutputKafkaConnectionType(authType kbapi.KibanaHTTPAPIsOutputResponseKafkaAuthType, value *kbapi.KibanaHTTPAPIsOutputResponseKafkaConnectionType) *string {
+	if value == nil || authType != kbapi.KibanaHTTPAPIsOutputResponseKafkaAuthTypeNone {
 		return nil
 	}
 
@@ -556,7 +561,7 @@ func (model *outputModel) fromAPIKafkaModel(ctx context.Context, data *kbapi.Kib
 		kafkaModel.CompressionLevel = types.Int64Null()
 	}
 	// Handle ConnectionType
-	kafkaModel.ConnectionType = types.StringPointerValue(readOutputKafkaConnectionType(data.ConnectionType))
+	kafkaModel.ConnectionType = types.StringPointerValue(readOutputKafkaConnectionType(data.AuthType, data.ConnectionType))
 	kafkaModel.Topic = types.StringPointerValue(data.Topic)
 	kafkaModel.Partition = types.StringPointerValue((*string)(data.Partition))
 	if data.RequiredAcks != nil {
