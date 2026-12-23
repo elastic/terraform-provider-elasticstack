@@ -57,6 +57,7 @@ func TestWriteIndexTemplate_Create(t *testing.T) {
 	existingTemplate := apiResponse{status: http.StatusOK, body: map[string]any{"index_templates": []any{
 		map[string]any{"name": testTemplateName, "index_template": map[string]any{"index_patterns": []string{"repro-*"}}},
 	}}}
+	lookupFailure := esErrorResponse(http.StatusInternalServerError, "exception", "lookup failed")
 
 	tests := []struct {
 		name         string
@@ -84,6 +85,13 @@ func TestWriteIndexTemplate_Create(t *testing.T) {
 			name:         "illegal argument for a template that is not there",
 			put:          esErrorResponse(http.StatusBadRequest, "illegal_argument_exception", conflictReason),
 			get:          &apiResponse{status: http.StatusNotFound, body: map[string]any{}},
+			wantSummary:  conflictReason,
+			wantGetCalls: 1,
+		},
+		{
+			name:         "illegal argument and the lookup fails",
+			put:          esErrorResponse(http.StatusBadRequest, "illegal_argument_exception", conflictReason),
+			get:          &lookupFailure,
 			wantSummary:  conflictReason,
 			wantGetCalls: 1,
 		},
