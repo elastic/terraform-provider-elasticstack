@@ -38,11 +38,6 @@ func updateOutput(ctx context.Context, client *clients.KibanaScopedClient, req e
 		return entitycore.KibanaWriteResult[outputModel]{}, diags
 	}
 
-	diags.Append(warnRemovedStoredValues(ctx, sec, req.Prior, planModel)...)
-	if diags.HasError() {
-		return entitycore.KibanaWriteResult[outputModel]{}, diags
-	}
-
 	body, d := planModel.toAPIUpdateModel(ctx, sec)
 	diags.Append(d...)
 	if diags.HasError() {
@@ -55,6 +50,16 @@ func updateOutput(ctx context.Context, client *clients.KibanaScopedClient, req e
 	if req.Prior != nil {
 		spaceID = req.Prior.GetSpaceID().ValueString()
 	}
+
+	if !sec.removalClears {
+		current, d := fleet.GetOutput(ctx, fleetClient, outputID, spaceID)
+		diags.Append(d...)
+		diags.Append(checkRemovedStoredValues(ctx, current, planModel)...)
+		if diags.HasError() {
+			return entitycore.KibanaWriteResult[outputModel]{}, diags
+		}
+	}
+
 	output, d := fleet.UpdateOutput(ctx, fleetClient, outputID, spaceID, body)
 	diags.Append(d...)
 	if diags.HasError() {

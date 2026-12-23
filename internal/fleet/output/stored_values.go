@@ -45,7 +45,7 @@ import (
 // Removing a stored value cannot be expressed safely on those versions: the
 // saved-object update merges nested objects and the request schema rejects
 // null, so the deleted value's reference stays whatever the request carries.
-// The resource warns when an update removes one.
+// The resource refuses an update that would remove one.
 
 // outputSecretsSupport records which output fields the connected stack
 // accepts under the request `secrets` object. The zero value sends every
@@ -166,39 +166,59 @@ func configuredStoredValueFields(ctx context.Context, model outputModel, diags *
 	return fields
 }
 
-// removedStoredValueFields returns the stored-value fields set in prior but
-// not in plan.
-func removedStoredValueFields(ctx context.Context, prior *outputModel, plan outputModel) ([]string, diag.Diagnostics) {
+// checkRemovedStoredValues returns an error when current, the output as Fleet
+// holds it, references a stored value that plan does not configure. It is only
+// needed on stacks that keep the reference after deleting the value. It
+// compares with Fleet rather than prior state because an imported output has
+// no stored values in state, and because removing a value that Fleet keeps in
+// the plain field is safe.
+func checkRemovedStoredValues(ctx context.Context, current *kbapi.OutputUnion, plan outputModel) diag.Diagnostics {
 	var diags diag.Diagnostics
-	if prior == nil {
-		return nil, diags
+	if current == nil {
+		return diags
 	}
+	raw, err := current.MarshalJSON()
+	if err != nil {
+		diags.AddError("Failed to read the output's stored values", err.Error())
+		return diags
+	}
+	var item struct {
+		Secrets struct {
+			Password     any `json:"password"`
+			ServiceToken any `json:"service_token"`
+			Ssl          struct {
+				Key any `json:"key"`
+			} `json:"ssl"`
+		} `json:"secrets"`
+	}
+	if err := json.Unmarshal(raw, &item); err != nil {
+		diags.AddError("Failed to read the output's stored values", err.Error())
+		return diags
+	}
+
 	planned := configuredStoredValueFields(ctx, plan, &diags)
 	var removed []string
-	for _, field := range configuredStoredValueFields(ctx, *prior, &diags) {
-		if !slices.Contains(planned, field) {
-			removed = append(removed, field)
+	for _, f := range []struct {
+		name   string
+		stored any
+	}{
+		{"kafka.password", item.Secrets.Password},
+		{"ssl.key", item.Secrets.Ssl.Key},
+		{"service_token", item.Secrets.ServiceToken},
+	} {
+		if f.stored != nil && !slices.Contains(planned, f.name) {
+			removed = append(removed, f.name)
 		}
 	}
-	return removed, diags
-}
-
-// warnRemovedStoredValues warns when an update removes a stored-value field
-// on a stack that keeps the output's reference to the deleted value.
-func warnRemovedStoredValues(ctx context.Context, sec outputSecretsSupport, prior *outputModel, plan outputModel) diag.Diagnostics {
-	if sec.removalClears {
-		return nil
-	}
-	removed, diags := removedStoredValueFields(ctx, prior, plan)
 	if len(removed) == 0 || diags.HasError() {
 		return diags
 	}
-	diags.AddWarning(
-		"Removed value may leave a dangling reference in Fleet",
-		fmt.Sprintf("This update removes %s. If Fleet keeps the value in its secret store, Kibana versions before %s delete "+
-			"the stored value but keep the output's reference to it, and agents using the output can fail to resolve it. "+
-			"Check the output's `secrets` in the Fleet API, or upgrade Kibana to %s or later before removing the value.",
-			strings.Join(removed, ", "), MinVersionOutputStoredValueRemovalClears, MinVersionOutputStoredValueRemovalClears),
+	diags.AddError(
+		"Cannot remove a value stored by Fleet on this Kibana version",
+		fmt.Sprintf("Fleet keeps %[1]s of this output in its secret store, and the configuration does not set it. "+
+			"Kibana versions before %[2]s delete the stored value but keep the output's reference to it, and agents using the output "+
+			"then fail. The output was not changed. Set %[1]s in the configuration, or upgrade Kibana to %[2]s or later before removing it.",
+			strings.Join(removed, ", "), MinVersionOutputStoredValueRemovalClears),
 	)
 	return diags
 }

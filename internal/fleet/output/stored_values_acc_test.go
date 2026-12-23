@@ -24,6 +24,7 @@ import (
 	"io"
 	"maps"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -165,6 +166,51 @@ func TestAccResourceOutputRemoteElasticsearchAdoptStoredValue(t *testing.T) {
 		uiBody: map[string]any{
 			"type":  "remote_elasticsearch",
 			"hosts": []string{"https://elasticsearch:9200"},
+		},
+	})
+}
+
+// TestAccResourceOutputLogstashRemoveStoredValue imports an output whose
+// ssl.key Fleet stores and applies a configuration without it. Kibana before
+// 9.5.7 would delete the value and keep the reference, so the update must fail.
+func TestAccResourceOutputLogstashRemoveStoredValue(t *testing.T) {
+	constraints, err := version.NewConstraint(fmt.Sprintf(">= %s, < %s", output.MinVersionOutputSecrets, output.MinVersionOutputStoredValueRemovalClears))
+	require.NoError(t, err)
+	versionutils.SkipIfUnsupportedConstraints(t, constraints, versionutils.FlavorStateful)
+
+	policyName := sdkacctest.RandString(22)
+	outputID := fmt.Sprintf("%s-logstash-output", policyName)
+	vars := config.Variables{"policy_name": config.StringVariable(policyName)}
+	tc := adoptStoredValueCase{
+		field:   "ssl.key",
+		uiValue: "ui-value",
+		uiBody: map[string]any{
+			"type":  "logstash",
+			"hosts": []string{"logstash:5044"},
+			"ssl":   map[string]any{"certificate": "placeholder"},
+		},
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceOutputDestroy,
+		Steps: []resource.TestStep{
+			{
+				PreConfig:                func() { createOutputWithStoredValue(t, tc, policyName, outputID) },
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("remove"),
+				ConfigVariables:          vars,
+				ResourceName:             outputResourceName,
+				ImportState:              true,
+				ImportStateId:            outputID,
+				ImportStatePersist:       true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("remove"),
+				ConfigVariables:          vars,
+				ExpectError:              regexp.MustCompile(`Cannot remove a value stored by Fleet`),
+			},
 		},
 	})
 }

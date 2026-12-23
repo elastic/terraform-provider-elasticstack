@@ -190,7 +190,7 @@ func TestRequest_withoutStoredValuesSendsNoSecrets(t *testing.T) {
 	}
 }
 
-func TestWarnRemovedStoredValues(t *testing.T) {
+func TestCheckRemovedStoredValues(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -211,36 +211,45 @@ func TestWarnRemovedStoredValues(t *testing.T) {
 	remoteWithToken.ServiceToken = types.StringValue(testSvcToken)
 	remoteWithoutToken := baseOutput(outputTypeRemoteElasticsearch, types.ObjectNull(getSslAttrTypes(ctx)))
 
-	keepsReference := outputSecretsSupport{base: true, sslKeyAllTypes: true}
-	clearsReference := outputSecretsSupport{base: true, sslKeyAllTypes: true, removalClears: true}
+	const (
+		storedPassword = `{"type":"kafka","secrets":{"password":{"id":"a"}}}`
+		storedSSLKey   = `{"type":"logstash","secrets":{"ssl":{"key":{"id":"a"}}}}`
+		storedToken    = `{"type":"remote_elasticsearch","secrets":{"service_token":{"id":"a"}}}`
+	)
 
 	cases := []struct {
-		name      string
-		sec       outputSecretsSupport
-		prior     *outputModel
+		name string
+		// current is the output as Fleet returns it; empty when not found.
+		current   string
 		plan      outputModel
 		wantField string
 	}{
-		{name: "kafka password removed warns", sec: keepsReference, prior: &withPassword, plan: withoutPassword, wantField: "kafka.password"},
-		{name: "ssl.key removed warns", sec: keepsReference, prior: &logstashWithKey, plan: logstashWithoutKey, wantField: "ssl.key"},
-		{name: "service_token removed warns", sec: keepsReference, prior: &remoteWithToken, plan: remoteWithoutToken, wantField: "service_token"},
-		{name: "removal is silent when Fleet clears the reference", sec: clearsReference, prior: &withPassword, plan: withoutPassword},
-		{name: "kept value is silent", sec: keepsReference, prior: &withPassword, plan: withPassword},
-		{name: "added value is silent", sec: keepsReference, prior: &withoutPassword, plan: withPassword},
-		{name: "create is silent", sec: keepsReference, prior: nil, plan: withoutPassword},
+		{name: "stored kafka password removed", current: storedPassword, plan: withoutPassword, wantField: "kafka.password"},
+		{name: "stored ssl.key removed", current: storedSSLKey, plan: logstashWithoutKey, wantField: "ssl.key"},
+		{name: "stored service_token removed", current: storedToken, plan: remoteWithoutToken, wantField: "service_token"},
+		{name: "output type changed", current: storedPassword, plan: logstashWithKey, wantField: "kafka.password"},
+		{name: "kafka password kept", current: storedPassword, plan: withPassword},
+		{name: "ssl.key kept", current: storedSSLKey, plan: logstashWithKey},
+		{name: "service_token kept", current: storedToken, plan: remoteWithToken},
+		{name: "plain value removed", current: `{"type":"kafka","password":"plain"}`, plan: withoutPassword},
+		{name: "reference already cleared", current: `{"type":"kafka","secrets":{"password":null}}`, plan: withoutPassword},
+		{name: "output not found", plan: withoutPassword},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
-			diags := warnRemovedStoredValues(ctx, tc.sec, tc.prior, tc.plan)
-			require.False(t, diags.HasError(), "%v", diags)
+			var current *kbapi.OutputUnion
+			if tc.current != "" {
+				current = &kbapi.OutputUnion{}
+				require.NoError(t, current.UnmarshalJSON([]byte(tc.current)))
+			}
+			diags := checkRemovedStoredValues(ctx, current, tc.plan)
 			if tc.wantField == "" {
 				assert.Empty(t, diags)
 				return
 			}
 			require.Len(t, diags, 1)
-			assert.Equal(t, diag.SeverityWarning, diags[0].Severity())
-			assert.Equal(t, "Removed value may leave a dangling reference in Fleet", diags[0].Summary())
+			assert.Equal(t, diag.SeverityError, diags[0].Severity())
 			assert.Contains(t, diags[0].Detail(), tc.wantField)
 			assert.Contains(t, diags[0].Detail(), MinVersionOutputStoredValueRemovalClears.String())
 		})

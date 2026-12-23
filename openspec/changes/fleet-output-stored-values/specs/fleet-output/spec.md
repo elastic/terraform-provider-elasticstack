@@ -44,21 +44,33 @@ When none of `kafka.password`, `ssl.key` and `service_token` is configured, crea
 - **WHEN** the output is created or updated
 - **THEN** the request SHALL NOT carry a `secrets` object
 
-### Requirement: Warning when an update removes a stored value
+### Requirement: Removing a stored value fails where Kibana cannot clear it
 
-When an update removes `kafka.password`, `ssl.key` or `service_token` that the prior state set, and the connected stack is older than Kibana 9.5.7, the resource SHALL add a warning diagnostic naming the removed fields. Those versions delete a stored value the update removes but keep the output's reference to it, and no request can clear the reference.
+When the connected stack is older than Kibana 9.5.7, the resource SHALL read the output before an update. When Fleet holds a stored value for `kafka.password`, `ssl.key` or `service_token` that the configuration does not set, the resource SHALL return an error naming the fields and SHALL NOT send the update. Those versions delete a stored value the update removes but keep the output's reference to it, and no request can clear the reference.
 
 #### Scenario: Password removed on Kibana 9.5.6
 
-- **GIVEN** a Kafka output whose prior state sets `kafka.password`, on Kibana 9.5.6
+- **GIVEN** a Kafka output whose password Fleet keeps in its secret store, on Kibana 9.5.6
 - **WHEN** the configuration no longer sets `password` and the output is updated
-- **THEN** the update SHALL succeed with a warning naming `kafka.password`
+- **THEN** the update SHALL fail with an error naming `kafka.password`, and the output SHALL be unchanged
+
+#### Scenario: Imported output with a stored value
+
+- **GIVEN** an imported output whose `ssl.key` Fleet stores and which is therefore null in state, on a stack older than Kibana 9.5.7
+- **WHEN** the configuration does not set `ssl.key` and the output is updated
+- **THEN** the update SHALL fail with an error naming `ssl.key`
+
+#### Scenario: Plain value removed
+
+- **GIVEN** an output whose value Fleet keeps in the plain field, on a stack older than Kibana 9.5.7
+- **WHEN** the configuration no longer sets the value and the output is updated
+- **THEN** the resource SHALL send the update
 
 #### Scenario: Removal on Kibana 9.5.7 or later
 
-- **GIVEN** the same change on Kibana 9.5.7 or later
-- **WHEN** the output is updated
-- **THEN** the resource SHALL NOT add the warning
+- **GIVEN** an output with a stored value on Kibana 9.5.7 or later
+- **WHEN** the configuration no longer sets the value and the output is updated
+- **THEN** the resource SHALL send the update
 
 ## MODIFIED Requirements
 
