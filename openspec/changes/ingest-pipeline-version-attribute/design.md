@@ -53,7 +53,8 @@ include a real-apply test (not `PlanOnly`), added as a `version` step in
 `TestAccResourceIngestPipeline_unsetOptionals`, that: applies with `version` set,
 then applies a config with `version` omitted, then asserts **strict absence** of `version` in Terraform
 state (`TestCheckNoResourceAttr`, not the lenient `testCheckAttrZeroOrAbsent` helper used by
-`index_template`'s own partial coverage) **and** in a direct API `GET` against the pipeline, followed by
+`index_template`'s own partial coverage) **and** in the raw GET response body (the key must be absent, not merely nil after decoding into
+`*int64`, which would also accept an explicit `"version": null`), followed by
 an empty-plan (`PlanOnly: true, ExpectNonEmptyPlan: false`) step to confirm no further drift. If this
 assertion fails against the live test cluster, that is a finding for the implementer to raise, not a
 license to weaken the test to the lenient helper.

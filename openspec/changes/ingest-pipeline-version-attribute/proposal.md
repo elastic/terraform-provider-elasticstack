@@ -42,7 +42,7 @@ marker, forcing that bookkeeping outside Terraform and risking drift (issue #178
 - **New tests** (implementation, not part of this proposal): extend
   `internal/elasticsearch/ingest/pipeline_test.go` with a `version` zero-value and round-trip case, a
   strict unset test (extending `TestAccResourceIngestPipeline_unsetOptionals`: apply with `version`,
-  apply without, assert absence in state and in a direct API `GET`, then an empty plan), an
+  apply without, assert absence in state and that the raw GET response has no `version` key, then an empty plan), an
   out-of-band drift-detection test modeled on
   `TestAccResourceSecurityRoleDetectsOutOfBandDrift`
   (`internal/elasticsearch/security/role/acc_test.go:327-381`), and an extension of the existing import
@@ -56,7 +56,10 @@ marker, forcing that bookkeeping outside Terraform and risking drift (issue #178
   different feature, tracked separately if ever wanted); any change to `deprecated` or
   `field_access_pattern` (other undocumented-in-provider pipeline fields, unrelated to this issue); any
   Elasticsearch minimum-version gate (see `design.md` for the provisional no-gate decision).
-- **Backward compatibility**: purely additive — a new Optional attribute with no default and no plan
-  modifier. Existing configs without `version` are unaffected; existing state gains an always-null
-  `version` on next refresh, consistent with how other Optional attributes were added to this resource
-  (e.g. `metadata`).
+- **Backward compatibility**: the schema change is additive — a new Optional attribute with no default
+  and no plan modifier — and needs no state upgrader. One upgrade case needs care: a pipeline whose
+  `version` was already set outside Terraform (e.g. by an external system) will have that value read
+  into state on the next refresh. If the config omits `version`, the next plan proposes clearing it, and
+  applying does so. Users who want to keep an existing remote `version` must add it to their config
+  before upgrading. This is documented in the attribute's description and the generated docs
+  (`tasks.md` 1.3, 6.1). Pipelines with no stored `version` see no change (state stays null).

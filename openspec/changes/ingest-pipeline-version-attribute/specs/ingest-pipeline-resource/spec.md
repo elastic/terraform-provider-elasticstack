@@ -1,3 +1,18 @@
+## MODIFIED Requirements
+
+### Requirement: Ingest pipeline resource uses the entitycore envelope
+The `elasticstack_elasticsearch_ingest_pipeline` resource SHALL be implemented on the Terraform Plugin Framework and SHALL embed `*entitycore.ElasticsearchResource[Data]`. The resource SHALL satisfy `resource.Resource`, `resource.ResourceWithConfigure`, and `resource.ResourceWithImportState`.
+
+#### Scenario: Resource is registered as a Plugin Framework resource
+- **WHEN** the provider initializes
+- **THEN** `elasticstack_elasticsearch_ingest_pipeline` SHALL be registered as a Plugin Framework resource
+- **AND** it SHALL be constructed via `entitycore.NewElasticsearchResource[Data]`
+
+#### Scenario: Schema includes injected connection block
+- **WHEN** the schema factory returns a schema without `elasticsearch_connection`
+- **THEN** the envelope's `Schema` method SHALL inject the connection block
+- **AND** all other attributes SHALL match the legacy SDK schema shape, except for the additional optional `version` attribute
+
 ## ADDED Requirements
 
 ### Requirement: Schema exposes an optional `version` attribute
@@ -42,7 +57,7 @@ and the resource's state SHALL reflect `version` as absent/null, not a leftover 
 - **GIVEN** a pipeline previously applied with `version` set to a known value
 - **WHEN** a config omitting `version` is applied
 - **THEN** the resulting Terraform state SHALL have `version` strictly absent
-- **AND** a direct GET against the pipeline SHALL also omit the `version` field
+- **AND** the raw GET response for the pipeline SHALL NOT contain a `version` key (an explicit `"version": null` does not satisfy this)
 - **AND** a subsequent plan SHALL be empty
 
 ### Requirement: Read path reflects the server's `version` field
