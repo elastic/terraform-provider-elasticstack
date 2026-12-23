@@ -1525,10 +1525,10 @@ Exhibit B - “Incompatible With Secondary Licenses” Notice
 --------------------------------------------------------------------------------
 
 Dependency : github.com/hashicorp/hcl/v2
-Version: v2.25.0
+Version: v2.26.0
 Licence type (autodetected): MPL-2.0
 
-Contents of probable licence file $GOMODCACHE/github.com/hashicorp/hcl/v2@v2.25.0/LICENSE:
+Contents of probable licence file $GOMODCACHE/github.com/hashicorp/hcl/v2@v2.26.0/LICENSE:
 
 Copyright IBM Corp. 2014, 2026
 
