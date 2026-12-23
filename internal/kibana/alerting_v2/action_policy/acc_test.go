@@ -121,14 +121,18 @@ func TestAccResourceAlertingV2ActionPolicy(t *testing.T) {
 				ImportStateVerify:        true,
 			},
 			{
+				// The replacement is created disabled, so a server that honoured
+				// enabled only on replace would fail here.
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("policy"),
-				ConfigVariables:          variables(replacementID, name+"-updated", true),
+				ConfigVariables:          variables(replacementID, name+"-updated", false),
 				ConfigPlanChecks:         expectActionThenEmptyPlan(plancheck.ResourceActionDestroyBeforeCreate),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceAddr, "id", "default/"+replacementID),
 					resource.TestCheckResourceAttr(resourceAddr, "action_policy_id", replacementID),
+					resource.TestCheckResourceAttr(resourceAddr, "enabled", "false"),
 					checkServerAbsent("default", policyID),
+					checkServerEnabled("default", replacementID, false),
 				),
 			},
 		},
