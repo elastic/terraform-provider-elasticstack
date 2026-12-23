@@ -3,55 +3,48 @@
 ### Requirement: `removeDuplicateOneOfRefs` is removed
 
 `generated/kbapi/transform_schema.go` SHALL NOT define or register a `removeDuplicateOneOfRefs`
-transform (or its node-level helper, `removeDuplicateOneOfRefsFromNode`).
+transform (or its node-level helper, `removeDuplicateOneOfRefsFromNode`), and
+`generated/kbapi/transform_schema_test.go` SHALL NOT contain `TestRemoveDuplicateOneOfRefsFromNode`.
 
 #### Scenario: Transform absent from the registered list
 
 - **WHEN** `generated/kbapi/transform_schema.go`'s `transformers` slice is inspected
 - **THEN** it SHALL NOT contain `removeDuplicateOneOfRefs`
 
-#### Scenario: Removal is a no-op for the generated client
+#### Scenario: Removal leaves the generated client unchanged
 
 - **GIVEN** the pinned Kibana spec (`generated/kbapi/Makefile`'s `github_ref`)
 - **WHEN** `make -C generated/kbapi all` runs with `removeDuplicateOneOfRefs` absent
-- **THEN** the regenerated `generated/kbapi/kibana.gen.go` SHALL be byte-identical to the version
-  generated with the transform present
+- **THEN** the regenerated `generated/kbapi/kibana.gen.go` SHALL be byte-identical to the committed
+  version (`git diff --exit-code generated/kbapi/kibana.gen.go` reports no change)
 
-### Requirement: `transformRemoveAnyOfWhenOneOfPresent` removal is conditional on a no-impact check
+### Requirement: `transformRemoveAnyOfWhenOneOfPresent` stays registered with a doc comment recording why
 
-`generated/kbapi/transform_schema.go` SHALL delete `transformRemoveAnyOfWhenOneOfPresent` only if
-regenerating with it disabled (a) changes no type that `internal/` code references and (b) leaves the
-kbapi transform unit tests and `go test ./... -skip '^TestAcc'` passing unmodified. If either check
-fails, the transform SHALL stay registered, unchanged, with a doc comment naming the specific type or
-test that failed.
+`generated/kbapi/transform_schema.go` SHALL keep `transformRemoveAnyOfWhenOneOfPresent` registered in
+the `transformers` slice, unchanged. Disabling it regenerates the es-query rule params types
+(`KibanaHTTPAPIsEsQueryCreateRuleBodyAlerting.Params.*`) with a different shape, and
+`internal/kibana/alertingrule/validate.go` builds its es-query params validator from
+`kbapi.KibanaHTTPAPIsEsQueryCreateRuleBodyAlerting`. The definition's doc comment SHALL state this
+reason.
 
-#### Scenario: Diff is provider-inert and tests pass — transform removed
+#### Scenario: Transform still registered
 
-- **GIVEN** the pinned Kibana spec
-- **WHEN** `generated/kbapi/kibana.gen.go` is regenerated with `transformRemoveAnyOfWhenOneOfPresent`
-  disabled
-- **AND** none of the changed or removed type names in the diff are referenced under `internal/`
-- **AND** the kbapi transform unit tests and `go test ./... -skip '^TestAcc'` pass unmodified
-- **THEN** `transformRemoveAnyOfWhenOneOfPresent` and its registration SHALL be deleted from
-  `generated/kbapi/transform_schema.go`
+- **WHEN** `generated/kbapi/transform_schema.go`'s `transformers` slice is inspected
+- **THEN** it SHALL contain `transformRemoveAnyOfWhenOneOfPresent`
 
-#### Scenario: Diff touches a referenced type or breaks a test — transform kept and documented
+#### Scenario: Doc comment records the blocker
 
-- **GIVEN** the pinned Kibana spec
-- **WHEN** `generated/kbapi/kibana.gen.go` is regenerated with `transformRemoveAnyOfWhenOneOfPresent`
-  disabled
-- **AND** at least one changed or removed type in the diff is referenced under `internal/`, or the
-  kbapi transform unit tests or `go test ./... -skip '^TestAcc'` fail
-- **THEN** `transformRemoveAnyOfWhenOneOfPresent` SHALL remain registered in the `transformers` slice,
-  unchanged
-- **AND** a doc comment above its definition SHALL name the specific type or test whose breakage
-  blocked removal
+- **WHEN** the doc comment directly above `transformRemoveAnyOfWhenOneOfPresent`'s definition is read
+- **THEN** it SHALL name `KibanaHTTPAPIsEsQueryCreateRuleBodyAlerting` (the provider-referenced type
+  whose generated shape changes) and `internal/kibana/alertingrule/validate.go`
+- **AND** it SHALL state the `github_ref` the probe was measured against
 
 ### Requirement: `fixVisByValueConfig` stays registered with a doc comment recording why
 
 `generated/kbapi/transform_schema.go` SHALL keep `fixVisByValueConfig` registered in the
-`transformers` slice, unchanged. Its doc comment SHALL record that disabling it changes approximately
-14.7k generated lines and breaks `go build ./...` with 11 errors.
+`transformers` slice, unchanged. Its doc comment SHALL record that disabling it changes a large part of
+the generated client (approximately 14.7k lines) and breaks `go build ./...` (11 errors), and the
+`github_ref` those figures were measured against.
 
 #### Scenario: Transform still registered
 
@@ -61,5 +54,16 @@ test that failed.
 #### Scenario: Doc comment records the probe result
 
 - **WHEN** the doc comment directly above `fixVisByValueConfig`'s definition is read
-- **THEN** it SHALL state that disabling the transform changes approximately 14.7k generated lines and
-  breaks `go build ./...` with 11 errors
+- **THEN** it SHALL state that disabling the transform breaks `go build ./...`
+- **AND** it SHALL state the approximate generated-line delta, error count, and `github_ref`
+
+### Requirement: Remaining transforms and provider code are unchanged
+
+This change SHALL NOT modify any other registered transform, any non-generated provider code, or any
+Terraform-schema-visible behavior. After it is applied, `make kbapi-transform-test` and
+`go build ./...` SHALL pass.
+
+#### Scenario: Transform tests and build pass
+
+- **WHEN** `make kbapi-transform-test` and `go build ./...` run after the change is applied
+- **THEN** both SHALL succeed
