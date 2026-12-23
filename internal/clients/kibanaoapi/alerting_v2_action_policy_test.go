@@ -159,9 +159,10 @@ func TestPutAlertingV2ActionPolicy_errorStatuses(t *testing.T) {
 	t.Parallel()
 
 	for name, tc := range map[string]struct {
-		status       int
-		body         string
-		wantInDetail string
+		status        int
+		body          string
+		wantInSummary string
+		wantInDetail  string
 	}{
 		"400 surfaces message": {
 			status:       http.StatusBadRequest,
@@ -169,8 +170,26 @@ func TestPutAlertingV2ActionPolicy_errorStatuses(t *testing.T) {
 			wantInDetail: "destinations must not be empty",
 		},
 		"503 names advanced setting": {status: http.StatusServiceUnavailable, body: `{"code":"ALERTING_DISABLED","error":"Service Unavailable","message":"disabled"}`, wantInDetail: "alerting:v2:enabled"},
-		"201 without body":           {status: http.StatusCreated, wantInDetail: "API returned 201"},
-		"200 without body":           {status: http.StatusOK, wantInDetail: "API returned 200"},
+		"403 surfaces the licence code": {
+			status:        http.StatusForbidden,
+			body:          `{"code":"ACTION_POLICY_LICENSE_NOT_SUPPORTED","error":"Forbidden","message":"Action policies require an active enterprise license"}`,
+			wantInSummary: "ACTION_POLICY_LICENSE_NOT_SUPPORTED",
+			wantInDetail:  "require an active enterprise license",
+		},
+		"400 surfaces the Cloud API key code": {
+			status:        http.StatusBadRequest,
+			body:          `{"code":"ACTION_POLICY_CLOUD_API_KEY_NOT_SUPPORTED","error":"Bad Request","message":"Cannot use a Cloud API key to create or update action policy \"oncall\"."}`,
+			wantInSummary: "ACTION_POLICY_CLOUD_API_KEY_NOT_SUPPORTED",
+			wantInDetail:  "Cannot use a Cloud API key",
+		},
+		"409 surfaces the conflict code": {
+			status:        http.StatusConflict,
+			body:          `{"code":"ACTION_POLICY_ALREADY_EXISTS","error":"Conflict","message":"Action policy with id \"oncall\" already exists"}`,
+			wantInSummary: "HTTP 409 ACTION_POLICY_ALREADY_EXISTS",
+			wantInDetail:  "already exists",
+		},
+		"201 without body": {status: http.StatusCreated, wantInDetail: "API returned 201"},
+		"200 without body": {status: http.StatusOK, wantInDetail: "API returned 200"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -180,6 +199,7 @@ func TestPutAlertingV2ActionPolicy_errorStatuses(t *testing.T) {
 
 			require.False(t, ambiguous)
 			require.True(t, diags.HasError())
+			require.Contains(t, diags[0].Summary(), tc.wantInSummary)
 			require.Contains(t, diags[0].Detail(), tc.wantInDetail)
 		})
 	}

@@ -43,7 +43,8 @@ func getSchema(_ context.Context) schema.Schema {
 			},
 			"action_policy_id": schema.StringAttribute{
 				MarkdownDescription: "Identifier of the action policy within the space: 1-150 characters of letters, digits, underscores, or hyphens. A UUID is generated when omitted. " +
-					"Changing it forces a new resource. Ids appear in URLs and logs, so keep them free of sensitive data.",
+					"Changing it forces a new resource. Avoid reusing the id of a deleted policy: the new policy inherits its execution history and throttling state. " +
+					"Ids appear in URLs and logs, so keep them free of sensitive data.",
 				Optional:   true,
 				Computed:   true,
 				Validators: []validator.String{utils.EntityIDValidator()},
@@ -98,9 +99,10 @@ func getSchema(_ context.Context) schema.Schema {
 				Optional: true,
 				Attributes: map[string]schema.Attribute{
 					"tags": schema.ListAttribute{
-						MarkdownDescription: "Routing tags to match: the policy applies to alerts from any rule whose `metadata.routing_tags` include at least one of them. 1-50 items of 1-128 characters.",
-						Optional:            true,
-						ElementType:         types.StringType,
+						MarkdownDescription: "Routing tags to match: the policy applies to alerts whose routing tags include at least one of them. " +
+							"Kibana reads them from the latest alert event and falls back to the rule's current `metadata.routing_tags` when the event has none. 1-50 items of 1-128 characters.",
+						Optional:    true,
+						ElementType: types.StringType,
 						Validators: []validator.List{
 							utils.NonEmptyListValidator(),
 							listvalidator.SizeAtMost(50),
@@ -140,7 +142,8 @@ func getSchema(_ context.Context) schema.Schema {
 			},
 			"throttle": schema.SingleNestedAttribute{
 				MarkdownDescription: "How often notifications are sent. With `per_alert` grouping (or no grouping) the strategy must be `on_status_change`, `per_status_interval`, or `every_time`; " +
-					"with `all` or `per_field` grouping it must be `time_interval` or `every_time`.",
+					"with `all` or `per_field` grouping it must be `time_interval` or `every_time`. " +
+					"Omitted means notify on status changes with `per_alert` grouping, and on every evaluation with `all` or `per_field` grouping.",
 				Optional: true,
 				Attributes: map[string]schema.Attribute{
 					"strategy": schema.StringAttribute{

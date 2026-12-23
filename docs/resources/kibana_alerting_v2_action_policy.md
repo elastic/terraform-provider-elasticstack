@@ -4,20 +4,23 @@ page_title: "elasticstack_kibana_alerting_v2_action_policy Resource - terraform-
 subcategory: "Kibana"
 description: |-
   Creates and manages a Kibana Alerting v2 action policy https://www.elastic.co/docs/api/doc/kibana/group/endpoint-alerting-v2: it selects alerts produced by Alerting v2 rules and dispatches notifications for them to destinations such as workflows.
-  Prerequisites. The target Elastic Stack must be version 9.7.0 or later and the Alerting v2 engine must be enabled in the target space through the alerting:v2:enabled Kibana advanced setting. Requests against a space where the engine is disabled fail with a diagnostic naming that setting.
+  Prerequisites. The target Elastic Stack must be version 9.7.0 or later and the Alerting v2 engine must be enabled in the target space through the alerting:v2:enabled Kibana advanced setting. Requests against a space where the engine is disabled fail with a diagnostic naming that setting. Creating, updating, and enabling an action policy requires an active Enterprise license; without one the apply fails with ACTION_POLICY_LICENSE_NOT_SUPPORTED, while reading and destroying existing policies still work. The provider's credentials need the Kibana privileges to write action policies and to read rules.
+  Credentials. Kibana runs a policy with an API key taken from the credentials that last created or updated it, so the provider's credentials decide what the policy can do. With username and password, Kibana issues a new key for that user on every create and update. With an Elasticsearch API key, the policy stores that same key: if the key is later revoked or expires, the policy stops dispatching until the resource is updated or replaced with valid credentials. A Cloud API key is rejected with ACTION_POLICY_CLOUD_API_KEY_NOT_SUPPORTED.
   Update semantics. Create and update both issue a single PUT whose body is built entirely from the configuration, so every apply is a full replacement of the policy's configuration (last write wins): attributes removed from the configuration are removed server-side, and edits made in the Kibana UI between a refresh and an apply are overwritten. enabled is always sent, so a policy is created in, or replaced into, the configured state in one request.
-  Managed scope. Snooze state (snoozed_until), the policy's API key, and the actors that created or last updated it are runtime state and are not exposed. Snoozing a policy in Kibana does not cause drift.
+  Managed scope. Snooze state (snoozed_until), the policy's API key, and the actors that created or last updated it are runtime state and are not exposed. Snoozing a policy in Kibana does not cause drift, and an apply leaves the snooze in place.
 ---
 
 # elasticstack_kibana_alerting_v2_action_policy (Resource)
 
 Creates and manages a Kibana [Alerting v2 action policy](https://www.elastic.co/docs/api/doc/kibana/group/endpoint-alerting-v2): it selects alerts produced by Alerting v2 rules and dispatches notifications for them to destinations such as workflows.
 
-**Prerequisites.** The target Elastic Stack must be version 9.7.0 or later and the Alerting v2 engine must be enabled in the target space through the `alerting:v2:enabled` Kibana advanced setting. Requests against a space where the engine is disabled fail with a diagnostic naming that setting.
+**Prerequisites.** The target Elastic Stack must be version 9.7.0 or later and the Alerting v2 engine must be enabled in the target space through the `alerting:v2:enabled` Kibana advanced setting. Requests against a space where the engine is disabled fail with a diagnostic naming that setting. Creating, updating, and enabling an action policy requires an active Enterprise license; without one the apply fails with `ACTION_POLICY_LICENSE_NOT_SUPPORTED`, while reading and destroying existing policies still work. The provider's credentials need the Kibana privileges to write action policies and to read rules.
+
+**Credentials.** Kibana runs a policy with an API key taken from the credentials that last created or updated it, so the provider's credentials decide what the policy can do. With username and password, Kibana issues a new key for that user on every create and update. With an Elasticsearch API key, the policy stores that same key: if the key is later revoked or expires, the policy stops dispatching until the resource is updated or replaced with valid credentials. A Cloud API key is rejected with `ACTION_POLICY_CLOUD_API_KEY_NOT_SUPPORTED`.
 
 **Update semantics.** Create and update both issue a single `PUT` whose body is built entirely from the configuration, so every apply is a full replacement of the policy's configuration (last write wins): attributes removed from the configuration are removed server-side, and edits made in the Kibana UI between a refresh and an apply are overwritten. `enabled` is always sent, so a policy is created in, or replaced into, the configured state in one request.
 
-**Managed scope.** Snooze state (`snoozed_until`), the policy's API key, and the actors that created or last updated it are runtime state and are not exposed. Snoozing a policy in Kibana does not cause drift.
+**Managed scope.** Snooze state (`snoozed_until`), the policy's API key, and the actors that created or last updated it are runtime state and are not exposed. Snoozing a policy in Kibana does not cause drift, and an apply leaves the snooze in place.
 ## Example Usage
 
 ```terraform
@@ -94,14 +97,14 @@ resource "elasticstack_kibana_alerting_v2_action_policy" "prod_web" {
 
 ### Optional
 
-- `action_policy_id` (String) Identifier of the action policy within the space: 1-150 characters of letters, digits, underscores, or hyphens. A UUID is generated when omitted. Changing it forces a new resource. Ids appear in URLs and logs, so keep them free of sensitive data.
+- `action_policy_id` (String) Identifier of the action policy within the space: 1-150 characters of letters, digits, underscores, or hyphens. A UUID is generated when omitted. Changing it forces a new resource. Avoid reusing the id of a deleted policy: the new policy inherits its execution history and throttling state. Ids appear in URLs and logs, so keep them free of sensitive data.
 - `description` (String) Human-readable description of the action policy. 1-1024 characters, without leading or trailing whitespace (wrap a heredoc in `chomp()`).
 - `enabled` (Boolean) Whether the action policy is enabled. A disabled policy is saved but not applied to alerts. Always sent, so a policy is created in or replaced into the configured state in one request.
 - `grouping` (Attributes) How matched alerts are batched into notifications. Omitted means one notification per alert (`per_alert`). (see [below for nested schema](#nestedatt--grouping))
 - `kibana_connection` (Block List) Kibana connection configuration block. (see [below for nested schema](#nestedblock--kibana_connection))
 - `matcher` (Attributes) Selects the alerts this policy applies to. Omit it for a catch-all policy that applies to every alert. When set, at least one of `tags` and `expression` is required; when both are set, an alert must match both. (see [below for nested schema](#nestedatt--matcher))
 - `space_id` (String) An identifier for the space. If space_id is not provided, the default space is used.
-- `throttle` (Attributes) How often notifications are sent. With `per_alert` grouping (or no grouping) the strategy must be `on_status_change`, `per_status_interval`, or `every_time`; with `all` or `per_field` grouping it must be `time_interval` or `every_time`. (see [below for nested schema](#nestedatt--throttle))
+- `throttle` (Attributes) How often notifications are sent. With `per_alert` grouping (or no grouping) the strategy must be `on_status_change`, `per_status_interval`, or `every_time`; with `all` or `per_field` grouping it must be `time_interval` or `every_time`. Omitted means notify on status changes with `per_alert` grouping, and on every evaluation with `all` or `per_field` grouping. (see [below for nested schema](#nestedatt--throttle))
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only
@@ -152,7 +155,7 @@ Optional:
 Optional:
 
 - `expression` (String) KQL query evaluated against each alert, for example `data.host.name : web-*`. Supported fields are `alert_id`, `alert_status`, `group_hash`, `last_event_timestamp`, `severity`, and the rule's query output columns under `data.*`. Not parsed by the provider. 1-4096 characters, without leading or trailing whitespace.
-- `tags` (List of String) Routing tags to match: the policy applies to alerts from any rule whose `metadata.routing_tags` include at least one of them. 1-50 items of 1-128 characters.
+- `tags` (List of String) Routing tags to match: the policy applies to alerts whose routing tags include at least one of them. Kibana reads them from the latest alert event and falls back to the rule's current `metadata.routing_tags` when the event has none. 1-50 items of 1-128 characters.
 
 
 <a id="nestedatt--throttle"></a>
