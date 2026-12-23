@@ -21,8 +21,8 @@ import (
 	"context"
 	"encoding/json"
 	"strconv"
-	"unicode/utf8"
 
+	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/alerting_v2/utils"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/helpers/validatordiag"
@@ -73,7 +73,7 @@ func (artifactDataJSONObject) ValidateString(ctx context.Context, req validator.
 		return
 	}
 	for key := range object {
-		if length := utf8.RuneCountInString(key); length < 1 || length > maxArtifactDataKeyLength {
+		if length := utils.UTF16Length(key); length < 1 || length > maxArtifactDataKeyLength {
 			resp.Diagnostics.Append(validatordiag.InvalidAttributeValueDiagnostic(req.Path,
 				"must have top-level keys of 1-"+strconv.Itoa(maxArtifactDataKeyLength)+" characters", `key "`+key+`"`))
 			return

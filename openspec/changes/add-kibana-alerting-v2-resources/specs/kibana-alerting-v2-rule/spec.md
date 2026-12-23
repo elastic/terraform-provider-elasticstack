@@ -88,6 +88,7 @@ Notes:
 
 - `kibana_connection` and `timeouts` are injected by the Kibana resource envelope and are not part of the resource's own schema.
 - A duration string is an unsigned integer followed by one of `ms`, `s`, `m`, `h`, `d`, or `w`, for example `5m` or `250ms`.
+- String length limits count UTF-16 code units, as Kibana's validation does, so a character outside the Basic Multilingual Plane (most emoji) counts as two. A value over a limit is rejected at plan time.
 - Omitting an optional collection (`tags`, `routing_tags`, `grouping`, `artifacts`) or object (`breach`, `state_transition`) omits it from the request. An empty collection is a plan-time error because the API rejects empty arrays.
 
 ## ADDED Requirements
@@ -495,6 +496,22 @@ The rules are:
 - **GIVEN** `kind` is unknown at plan time because it derives from another resource
 - **WHEN** the cross-field checks run
 - **THEN** the checks that depend on `kind` SHALL be skipped
+
+### Requirement: String lengths are counted as Kibana counts them
+
+Every string length bound in the schema, including the top-level key length of `artifacts[].data`, SHALL be enforced at plan time in UTF-16 code units, which is how Kibana's validation counts, so that a value accepted at plan time is not rejected for its length at apply time.
+
+#### Scenario: Emoji over the limit rejected at plan time
+
+- **GIVEN** a `metadata.name` of 129 emoji, which is 129 code points but 258 UTF-16 code units
+- **WHEN** Terraform validates the configuration
+- **THEN** the provider SHALL return a validation diagnostic for `metadata.name` stating the 1-256 bound
+
+#### Scenario: Multi-byte value on the limit accepted
+
+- **GIVEN** a `metadata.name` of 128 emoji, which is 256 UTF-16 code units
+- **WHEN** Terraform validates the configuration
+- **THEN** the provider SHALL NOT return a length diagnostic
 
 ### Requirement: Rule description is rejected with surrounding whitespace
 
