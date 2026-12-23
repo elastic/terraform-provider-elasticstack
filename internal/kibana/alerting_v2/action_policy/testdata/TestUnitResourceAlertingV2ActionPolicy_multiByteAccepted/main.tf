@@ -4,10 +4,12 @@ provider "elasticstack" {
 }
 
 resource "elasticstack_kibana_alerting_v2_action_policy" "test" {
-  # Valid by character count, but each would be rejected by a byte-counting
-  # length validator: 200 CJK characters are 600 bytes, and the tag and
-  # destination id are 100 characters (300 bytes) each.
-  name        = join("", [for i in range(200) : "语"])
+  # Valid by UTF-16 code unit count, which is how Kibana counts, but each
+  # would be rejected by a byte-counting length validator: 1000 CJK characters
+  # are 3000 bytes, and the tag and destination id are 100 characters (300
+  # bytes) each. The name sits exactly on the limit: 128 emoji are 256 UTF-16
+  # code units.
+  name        = join("", [for i in range(128) : "😀"])
   description = join("", [for i in range(1000) : "语"])
 
   destinations = [

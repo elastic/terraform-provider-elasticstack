@@ -52,6 +52,7 @@ Notes:
 
 - `kibana_connection` and `timeouts` are injected by the Kibana resource envelope and are not part of the resource's own schema.
 - A duration string is an unsigned integer followed by one of `ms`, `s`, `m`, `h`, `d`, or `w`, at most 365 days in total and at most 32 characters long.
+- String length limits count UTF-16 code units, as Kibana's validation does, so a character outside the Basic Multilingual Plane (most emoji) counts as two. A value over a limit is rejected at plan time.
 - Snooze state (`snoozed_until`) is runtime operational state and is not exposed or managed. Kibana keeps it across a `PUT`.
 - The API key Kibana stores for a policy is derived from the credentials of the request that last wrote it and is not exposed or managed.
 - `type` is an enum with a single value today. It is kept as an explicit attribute so new destination types can be added without a schema change.
@@ -353,6 +354,22 @@ Kibana trims leading and trailing whitespace from `name`, `description`, `matche
 - **GIVEN** `description = "line one\nline two"`
 - **WHEN** the policy is applied and read back
 - **THEN** state SHALL hold the same value
+
+### Requirement: String lengths are counted as Kibana counts them
+
+Every string length bound in the schema (`name`, `description`, `destinations[].id`, each `matcher.tags` entry, `matcher.expression`, and each `grouping.fields` entry) SHALL be enforced at plan time in UTF-16 code units, which is how Kibana's validation counts, so that a value accepted at plan time is not rejected for its length at apply time.
+
+#### Scenario: Emoji over the limit rejected at plan time
+
+- **GIVEN** a `name` of 129 emoji, which is 129 code points but 258 UTF-16 code units
+- **WHEN** Terraform validates the configuration
+- **THEN** the provider SHALL return a validation diagnostic for `name` stating the 1-256 bound
+
+#### Scenario: Multi-byte value on the limit accepted
+
+- **GIVEN** a `name` of 128 emoji, which is 256 UTF-16 code units
+- **WHEN** Terraform validates the configuration
+- **THEN** the provider SHALL NOT return a length diagnostic
 
 ### Requirement: Collections and optional objects round-trip
 

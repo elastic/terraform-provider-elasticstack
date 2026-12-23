@@ -264,3 +264,44 @@ func TestNoSurroundingWhitespaceValidator(t *testing.T) {
 		require.False(t, validateString(t, v, types.StringUnknown()).Diagnostics.HasError())
 	})
 }
+
+func TestUTF16LengthBetween(t *testing.T) {
+	t.Parallel()
+
+	const emoji = "😀" // U+1F600: one code point, two UTF-16 code units
+
+	for name, tc := range map[string]struct {
+		value   types.String
+		wantErr bool
+	}{
+		"ASCII at the maximum":               {value: types.StringValue(strings.Repeat("a", 256))},
+		"ASCII over the maximum":             {value: types.StringValue(strings.Repeat("a", 257)), wantErr: true},
+		"BMP characters count as one":        {value: types.StringValue(strings.Repeat("语", 256))},
+		"emoji at the maximum":               {value: types.StringValue(strings.Repeat(emoji, 128))},
+		"emoji over the maximum":             {value: types.StringValue(strings.Repeat(emoji, 129)), wantErr: true},
+		"mixed over the maximum by one unit": {value: types.StringValue(strings.Repeat(emoji, 128) + "a"), wantErr: true},
+		"empty is under the minimum":         {value: types.StringValue(""), wantErr: true},
+		"single emoji satisfies the minimum": {value: types.StringValue(emoji)},
+		"unknown is skipped":                 {value: types.StringUnknown()},
+		"null is skipped":                    {value: types.StringNull()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			resp := validateString(t, utils.UTF16LengthBetween(1, 256), tc.value)
+			require.Equal(t, tc.wantErr, resp.Diagnostics.HasError(), "diagnostics: %v", resp.Diagnostics)
+			if tc.wantErr {
+				require.Contains(t, resp.Diagnostics[0].Detail(), "between 1 and 256 UTF-16 code units")
+			}
+		})
+	}
+}
+
+func TestUTF16Length(t *testing.T) {
+	t.Parallel()
+
+	require.Equal(t, 0, utils.UTF16Length(""))
+	require.Equal(t, 3, utils.UTF16Length("abc"))
+	require.Equal(t, 2, utils.UTF16Length("语é"))
+	require.Equal(t, 2, utils.UTF16Length("😀"))
+	require.Equal(t, 6, utils.UTF16Length("a😀b😀"))
+}

@@ -28,6 +28,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/helpers/validatordiag"
@@ -137,6 +138,51 @@ func parseDuration(value string) (time.Duration, bool) {
 		return maxDuration + unit, true
 	}
 	return time.Duration(amount) * unit, true
+}
+
+// UTF16LengthBetween accepts a string whose length in UTF-16 code units is
+// between minimum and maximum, inclusive. Kibana validates string lengths with
+// JavaScript's String.length, which counts UTF-16 code units, so a character
+// outside the Basic Multilingual Plane (most emoji) counts as two. A validator
+// counting code points would accept a value the API then rejects.
+func UTF16LengthBetween(minimum, maximum int) validator.String {
+	return utf16LengthBetween{minimum: minimum, maximum: maximum}
+}
+
+type utf16LengthBetween struct {
+	minimum int
+	maximum int
+}
+
+func (v utf16LengthBetween) Description(_ context.Context) string {
+	return "string length must be between " + strconv.Itoa(v.minimum) + " and " + strconv.Itoa(v.maximum) +
+		" UTF-16 code units (a character outside the Basic Multilingual Plane, such as most emoji, counts as 2)"
+}
+
+func (v utf16LengthBetween) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v utf16LengthBetween) ValidateString(ctx context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if !typeutils.IsKnown(req.ConfigValue) {
+		return
+	}
+	if length := UTF16Length(req.ConfigValue.ValueString()); length < v.minimum || length > v.maximum {
+		resp.Diagnostics.Append(validatordiag.InvalidAttributeValueLengthDiagnostic(req.Path, v.Description(ctx), strconv.Itoa(length)))
+	}
+}
+
+// UTF16Length returns the number of UTF-16 code units in value, which is what
+// JavaScript's String.length reports.
+func UTF16Length(value string) int {
+	length := 0
+	for _, r := range value {
+		length++
+		if r > 0xFFFF && r != utf8.RuneError {
+			length++
+		}
+	}
+	return length
 }
 
 // NonEmptyListValidator rejects a configured empty list. The API rejects

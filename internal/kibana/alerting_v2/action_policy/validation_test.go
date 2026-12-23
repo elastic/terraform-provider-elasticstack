@@ -34,6 +34,7 @@ func TestUnitResourceAlertingV2ActionPolicy_validation(t *testing.T) {
 	cases := map[string]string{
 		"action_policy_id_invalid":                    `action_policy_id.*1-150 characters of letters, digits, underscores, or hyphens`,
 		"name_too_long":                               `name.*between 1 and 256`,
+		"name_emoji_too_long":                         `name.*between 1 and 256 UTF-16 code units`,
 		"description_too_long":                        `description.*between 1 and 1024`,
 		"destinations_empty":                          `destinations list must contain at least 1 elements and at most 10`,
 		"destinations_too_many":                       `destinations list must contain at least 1 elements and at most 10`,
@@ -82,7 +83,8 @@ func wrappedDiagnostic(pattern string) *regexp.Regexp {
 }
 
 // TestUnitResourceAlertingV2ActionPolicy_multiByteAccepted verifies every
-// length bound counts characters, not bytes, since Kibana counts characters.
+// length bound counts UTF-16 code units, not bytes, since that is how Kibana
+// counts: multi-byte values within the limit must plan cleanly.
 func TestUnitResourceAlertingV2ActionPolicy_multiByteAccepted(t *testing.T) {
 	t.Parallel()
 	resource.UnitTest(t, resource.TestCase{

@@ -57,12 +57,12 @@ func getSchema(_ context.Context) schema.Schema {
 			"name": schema.StringAttribute{
 				MarkdownDescription: "Name of the action policy. 1-256 characters, without leading or trailing whitespace.",
 				Required:            true,
-				Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 256), utils.NoSurroundingWhitespaceValidator()},
+				Validators:          []validator.String{utils.UTF16LengthBetween(1, 256), utils.NoSurroundingWhitespaceValidator()},
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Human-readable description of the action policy. 1-1024 characters, without leading or trailing whitespace (wrap a heredoc in `chomp()`).",
 				Optional:            true,
-				Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 1024), utils.NoSurroundingWhitespaceValidator()},
+				Validators:          []validator.String{utils.UTF16LengthBetween(1, 1024), utils.NoSurroundingWhitespaceValidator()},
 			},
 			"enabled": schema.BoolAttribute{
 				MarkdownDescription: "Whether the action policy is enabled. A disabled policy is saved but not applied to alerts. " +
@@ -88,7 +88,7 @@ func getSchema(_ context.Context) schema.Schema {
 						"id": schema.StringAttribute{
 							MarkdownDescription: "Identifier of the destination, for example the `workflow_id` of an `elasticstack_kibana_agentbuilder_workflow`. 1-150 characters.",
 							Required:            true,
-							Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 150)},
+							Validators:          []validator.String{utils.UTF16LengthBetween(1, 150)},
 						},
 					},
 				},
@@ -106,14 +106,14 @@ func getSchema(_ context.Context) schema.Schema {
 						Validators: []validator.List{
 							utils.NonEmptyListValidator(),
 							listvalidator.SizeAtMost(50),
-							listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 128)),
+							listvalidator.ValueStringsAre(utils.UTF16LengthBetween(1, 128)),
 						},
 					},
 					"expression": schema.StringAttribute{
 						MarkdownDescription: "KQL query evaluated against each alert, for example `data.host.name : web-*`. Supported fields are `alert_id`, `alert_status`, `group_hash`, " +
 							"`last_event_timestamp`, `severity`, and the rule's query output columns under `data.*`. Not parsed by the provider. 1-4096 characters, without leading or trailing whitespace.",
 						Optional:   true,
-						Validators: []validator.String{stringvalidator.UTF8LengthBetween(1, 4096), utils.NoSurroundingWhitespaceValidator()},
+						Validators: []validator.String{utils.UTF16LengthBetween(1, 4096), utils.NoSurroundingWhitespaceValidator()},
 					},
 				},
 			},
@@ -135,7 +135,7 @@ func getSchema(_ context.Context) schema.Schema {
 						Validators: []validator.List{
 							utils.NonEmptyListValidator(),
 							listvalidator.SizeAtMost(16),
-							listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 256), utils.NoSurroundingWhitespaceValidator()),
+							listvalidator.ValueStringsAre(utils.UTF16LengthBetween(1, 256), utils.NoSurroundingWhitespaceValidator()),
 						},
 					},
 				},

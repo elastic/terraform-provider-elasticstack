@@ -8,6 +8,7 @@ description: |-
   Credentials. Kibana runs a policy with an API key taken from the credentials that last created or updated it, so the provider's credentials decide what the policy can do. With username and password, Kibana issues a new key for that user on every create and update. With an Elasticsearch API key, the policy stores that same key: if the key is later revoked or expires, the policy stops dispatching until the resource is updated or replaced with valid credentials. A Cloud API key is rejected with ACTION_POLICY_CLOUD_API_KEY_NOT_SUPPORTED.
   Update semantics. Create and update both issue a single PUT whose body is built entirely from the configuration, so every apply is a full replacement of the policy's configuration (last write wins): attributes removed from the configuration are removed server-side, and edits made in the Kibana UI between a refresh and an apply are overwritten. enabled is always sent, so a policy is created in, or replaced into, the configured state in one request.
   Managed scope. Snooze state (snoozed_until), the policy's API key, and the actors that created or last updated it are runtime state and are not exposed. Snoozing a policy in Kibana does not cause drift, and an apply leaves the snooze in place.
+  String lengths. Length limits count UTF-16 code units, as Kibana does, so a character outside the Basic Multilingual Plane (most emoji) counts as two.
 ---
 
 # elasticstack_kibana_alerting_v2_action_policy (Resource)
@@ -21,6 +22,8 @@ Creates and manages a Kibana [Alerting v2 action policy](https://www.elastic.co/
 **Update semantics.** Create and update both issue a single `PUT` whose body is built entirely from the configuration, so every apply is a full replacement of the policy's configuration (last write wins): attributes removed from the configuration are removed server-side, and edits made in the Kibana UI between a refresh and an apply are overwritten. `enabled` is always sent, so a policy is created in, or replaced into, the configured state in one request.
 
 **Managed scope.** Snooze state (`snoozed_until`), the policy's API key, and the actors that created or last updated it are runtime state and are not exposed. Snoozing a policy in Kibana does not cause drift, and an apply leaves the snooze in place.
+
+**String lengths.** Length limits count UTF-16 code units, as Kibana does, so a character outside the Basic Multilingual Plane (most emoji) counts as two.
 ## Example Usage
 
 ```terraform
