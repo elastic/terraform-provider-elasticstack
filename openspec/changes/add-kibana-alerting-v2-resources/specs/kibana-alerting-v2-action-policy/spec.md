@@ -268,13 +268,13 @@ The resource SHALL support `terraform import` with an id of the form `<space_id>
 
 #### Scenario: Per-field grouping round-trip
 
-- **GIVEN** `grouping = { mode = "per_field", fields = ["host.name"] }`
+- **GIVEN** `grouping = { mode = "per_field", fields = ["data.host.name"] }`
 - **WHEN** the policy is applied and read back
 - **THEN** state SHALL hold the same `mode` and `fields`
 
 #### Scenario: Fields with a fieldless mode rejected at plan time
 
-- **GIVEN** `grouping = { mode = "all", fields = ["host.name"] }`
+- **GIVEN** `grouping = { mode = "all", fields = ["data.host.name"] }`
 - **WHEN** Terraform validates the configuration
 - **THEN** the provider SHALL return a validation diagnostic stating `fields` is only allowed with `mode = "per_field"`
 

@@ -71,7 +71,7 @@ resource "elasticstack_kibana_alerting_v2_action_policy" "test" {
 
   grouping = {
     mode   = "per_field"
-    fields = ["host.name", "service.name"]
+    fields = ["data.host.name", "data.service.name"]
   }
 
   throttle = {

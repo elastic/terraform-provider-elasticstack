@@ -74,7 +74,7 @@ resource "elasticstack_kibana_alerting_v2_action_policy" "prod_web" {
 
   grouping = {
     mode   = "per_field"
-    fields = ["host.name"]
+    fields = ["data.host.name"]
   }
 
   throttle = {
@@ -128,7 +128,7 @@ Required:
 
 Optional:
 
-- `fields` (List of String) Fields alerts are grouped by. Required when `mode` is `per_field` and not allowed otherwise. 1-16 items of 1-256 characters, without leading or trailing whitespace.
+- `fields` (List of String) Fields alerts are grouped by, resolved against the alert object, so the rule's query output columns are under `data.*` (for example `data.host.name`, not `host.name`). Required when `mode` is `per_field` and not allowed otherwise. 1-16 items of 1-256 characters, without leading or trailing whitespace.
 
 
 <a id="nestedblock--kibana_connection"></a>

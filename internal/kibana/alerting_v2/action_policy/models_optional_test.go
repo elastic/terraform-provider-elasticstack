@@ -107,8 +107,8 @@ func TestToAPIPutBody_groupingVariants(t *testing.T) {
 		"per_alert": {grouping: &groupingModel{Mode: types.StringValue("per_alert"), Fields: types.ListNull(types.StringType)}, want: `{"mode": "per_alert"}`},
 		"all":       {grouping: &groupingModel{Mode: types.StringValue("all"), Fields: types.ListNull(types.StringType)}, want: `{"mode": "all"}`},
 		"per_field": {
-			grouping: &groupingModel{Mode: types.StringValue("per_field"), Fields: stringList("host.name", "service.name")},
-			want:     `{"mode": "per_field", "fields": ["host.name", "service.name"]}`,
+			grouping: &groupingModel{Mode: types.StringValue("per_field"), Fields: stringList("data.host.name", "data.service.name")},
+			want:     `{"mode": "per_field", "fields": ["data.host.name", "data.service.name"]}`,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -172,8 +172,8 @@ func TestPopulateFromAPI_optionalObjects(t *testing.T) {
 			throttle: &throttleModel{Strategy: types.StringValue("time_interval"), Interval: types.StringValue("15m")},
 		},
 		"per_field grouping": {
-			extra:    `"grouping": {"mode": "per_field", "fields": ["host.name"]}`,
-			grouping: &groupingModel{Mode: types.StringValue("per_field"), Fields: stringList("host.name")},
+			extra:    `"grouping": {"mode": "per_field", "fields": ["data.host.name"]}`,
+			grouping: &groupingModel{Mode: types.StringValue("per_field"), Fields: stringList("data.host.name")},
 		},
 		"on_status_change throttle": {
 			extra:    `"throttle": {"strategy": "on_status_change"}`,

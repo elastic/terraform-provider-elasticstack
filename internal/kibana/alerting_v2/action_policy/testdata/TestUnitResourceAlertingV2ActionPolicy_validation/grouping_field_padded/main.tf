@@ -8,7 +8,7 @@ resource "elasticstack_kibana_alerting_v2_action_policy" "test" {
 
   grouping = {
     mode   = "per_field"
-    fields = [" host.name"]
+    fields = [" data.host.name"]
   }
 
   destinations = [

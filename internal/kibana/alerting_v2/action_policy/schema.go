@@ -125,9 +125,11 @@ func getSchema(_ context.Context) schema.Schema {
 						Validators:          []validator.String{stringvalidator.OneOf(groupingModes...)},
 					},
 					"fields": schema.ListAttribute{
-						MarkdownDescription: "Fields alerts are grouped by. Required when `mode` is `per_field` and not allowed otherwise. 1-16 items of 1-256 characters, without leading or trailing whitespace.",
-						Optional:            true,
-						ElementType:         types.StringType,
+						MarkdownDescription: "Fields alerts are grouped by, resolved against the alert object, so the rule's query output columns " +
+							"are under `data.*` (for example `data.host.name`, not `host.name`). " +
+							"Required when `mode` is `per_field` and not allowed otherwise. 1-16 items of 1-256 characters, without leading or trailing whitespace.",
+						Optional:    true,
+						ElementType: types.StringType,
 						Validators: []validator.List{
 							utils.NonEmptyListValidator(),
 							listvalidator.SizeAtMost(16),

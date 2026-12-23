@@ -98,12 +98,12 @@ func TestValidateConfig_validConfigurationsProduceNoDiagnostics(t *testing.T) {
 		"catch-all":                      {},
 		"matcher with tags only":         {"matcher": map[string]any{"tags": []any{"prod"}}},
 		"matcher with expression only":   {"matcher": map[string]any{"expression": "severity : critical"}},
-		"per_field with fields":          {"grouping": map[string]any{"mode": "per_field", "fields": []any{"host.name"}}},
+		"per_field with fields":          {"grouping": map[string]any{"mode": "per_field", "fields": []any{"data.host.name"}}},
 		"default grouping, status":       {"throttle": map[string]any{"strategy": "on_status_change"}},
 		"per_alert, per_status_interval": {"grouping": map[string]any{"mode": "per_alert"}, "throttle": map[string]any{"strategy": "per_status_interval", "interval": "5m"}},
 		"all, time_interval":             {"grouping": map[string]any{"mode": "all"}, "throttle": map[string]any{"strategy": "time_interval", "interval": "15m"}},
 		"per_field, every_time": {
-			"grouping": map[string]any{"mode": "per_field", "fields": []any{"host.name"}},
+			"grouping": map[string]any{"mode": "per_field", "fields": []any{"data.host.name"}},
 			"throttle": map[string]any{"strategy": "every_time"},
 		},
 	} {
@@ -128,7 +128,7 @@ func TestValidateConfig_rejections(t *testing.T) {
 			path:       "matcher", fragment: "at least one of `tags` and `expression`",
 		},
 		"fields with a fieldless mode": {
-			attributes: map[string]any{"grouping": map[string]any{"mode": "all", "fields": []any{"host.name"}}},
+			attributes: map[string]any{"grouping": map[string]any{"mode": "all", "fields": []any{"data.host.name"}}},
 			path:       "grouping.fields", fragment: "only allowed with `mode = \"per_field\"`",
 		},
 		"per_field without fields": {
@@ -165,7 +165,7 @@ func TestValidateConfig_unknownInputsSuppressChecks(t *testing.T) {
 	for name, attributes := range map[string]map[string]any{
 		"unknown matcher":         {"matcher": unknown{}},
 		"unknown matcher tags":    {"matcher": map[string]any{"tags": unknown{}}},
-		"unknown grouping mode":   {"grouping": map[string]any{"mode": unknown{}, "fields": []any{"host.name"}}, "throttle": map[string]any{"strategy": "on_status_change"}},
+		"unknown grouping mode":   {"grouping": map[string]any{"mode": unknown{}, "fields": []any{"data.host.name"}}, "throttle": map[string]any{"strategy": "on_status_change"}},
 		"unknown grouping fields": {"grouping": map[string]any{"mode": "per_field", "fields": unknown{}}},
 		"unknown grouping":        {"grouping": unknown{}, "throttle": map[string]any{"strategy": "on_status_change"}},
 		"unknown strategy":        {"throttle": map[string]any{"strategy": unknown{}, "interval": "5m"}},
