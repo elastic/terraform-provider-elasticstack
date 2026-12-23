@@ -60,6 +60,12 @@ When the connected stack is older than Kibana 9.5.7, the resource SHALL read the
 - **WHEN** the configuration does not set `ssl.key` and the output is updated
 - **THEN** the update SHALL fail with an error naming `ssl.key`
 
+#### Scenario: Output type changed
+
+- **GIVEN** a `remote_elasticsearch` output whose `service_token` Fleet stores, on a stack older than Kibana 9.5.7
+- **WHEN** the configuration changes `type` to `elasticsearch`
+- **THEN** the update SHALL fail with an error naming `service_token`, and the output SHALL be unchanged
+
 #### Scenario: Plain value removed
 
 - **GIVEN** an output whose value Fleet keeps in the plain field, on a stack older than Kibana 9.5.7

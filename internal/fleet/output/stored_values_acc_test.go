@@ -174,9 +174,7 @@ func TestAccResourceOutputRemoteElasticsearchAdoptStoredValue(t *testing.T) {
 // ssl.key Fleet stores and applies a configuration without it. Kibana before
 // 9.5.7 would delete the value and keep the reference, so the update must fail.
 func TestAccResourceOutputLogstashRemoveStoredValue(t *testing.T) {
-	constraints, err := version.NewConstraint(fmt.Sprintf(">= %s, < %s", output.MinVersionOutputSecrets, output.MinVersionOutputStoredValueRemovalClears))
-	require.NoError(t, err)
-	versionutils.SkipIfUnsupportedConstraints(t, constraints, versionutils.FlavorStateful)
+	versionutils.SkipIfUnsupportedConstraints(t, removalRefusedConstraints(t), versionutils.FlavorStateful)
 
 	policyName := sdkacctest.RandString(22)
 	outputID := fmt.Sprintf("%s-logstash-output", policyName)
@@ -213,6 +211,15 @@ func TestAccResourceOutputLogstashRemoveStoredValue(t *testing.T) {
 			},
 		},
 	})
+}
+
+// removalRefusedConstraints matches the stacks on which the resource refuses
+// to remove a stored value.
+func removalRefusedConstraints(t *testing.T) version.Constraints {
+	t.Helper()
+	constraints, err := version.NewConstraint(fmt.Sprintf(">= %s, < %s", output.MinVersionOutputSecrets, output.MinVersionOutputStoredValueRemovalClears))
+	require.NoError(t, err)
+	return constraints
 }
 
 // adoptStoredValueCase is an output that the Fleet UI created with one value

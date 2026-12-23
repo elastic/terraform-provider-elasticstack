@@ -35,7 +35,7 @@ Before Kibana 9.5.7 / 9.6.0, removing a stored value leaves a dangling reference
 
 The provider therefore sends no `secrets` object when no stored-value field is configured. On a stack older than 9.5.7, an update first reads the output and fails, naming the fields, when Fleet holds a stored `kafka.password`, `ssl.key` or `service_token` that the configuration does not set. A warning is not enough: the apply would succeed and leave agents failing, as in the original bug.
 
-The check compares with the output in Fleet rather than with prior state, because an imported output has no stored values in state, and because removing a value that Fleet keeps in the plain field is safe. It covers every field whatever the output type, since Kibana copies the output's whole `secrets` object into agent policies. Replacing the output instead was rejected: deleting an output affects the agent policies that use it.
+The check compares with the output in Fleet rather than with prior state, because an imported output has no stored values in state, and because removing a value that Fleet keeps in the plain field is safe. It covers every field whatever the output type, since Kibana copies the output's whole `secrets` object into agent policies. An in-place `type` change that drops a stored value is therefore refused too: Kibana clears only the plain fields of the old type. Replacing the output instead was rejected: deleting an output affects the agent policies that use it.
 
 ### Read path
 

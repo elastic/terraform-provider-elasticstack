@@ -217,7 +217,8 @@ func checkRemovedStoredValues(ctx context.Context, current *kbapi.OutputUnion, p
 		"Cannot remove a value stored by Fleet on this Kibana version",
 		fmt.Sprintf("Fleet keeps %[1]s of this output in its secret store, and the configuration does not set it. "+
 			"Kibana versions before %[2]s delete the stored value but keep the output's reference to it, and agents using the output "+
-			"then fail. The output was not changed. Set %[1]s in the configuration, or upgrade Kibana to %[2]s or later before removing it.",
+			"then fail. The output was not changed. Set %[1]s in the configuration, or upgrade Kibana to %[2]s or later before removing it. "+
+			"To change the output type without upgrading, create a separate output.",
 			strings.Join(removed, ", "), MinVersionOutputStoredValueRemovalClears),
 	)
 	return diags

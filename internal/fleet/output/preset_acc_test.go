@@ -191,6 +191,23 @@ func TestAccResourceOutputRemoteElasticsearchPreset(t *testing.T) {
 				Check:                    resource.TestCheckResourceAttr(resourceName, "preset", "scale"),
 			},
 			{
+				// These stacks cannot clear the stored service_token, so the
+				// type change is refused.
+				SkipFunc:                 versionutils.CheckIfVersionMeetsConstraints(removalRefusedConstraints(t)),
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("elasticsearch"),
+				ConfigVariables:          config.Variables{"policy_name": config.StringVariable(policyName)},
+				ExpectError:              regexp.MustCompile(`Cannot remove a value stored by Fleet`),
+			},
+			{
+				// Start the type changes below from a new output there.
+				SkipFunc:                 versionutils.CheckIfVersionIsSupported(output.MinVersionOutputStoredValueRemovalClears),
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("output"),
+				ConfigVariables:          vars(nil),
+				Destroy:                  true,
+			},
+			{
 				// Fleet re-derives the preset when the output type changes.
 				ProtoV6ProviderFactories: acctest.Providers,
 				ConfigDirectory:          acctest.NamedTestCaseDirectory("elasticsearch"),
