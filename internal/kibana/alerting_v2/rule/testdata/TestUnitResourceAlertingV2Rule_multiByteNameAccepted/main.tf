@@ -7,9 +7,9 @@ resource "elasticstack_kibana_alerting_v2_rule" "test" {
   kind = "alert"
 
   metadata = {
-    # 200 CJK characters = 600 bytes. Valid (<= 256 characters) but would be
-    # rejected by a byte-counting length validator.
-    name = join("", [for i in range(200) : "语"])
+    # 128 emoji = 256 UTF-16 code units = 512 bytes. Exactly on Kibana's limit,
+    # but it would be rejected by a byte-counting length validator.
+    name = join("", [for i in range(128) : "😀"])
   }
 
   schedule = {

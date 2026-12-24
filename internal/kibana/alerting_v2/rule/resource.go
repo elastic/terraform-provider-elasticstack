@@ -19,11 +19,10 @@ package rule
 
 import (
 	"context"
-	"strings"
 
-	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
+	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/alerting_v2/utils"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
@@ -68,21 +67,10 @@ func NewResource() resource.Resource {
 // an empty space and report a cluster-oriented format for ids without a
 // separator, so the id is validated here before any attribute is seeded.
 func (r *Resource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	composite, ok := parseImportID(req.ID)
+	composite, ok := utils.ParseImportID(req.ID)
 	if !ok {
-		resp.Diagnostics.AddError(
-			"Invalid import ID",
-			"The import ID must be in the format \"<space_id>/<rule_id>\", for example \"default/my-rule\". Got: \""+req.ID+"\".",
-		)
+		resp.Diagnostics.Append(utils.InvalidImportIDDiagnostic("rule_id", "my-rule", req.ID))
 		return
 	}
 	r.SeedState(ctx, resp, req.ID, composite)
-}
-
-func parseImportID(importID string) (*clients.CompositeID, bool) {
-	spaceID, ruleID, found := strings.Cut(importID, "/")
-	if !found || spaceID == "" || ruleID == "" || strings.Contains(ruleID, "/") {
-		return nil, false
-	}
-	return &clients.CompositeID{ClusterID: spaceID, ResourceID: ruleID}, true
 }

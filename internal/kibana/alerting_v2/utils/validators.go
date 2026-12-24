@@ -25,7 +25,10 @@ import (
 	"context"
 	"regexp"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
 	"github.com/hashicorp/terraform-plugin-framework-validators/helpers/validatordiag"
@@ -49,6 +52,9 @@ var durationPattern = regexp.MustCompile(`^(\d+)(ms|s|m|h|d|w)$`)
 const (
 	durationGrammarDescription = "must be an unsigned integer followed by one of ms, s, m, h, d, or w (for example 5m)"
 	maxDuration                = 365 * 24 * time.Hour
+	// maxDurationLength mirrors Kibana's MAX_DURATION_LENGTH. Only a value
+	// padded with leading zeros can be this long and still be at most 365d.
+	maxDurationLength = 32
 )
 
 var durationUnits = map[string]time.Duration{
@@ -104,6 +110,10 @@ func (v durationValidator) ValidateString(_ context.Context, req validator.Strin
 		resp.Diagnostics.Append(validatordiag.InvalidAttributeValueMatchDiagnostic(req.Path, durationGrammarDescription, value))
 		return
 	}
+	if len(value) > maxDurationLength {
+		resp.Diagnostics.Append(validatordiag.InvalidAttributeValueDiagnostic(req.Path, "must be at most "+strconv.Itoa(maxDurationLength)+" characters long", value))
+		return
+	}
 	if parsed > maxDuration {
 		resp.Diagnostics.Append(validatordiag.InvalidAttributeValueDiagnostic(req.Path, "must be at most 365d", value))
 		return
@@ -128,4 +138,122 @@ func parseDuration(value string) (time.Duration, bool) {
 		return maxDuration + unit, true
 	}
 	return time.Duration(amount) * unit, true
+}
+
+// UTF16LengthBetween accepts a string whose length in UTF-16 code units is
+// between minimum and maximum, inclusive. Kibana validates string lengths with
+// JavaScript's String.length, which counts UTF-16 code units, so a character
+// outside the Basic Multilingual Plane (most emoji) counts as two. A validator
+// counting code points would accept a value the API then rejects.
+func UTF16LengthBetween(minimum, maximum int) validator.String {
+	return utf16LengthBetween{minimum: minimum, maximum: maximum}
+}
+
+type utf16LengthBetween struct {
+	minimum int
+	maximum int
+}
+
+func (v utf16LengthBetween) Description(_ context.Context) string {
+	return "string length must be between " + strconv.Itoa(v.minimum) + " and " + strconv.Itoa(v.maximum) +
+		" UTF-16 code units (a character outside the Basic Multilingual Plane, such as most emoji, counts as 2)"
+}
+
+func (v utf16LengthBetween) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v utf16LengthBetween) ValidateString(ctx context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if !typeutils.IsKnown(req.ConfigValue) {
+		return
+	}
+	if length := UTF16Length(req.ConfigValue.ValueString()); length < v.minimum || length > v.maximum {
+		resp.Diagnostics.Append(validatordiag.InvalidAttributeValueLengthDiagnostic(req.Path, v.Description(ctx), strconv.Itoa(length)))
+	}
+}
+
+// UTF16Length returns the number of UTF-16 code units in value, which is what
+// JavaScript's String.length reports.
+func UTF16Length(value string) int {
+	length := 0
+	for _, r := range value {
+		length++
+		if r > 0xFFFF && r != utf8.RuneError {
+			length++
+		}
+	}
+	return length
+}
+
+// NonEmptyListValidator rejects a configured empty list. The API rejects
+// empty arrays, so the attribute must be omitted instead.
+func NonEmptyListValidator() validator.List {
+	return nonEmptyList{}
+}
+
+type nonEmptyList struct{}
+
+func (nonEmptyList) Description(_ context.Context) string {
+	return "must contain at least one item; omit the attribute instead of configuring an empty list"
+}
+
+func (v nonEmptyList) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (nonEmptyList) ValidateList(_ context.Context, req validator.ListRequest, resp *validator.ListResponse) {
+	if !typeutils.IsKnown(req.ConfigValue) || len(req.ConfigValue.Elements()) > 0 {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(
+		req.Path,
+		"Empty list not allowed",
+		"The list must contain at least one item. The API rejects empty lists, so omit the attribute instead of setting it to [].",
+	)
+}
+
+// NoSurroundingWhitespaceValidator rejects a string with leading or trailing
+// whitespace. Kibana trims such values on write, so the stored value would
+// differ from the configuration and the apply would fail with an
+// inconsistent result. A heredoc always ends in a newline, so the message
+// points at chomp() and trimspace().
+func NoSurroundingWhitespaceValidator() validator.String {
+	return noSurroundingWhitespace{}
+}
+
+type noSurroundingWhitespace struct{}
+
+func (noSurroundingWhitespace) Description(_ context.Context) string {
+	return "must not start or end with whitespace"
+}
+
+func (v noSurroundingWhitespace) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (noSurroundingWhitespace) ValidateString(_ context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if !typeutils.IsKnown(req.ConfigValue) {
+		return
+	}
+	value := req.ConfigValue.ValueString()
+	if strings.TrimFunc(value, isJSWhitespace) == value {
+		return
+	}
+	resp.Diagnostics.AddAttributeError(
+		req.Path,
+		"Leading or trailing whitespace",
+		"Kibana trims leading and trailing whitespace from "+req.Path.String()+", so the value would not round-trip. "+
+			"Remove the surrounding whitespace, for example with chomp() for a heredoc or trimspace().",
+	)
+}
+
+// isJSWhitespace matches the characters JavaScript's String.prototype.trim()
+// removes (WhiteSpace and LineTerminator), which differs from unicode.IsSpace:
+// it includes U+FEFF and excludes U+0085.
+func isJSWhitespace(r rune) bool {
+	switch r {
+	case '\t', '\n', '\v', '\f', '\r', '\ufeff', '\u2028', '\u2029':
+		return true
+	}
+	return unicode.Is(unicode.Zs, r)
 }

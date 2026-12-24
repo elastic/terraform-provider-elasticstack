@@ -51,8 +51,10 @@ resource "elasticstack_kibana_alerting_v2_action_policy" "example" {
 Notes:
 
 - `kibana_connection` and `timeouts` are injected by the Kibana resource envelope and are not part of the resource's own schema.
-- A duration string is an unsigned integer followed by one of `ms`, `s`, `m`, `h`, `d`, or `w`, at most 365 days in total.
-- Snooze state (`snoozed_until`) is runtime operational state and is not exposed or managed.
+- A duration string is an unsigned integer followed by one of `ms`, `s`, `m`, `h`, `d`, or `w`, at most 365 days in total and at most 32 characters long.
+- String length limits count UTF-16 code units, as Kibana's validation does, so a character outside the Basic Multilingual Plane (most emoji) counts as two. A value over a limit is rejected at plan time.
+- Snooze state (`snoozed_until`) is runtime operational state and is not exposed or managed. Kibana keeps it across a `PUT`.
+- The API key Kibana stores for a policy is derived from the credentials of the request that last wrote it and is not exposed or managed.
 - `type` is an enum with a single value today. It is kept as an explicit attribute so new destination types can be added without a schema change.
 
 ## ADDED Requirements
@@ -67,6 +69,17 @@ The provider SHALL expose a managed resource with type name `elasticstack_kibana
 - **WHEN** a configuration declares `elasticstack_kibana_alerting_v2_action_policy`
 - **THEN** Terraform SHALL recognise the resource type
 - **AND** `make docs-generate` SHALL produce `docs/resources/kibana_alerting_v2_action_policy.md`
+
+### Requirement: Documented operational prerequisites
+
+The generated resource documentation SHALL state the prerequisites Kibana enforces at write time and that the provider cannot check at plan time: an active Enterprise license for create, update, and enable; the Kibana privileges to write action policies and read rules; and that the policy runs with an API key derived from the provider's credentials, so a revoked Elasticsearch API key stops the policy dispatching and a Cloud API key is rejected.
+
+#### Scenario: Documentation names the license and credential behaviour
+
+- **GIVEN** the generated `docs/resources/kibana_alerting_v2_action_policy.md`
+- **WHEN** a practitioner reads the resource description
+- **THEN** it SHALL name the Enterprise license requirement
+- **AND** SHALL describe which credentials the policy's API key comes from and that Cloud API keys are rejected
 
 ### Requirement: Minimum Elastic Stack version
 
@@ -117,7 +130,7 @@ The resource SHALL manage an action policy with `PUT /api/alerting/v2/action_pol
 
 ### Requirement: Create refuses to adopt an existing action policy
 
-Before the first write, create SHALL check whether an action policy with the target id already exists in the space (`GET` answering 200) and, if so, SHALL return an error diagnostic naming the id and pointing at `terraform import` without writing. If the `PUT` nevertheless answers HTTP 200 (replaced) instead of 201 (created), the provider SHALL return the same diagnostic and state that the replacement has already happened server-side.
+Before the first write, create SHALL check whether an action policy with the target id already exists in the space (`GET` answering 200) and, if so, SHALL return an error diagnostic naming the id and pointing at `terraform import` without writing. If the `PUT` nevertheless answers HTTP 200 (replaced) instead of 201 (created), the provider SHALL return the same diagnostic and state that the replacement has already happened server-side. If the `PUT` answers HTTP 409 because the policy was created or updated concurrently, the provider SHALL return an error diagnostic carrying the server's error code and message, and SHALL NOT record the resource in state.
 
 #### Scenario: Create against a pre-existing id
 
@@ -133,6 +146,14 @@ Before the first write, create SHALL check whether an action policy with the tar
 - **GIVEN** a new resource whose id was free at the existence check
 - **WHEN** the `PUT` answers HTTP 200 because the policy appeared in between
 - **THEN** the provider SHALL return an error diagnostic naming the id, recommending import, and stating the policy was replaced
+
+#### Scenario: Concurrent create answers a conflict
+
+- **GIVEN** a new resource whose id was free at the existence check
+- **WHEN** the `PUT` answers HTTP 409 with code `ACTION_POLICY_ALREADY_EXISTS` because another caller created the policy at the same time
+- **THEN** the provider SHALL return an error diagnostic containing that code and the server's message
+- **AND** the resource SHALL NOT be recorded in state
+- **AND** the provider SHALL NOT delete the policy, because this request did not create it
 
 #### Scenario: Normal create
 
@@ -268,13 +289,13 @@ The resource SHALL support `terraform import` with an id of the form `<space_id>
 
 #### Scenario: Per-field grouping round-trip
 
-- **GIVEN** `grouping = { mode = "per_field", fields = ["host.name"] }`
+- **GIVEN** `grouping = { mode = "per_field", fields = ["data.host.name"] }`
 - **WHEN** the policy is applied and read back
 - **THEN** state SHALL hold the same `mode` and `fields`
 
 #### Scenario: Fields with a fieldless mode rejected at plan time
 
-- **GIVEN** `grouping = { mode = "all", fields = ["host.name"] }`
+- **GIVEN** `grouping = { mode = "all", fields = ["data.host.name"] }`
 - **WHEN** Terraform validates the configuration
 - **THEN** the provider SHALL return a validation diagnostic stating `fields` is only allowed with `mode = "per_field"`
 
@@ -317,6 +338,38 @@ The resource SHALL support `terraform import` with an id of the form `<space_id>
 - **GIVEN** `grouping.mode` is unknown at plan time
 - **WHEN** the throttle compatibility check runs
 - **THEN** the check SHALL be skipped
+
+### Requirement: Values Kibana trims are rejected with surrounding whitespace
+
+Kibana trims leading and trailing whitespace from `name`, `description`, `matcher.expression`, and each `grouping.fields` entry, so a configured value with surrounding whitespace would not round-trip. The provider SHALL reject such a value at plan time, before any API call, with a diagnostic naming the attribute and suggesting `chomp()` or `trimspace()`. Whitespace SHALL be judged as JavaScript's `String.prototype.trim()` judges it. Interior whitespace SHALL be accepted.
+
+#### Scenario: Heredoc description rejected at plan time
+
+- **GIVEN** `description = <<-EOT` with a single line, so the value ends in a newline
+- **WHEN** Terraform validates the configuration
+- **THEN** the provider SHALL return a validation diagnostic for `description` mentioning `chomp()`
+
+#### Scenario: Interior whitespace is kept
+
+- **GIVEN** `description = "line one\nline two"`
+- **WHEN** the policy is applied and read back
+- **THEN** state SHALL hold the same value
+
+### Requirement: String lengths are counted as Kibana counts them
+
+Every string length bound in the schema (`name`, `description`, `destinations[].id`, each `matcher.tags` entry, `matcher.expression`, and each `grouping.fields` entry) SHALL be enforced at plan time in UTF-16 code units, which is how Kibana's validation counts, so that a value accepted at plan time is not rejected for its length at apply time.
+
+#### Scenario: Emoji over the limit rejected at plan time
+
+- **GIVEN** a `name` of 129 emoji, which is 129 code points but 258 UTF-16 code units
+- **WHEN** Terraform validates the configuration
+- **THEN** the provider SHALL return a validation diagnostic for `name` stating the 1-256 bound
+
+#### Scenario: Multi-byte value on the limit accepted
+
+- **GIVEN** a `name` of 128 emoji, which is 256 UTF-16 code units
+- **WHEN** Terraform validates the configuration
+- **THEN** the provider SHALL NOT return a length diagnostic
 
 ### Requirement: Collections and optional objects round-trip
 
@@ -377,13 +430,25 @@ On read, HTTP 404 SHALL remove the resource from state without error. On delete,
 
 ### Requirement: Error surfacing and connection handling
 
-Transport failures, unexpected HTTP statuses, and `GET` or `PUT` responses that succeed without a body SHALL produce error diagnostics that include the server's message when one is present. A `DELETE` answering HTTP 204 with no body SHALL be treated as success. The resource SHALL use the provider-level Kibana client by default and the scoped client from a resource-level `kibana_connection` block when present.
+Transport failures, unexpected HTTP statuses, and `GET` or `PUT` responses that succeed without a body SHALL produce error diagnostics that include the server's stable error code and message when present. A `DELETE` answering HTTP 204 with no body SHALL be treated as success. The resource SHALL use the provider-level Kibana client by default and the scoped client from a resource-level `kibana_connection` block when present.
 
 #### Scenario: Validation error from the server
 
 - **GIVEN** a request the server rejects with HTTP 400 and a JSON error body
 - **WHEN** the operation completes
 - **THEN** the diagnostic SHALL include the server's `message`
+
+#### Scenario: License does not support action policies
+
+- **GIVEN** a target stack without an active Enterprise license
+- **WHEN** create or update runs and the `PUT` answers HTTP 403 with code `ACTION_POLICY_LICENSE_NOT_SUPPORTED`
+- **THEN** the diagnostic SHALL include that code and the server's message
+
+#### Scenario: Cloud API key is rejected
+
+- **GIVEN** a provider authenticated with a Cloud API key
+- **WHEN** create or update runs and the `PUT` answers HTTP 400 with code `ACTION_POLICY_CLOUD_API_KEY_NOT_SUPPORTED`
+- **THEN** the diagnostic SHALL include that code and the server's message
 
 #### Scenario: Scoped connection is honoured
 

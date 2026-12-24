@@ -162,40 +162,6 @@ func TestArtifactIDsUniqueValidator(t *testing.T) {
 	})
 }
 
-func TestNonEmptyListValidator(t *testing.T) {
-	t.Parallel()
-
-	validate := func(t *testing.T, value types.List) validator.ListResponse {
-		t.Helper()
-		resp := validator.ListResponse{}
-		nonEmptyListValidator().ValidateList(context.Background(), validator.ListRequest{
-			Path:        path.Root("metadata").AtName("tags"),
-			ConfigValue: value,
-		}, &resp)
-		return resp
-	}
-
-	t.Run("accepts one item", func(t *testing.T) {
-		t.Parallel()
-		resp := validate(t, types.ListValueMust(types.StringType, []attr.Value{types.StringValue("prod")}))
-		require.False(t, resp.Diagnostics.HasError(), "unexpected diagnostics: %v", resp.Diagnostics)
-	})
-
-	t.Run("rejects an empty list and says to omit the attribute", func(t *testing.T) {
-		t.Parallel()
-		resp := validate(t, types.ListValueMust(types.StringType, []attr.Value{}))
-		require.True(t, resp.Diagnostics.HasError())
-		require.Contains(t, resp.Diagnostics[0].Detail(), "at least one item")
-		require.Contains(t, resp.Diagnostics[0].Detail(), "omit")
-	})
-
-	t.Run("null and unknown lists are skipped", func(t *testing.T) {
-		t.Parallel()
-		require.False(t, validate(t, types.ListNull(types.StringType)).Diagnostics.HasError())
-		require.False(t, validate(t, types.ListUnknown(types.StringType)).Diagnostics.HasError())
-	})
-}
-
 func TestNoDataStrategyValidator_rejectsAlert(t *testing.T) {
 	t.Parallel()
 

@@ -35,6 +35,7 @@ func TestUnitResourceAlertingV2Rule_validation(t *testing.T) {
 		"grouping_fields_too_many":              `grouping\.fields.*at most 16`,
 		"grouping_fields_empty":                 `fields = \[\].*at least one item.*omit the attribute`,
 		"metadata_name_too_long":                `metadata\.name.*between 1 and 256`,
+		"metadata_name_emoji_too_long":          `metadata\.name.*between 1 and 256 UTF-16 code units`,
 		"pending_count_too_large":               `state_transition\.pending\.count.*between 0 and 1000`,
 		"tags_empty":                            `tags = \[\].*at least one item.*omit the attribute`,
 		"artifacts_empty":                       `artifacts = \[\].*at least one item.*omit the attribute`,
@@ -78,6 +79,7 @@ func TestUnitResourceAlertingV2Rule_validation(t *testing.T) {
 		"recovery_segment_without_condition":    "`segment` is only allowed with `strategy = \"condition\"`",
 		"recovery_query_strategy_without_query": "`query` is required for `strategy = \"query\"`",
 		"no_data_ignore_with_query":             "`query` is not allowed with `strategy = \"ignore\"`",
+		"description_heredoc":                   `Kibana trims leading and trailing whitespace from metadata\.description,.*chomp\(\)`,
 	}
 
 	for name, expectError := range cases {
@@ -101,8 +103,9 @@ func wrappedDiagnostic(pattern string) *regexp.Regexp {
 }
 
 // TestUnitResourceAlertingV2Rule_multiByteNameAccepted verifies the name length
-// bound counts characters, not bytes: a 200-character CJK name (600 bytes) must
-// pass plan-time validation, since Kibana accepts it.
+// bound counts UTF-16 code units, not bytes, since that is how Kibana counts: a
+// name of 128 emoji (256 code units, 512 bytes) sits exactly on the limit and
+// must pass plan-time validation.
 func TestUnitResourceAlertingV2Rule_multiByteNameAccepted(t *testing.T) {
 	t.Parallel()
 	resource.UnitTest(t, resource.TestCase{

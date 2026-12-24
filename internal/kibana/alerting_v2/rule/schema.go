@@ -87,7 +87,7 @@ func getSchema(_ context.Context) schema.Schema {
 				Optional:            true,
 				Computed:            true,
 				Default:             stringdefault.StaticString(defaultTimeField),
-				Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 256)},
+				Validators:          []validator.String{utils.UTF16LengthBetween(1, 256)},
 			},
 			"metadata": schema.SingleNestedAttribute{
 				MarkdownDescription: "Rule metadata.",
@@ -96,12 +96,12 @@ func getSchema(_ context.Context) schema.Schema {
 					"name": schema.StringAttribute{
 						MarkdownDescription: "Rule name. 1-256 characters.",
 						Required:            true,
-						Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 256)},
+						Validators:          []validator.String{utils.UTF16LengthBetween(1, 256)},
 					},
 					"description": schema.StringAttribute{
-						MarkdownDescription: "Human-readable description of the rule. 1-1024 characters.",
+						MarkdownDescription: "Human-readable description of the rule. 1-1024 characters, without leading or trailing whitespace (wrap a heredoc in `chomp()`).",
 						Optional:            true,
-						Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 1024)},
+						Validators:          []validator.String{utils.UTF16LengthBetween(1, 1024), utils.NoSurroundingWhitespaceValidator()},
 					},
 					"tags": schema.ListAttribute{
 						MarkdownDescription: "Tags for categorisation, for example `[\"production\", \"infra\"]`. Stored in the configured order. 1-20 items of 1-128 characters.",
@@ -223,9 +223,9 @@ func getSchema(_ context.Context) schema.Schema {
 						Required:    true,
 						ElementType: types.StringType,
 						Validators: []validator.List{
-							nonEmptyListValidator(),
+							utils.NonEmptyListValidator(),
 							listvalidator.SizeAtMost(16),
-							listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 256)),
+							listvalidator.ValueStringsAre(utils.UTF16LengthBetween(1, 256)),
 						},
 					},
 				},
@@ -235,7 +235,7 @@ func getSchema(_ context.Context) schema.Schema {
 					"Known types are validated server-side against their `data` shape; unknown types are stored as given.",
 				Optional: true,
 				Validators: []validator.List{
-					nonEmptyListValidator(),
+					utils.NonEmptyListValidator(),
 					listvalidator.SizeAtMost(100),
 					artifactIDsUniqueValidator(),
 				},
@@ -244,12 +244,12 @@ func getSchema(_ context.Context) schema.Schema {
 						"id": schema.StringAttribute{
 							MarkdownDescription: "Artifact identifier, unique within the rule. 1-150 characters.",
 							Required:            true,
-							Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 150)},
+							Validators:          []validator.String{utils.UTF16LengthBetween(1, 150)},
 						},
 						"type": schema.StringAttribute{
 							MarkdownDescription: "Artifact type, for example `runbook` or `dashboard`. 1-128 characters. Known types are validated server-side against their expected `data` shape.",
 							Required:            true,
-							Validators:          []validator.String{stringvalidator.UTF8LengthBetween(1, 128)},
+							Validators:          []validator.String{utils.UTF16LengthBetween(1, 128)},
 						},
 						"data": schema.StringAttribute{
 							MarkdownDescription: "Artifact payload as a JSON object string with at most 32 top-level keys. A `runbook` carries `content` and a `dashboard` carries `dashboard_id`. " +
@@ -310,9 +310,9 @@ func stateTransitionPhaseAttribute(phase, targetStatus, events string) schema.Si
 // items of 1-128 characters, never an empty list.
 func tagListValidators() []validator.List {
 	return []validator.List{
-		nonEmptyListValidator(),
+		utils.NonEmptyListValidator(),
 		listvalidator.SizeAtMost(20),
-		listvalidator.ValueStringsAre(stringvalidator.UTF8LengthBetween(1, 128)),
+		listvalidator.ValueStringsAre(utils.UTF16LengthBetween(1, 128)),
 	}
 }
 
@@ -320,5 +320,5 @@ func tagListValidators() []validator.List {
 // recovery.segment, recovery.query, no_data.query) to 1-10000 characters.
 // The provider never parses ES|QL; syntax errors surface from the server.
 func esqlValidators() []validator.String {
-	return []validator.String{stringvalidator.UTF8LengthBetween(1, 10000)}
+	return []validator.String{utils.UTF16LengthBetween(1, 10000)}
 }
