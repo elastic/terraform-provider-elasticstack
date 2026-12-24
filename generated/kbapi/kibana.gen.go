@@ -44944,7 +44944,9 @@ type KibanaHTTPAPIsApiMonitorFields struct {
 	// RetestOnFailure Turn retesting for when a monitor fails on or off. By default, monitors are automatically retested if the monitor goes from "up" to "down". If the result of the retest is also "down", an error is created and, if configured, an alert is sent. Using `retest_on_failure` can reduce noise related to transient problems.
 	RetestOnFailure *bool `json:"retest_on_failure,omitempty"`
 
-	// Schedule The monitor's schedule in minutes. Supported values are `1`, `3`, `5`, `10`, `15`, `30`, `60`, `120`, and `240`. The default value is `3` minutes for HTTP, TCP, and ICMP monitors, and `10` minutes for browser monitors.
+	// Schedule The monitor's schedule: a number of minutes, an object with `number` and `unit`, or a cron schedule. Supported intervals in minutes are `1`, `3`, `5`, `10`, `15`, `30`, `60`, `120`, and `240`. The default value is `3` minutes for HTTP, TCP, and ICMP monitors, and `10` minutes for browser monitors.
+	//
+	// A cron schedule, `cron` with an optional `timezone`, runs the monitor at fixed times instead of at an interval from when it started. It is supported on private locations only, so a monitor with an Elastic-managed location is rejected. When `cron` is set, `number` and `unit` are ignored and set to the longest gap between runs in minutes, for example `4320` for a Monday to Friday schedule, so a monitor read from the API can be sent back unchanged.
 	Schedule *KibanaHTTPAPIsApiMonitorFields_Schedule `json:"schedule,omitempty"`
 
 	// ServiceName Any JSON value.
@@ -45066,8 +45068,13 @@ type KibanaHTTPAPIsApiMonitorFieldsSchedule0 = float32
 
 // KibanaHTTPAPIsApiMonitorFieldsSchedule1 defines model for KibanaHTTPAPIsApiMonitorFields.Schedule.1.
 type KibanaHTTPAPIsApiMonitorFieldsSchedule1 struct {
+	// Cron A 5-field cron expression: minute, hour, day of month, month, and day of week, for example `30 9 * * 1-5`. Fields take numbers, `*`, ranges, steps, and lists. Day of week is 0-6 with 0 as Sunday, and day of month and day of week cannot both be restricted. The schedule must run at least once every 7 days. Private locations only.
+	Cron   *string                                          `json:"cron,omitempty"`
 	Number KibanaHTTPAPIsApiMonitorFields_Schedule_1_Number `json:"number"`
-	Unit   KibanaHTTPAPIsApiMonitorFieldsSchedule1Unit      `json:"unit"`
+
+	// Timezone The IANA time zone of `cron`, for example `Asia/Kolkata`. Defaults to `UTC`. In a time zone other than `UTC`, the API rejects an expression whose run times it cannot express in UTC, and the error explains why. The Elastic Agent host of the private location must run in UTC, because Heartbeat evaluates cron in the host time zone.
+	Timezone *string                                     `json:"timezone,omitempty"`
+	Unit     KibanaHTTPAPIsApiMonitorFieldsSchedule1Unit `json:"unit"`
 }
 
 // KibanaHTTPAPIsApiMonitorFieldsSchedule1Number0 defines model for KibanaHTTPAPIsApiMonitorFields.Schedule.1.Number.0.
@@ -45084,7 +45091,18 @@ type KibanaHTTPAPIsApiMonitorFields_Schedule_1_Number struct {
 // KibanaHTTPAPIsApiMonitorFieldsSchedule1Unit defines model for KibanaHTTPAPIsApiMonitorFields.Schedule.1.Unit.
 type KibanaHTTPAPIsApiMonitorFieldsSchedule1Unit string
 
-// KibanaHTTPAPIsApiMonitorFields_Schedule The monitor's schedule in minutes. Supported values are `1`, `3`, `5`, `10`, `15`, `30`, `60`, `120`, and `240`. The default value is `3` minutes for HTTP, TCP, and ICMP monitors, and `10` minutes for browser monitors.
+// KibanaHTTPAPIsApiMonitorFieldsSchedule2 defines model for KibanaHTTPAPIsApiMonitorFields.Schedule.2.
+type KibanaHTTPAPIsApiMonitorFieldsSchedule2 struct {
+	// Cron A 5-field cron expression: minute, hour, day of month, month, and day of week, for example `30 9 * * 1-5`. Fields take numbers, `*`, ranges, steps, and lists. Day of week is 0-6 with 0 as Sunday, and day of month and day of week cannot both be restricted. The schedule must run at least once every 7 days. Private locations only.
+	Cron string `json:"cron"`
+
+	// Timezone The IANA time zone of `cron`, for example `Asia/Kolkata`. Defaults to `UTC`. In a time zone other than `UTC`, the API rejects an expression whose run times it cannot express in UTC, and the error explains why. The Elastic Agent host of the private location must run in UTC, because Heartbeat evaluates cron in the host time zone.
+	Timezone *string `json:"timezone,omitempty"`
+}
+
+// KibanaHTTPAPIsApiMonitorFields_Schedule The monitor's schedule: a number of minutes, an object with `number` and `unit`, or a cron schedule. Supported intervals in minutes are `1`, `3`, `5`, `10`, `15`, `30`, `60`, `120`, and `240`. The default value is `3` minutes for HTTP, TCP, and ICMP monitors, and `10` minutes for browser monitors.
+//
+// A cron schedule, `cron` with an optional `timezone`, runs the monitor at fixed times instead of at an interval from when it started. It is supported on private locations only, so a monitor with an Elastic-managed location is rejected. When `cron` is set, `number` and `unit` are ignored and set to the longest gap between runs in minutes, for example `4320` for a Monday to Friday schedule, so a monitor read from the API can be sent back unchanged.
 type KibanaHTTPAPIsApiMonitorFields_Schedule struct {
 	union json.RawMessage
 }
@@ -104694,7 +104712,7 @@ type PostWorkflowsExecutionsExecutionidStepsStepidResumeExternalParams struct {
 
 // GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormParams defines parameters for GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalForm.
 type GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormParams struct {
-	// Token The resume token authenticating this request.
+	// Token The resume token from the form link. Kibana checks whether the token is still valid when you follow the redirect.
 	Token string `form:"token" json:"token"`
 }
 
@@ -145422,6 +145440,32 @@ func (t *KibanaHTTPAPIsApiMonitorFields_Schedule) FromKibanaHTTPAPIsApiMonitorFi
 
 // MergeKibanaHTTPAPIsApiMonitorFieldsSchedule1 performs a merge with any union data inside the KibanaHTTPAPIsApiMonitorFields_Schedule, using the provided KibanaHTTPAPIsApiMonitorFieldsSchedule1
 func (t *KibanaHTTPAPIsApiMonitorFields_Schedule) MergeKibanaHTTPAPIsApiMonitorFieldsSchedule1(v KibanaHTTPAPIsApiMonitorFieldsSchedule1) error {
+	b, err := runtime.JSONMarshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsKibanaHTTPAPIsApiMonitorFieldsSchedule2 returns the union data inside the KibanaHTTPAPIsApiMonitorFields_Schedule as a KibanaHTTPAPIsApiMonitorFieldsSchedule2
+func (t KibanaHTTPAPIsApiMonitorFields_Schedule) AsKibanaHTTPAPIsApiMonitorFieldsSchedule2() (KibanaHTTPAPIsApiMonitorFieldsSchedule2, error) {
+	var body KibanaHTTPAPIsApiMonitorFieldsSchedule2
+	err := runtime.JSONUnmarshal(t.union, &body)
+	return body, err
+}
+
+// FromKibanaHTTPAPIsApiMonitorFieldsSchedule2 overwrites any union data inside the KibanaHTTPAPIsApiMonitorFields_Schedule as the provided KibanaHTTPAPIsApiMonitorFieldsSchedule2
+func (t *KibanaHTTPAPIsApiMonitorFields_Schedule) FromKibanaHTTPAPIsApiMonitorFieldsSchedule2(v KibanaHTTPAPIsApiMonitorFieldsSchedule2) error {
+	b, err := runtime.JSONMarshal(v)
+	t.union = b
+	return err
+}
+
+// MergeKibanaHTTPAPIsApiMonitorFieldsSchedule2 performs a merge with any union data inside the KibanaHTTPAPIsApiMonitorFields_Schedule, using the provided KibanaHTTPAPIsApiMonitorFieldsSchedule2
+func (t *KibanaHTTPAPIsApiMonitorFields_Schedule) MergeKibanaHTTPAPIsApiMonitorFieldsSchedule2(v KibanaHTTPAPIsApiMonitorFieldsSchedule2) error {
 	b, err := runtime.JSONMarshal(v)
 	if err != nil {
 		return err
@@ -240170,7 +240214,7 @@ type ClientInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Returns an HTML form for submitting external input to a paused waitForInput step. Does not resume the execution.
+	// Redirects to the form for submitting external input to a paused waitForInput step. Does not resume the execution.
 	//
 	// Corresponds with GET /api/workflows/executions/{executionId}/steps/{stepId}/resume/external/form (the `GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalForm` operationId).
 	GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalForm(ctx context.Context, executionId string, stepId string, params *GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -268967,7 +269011,7 @@ func (c *Client) PostWorkflowsExecutionsExecutionidStepsStepidResumeExternal(ctx
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Returns an HTML form for submitting external input to a paused waitForInput step. Does not resume the execution.
+// Redirects to the form for submitting external input to a paused waitForInput step. Does not resume the execution.
 //
 // Corresponds with GET /api/workflows/executions/{executionId}/steps/{stepId}/resume/external/form (the `GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalForm` operationId).
 func (c *Client) GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalForm(ctx context.Context, executionId string, stepId string, params *GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -330682,7 +330726,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Returns an HTML form for submitting external input to a paused waitForInput step. Does not resume the execution.
+	// Redirects to the form for submitting external input to a paused waitForInput step. Does not resume the execution.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -379012,9 +379056,16 @@ func (r PostWorkflowsExecutionsExecutionidStepsStepidResumeExternalResponse) Con
 	return ""
 }
 
+// GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormResponse302Headers the declared response headers of an HTTP 302 response for GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalForm
+type GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormResponse302Headers struct {
+	Location *string
+}
+
 type GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// Headers302 the parsed response headers for an HTTP 302 response
+	Headers302 *GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormResponse302Headers
 }
 
 // GetBody returns the raw response body bytes
@@ -405951,7 +406002,7 @@ func (c *ClientWithResponses) PostWorkflowsExecutionsExecutionidStepsStepidResum
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Returns an HTML form for submitting external input to a paused waitForInput step. Does not resume the execution.
+// Redirects to the form for submitting external input to a paused waitForInput step. Does not resume the execution.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -438218,6 +438269,19 @@ func ParseGetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormResponse
 	response := &GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 302:
+		var headers GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalFormResponse302Headers
+		if values := rsp.Header.Values("Location"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Location", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.Location = &value
+		}
+		response.Headers302 = &headers
 	}
 
 	return response, nil
