@@ -1,3 +1,13 @@
+## [Unreleased]
+
+### Changes
+
+- Add support for assigning maintenance windows to Kibana Synthetics monitors. ([#5622](https://github.com/elastic/terraform-provider-elasticstack/pull/5622))
+- Fix "Provider produced inconsistent result after apply" on `elasticstack_elasticsearch_watch` when `trigger` uses the schedule shorthand, such as a single `daily.at` time or a single `weekly` object. ([#5563](https://github.com/elastic/terraform-provider-elasticstack/pull/5563))
+- Fix `elasticstack_kibana_data_view` plan drift and "inconsistent result after apply" errors caused by Kibana popularity counts on unmanaged fields, and keep runtime field labels across updates. ([#5611](https://github.com/elastic/terraform-provider-elasticstack/pull/5611))
+- Fix `elasticstack_fleet_elastic_defend_integration_policy` failing on Kibana 9.6.0 when a `policy.windows`, `policy.mac` or `policy.linux` block is not configured; removing `advanced_settings` from configuration no longer clears advanced settings stored on the server (set `advanced_settings = {}` to clear them). ([#5603](https://github.com/elastic/terraform-provider-elasticstack/pull/5603))
+- Fix in-place updates of `elasticstack_elasticsearch_inference_endpoint` on Elasticsearch 9.5.0 and later by sending only the changed service settings, and plan a replacement for the changes the Inference Update API cannot apply. ([#5547](https://github.com/elastic/terraform-provider-elasticstack/pull/5547))
+
 ## [0.18.1] - 2026-12-17
 
 ### Changes
