@@ -465,6 +465,65 @@ func TestAccResourceIntegrationWithAllParameters(t *testing.T) {
 	})
 }
 
+// TestAccResourceIntegrationAcknowledgeBreakingChanges upgrades aws across
+// 7.0.0, whose changelog lists breaking changes. Fleet rejects the upgrade
+// until it is acknowledged, even though force is true in every step.
+//
+// space_id is set because leaving it unset replaces the resource on a version
+// change, and Fleet does not check a fresh install for breaking changes.
+func TestAccResourceIntegrationAcknowledgeBreakingChanges(t *testing.T) {
+	versionutils.SkipIfUnsupported(t, integration.MinVersionAcknowledgeBreakingChanges, versionutils.FlavorAny)
+
+	const resourceName = "elasticstack_fleet_integration.test_integration_breaking_changes"
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() { acctest.PreCheck(t) },
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("install"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "version", "6.21.0"),
+					resource.TestCheckNoResourceAttr(resourceName, "acknowledge_breaking_changes"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("upgrade_unacknowledged"),
+				ExpectError:              regexp.MustCompile("breaking_changes_not_acknowledged"),
+			},
+			// Explicit false is accepted by the API but does not acknowledge anything.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("upgrade_acknowledge_false"),
+				ExpectError:              regexp.MustCompile("breaking_changes_not_acknowledged"),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("upgrade_acknowledged"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceName, plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "version", "7.1.7"),
+					resource.TestCheckResourceAttr(resourceName, "acknowledge_breaking_changes", "true"),
+				),
+			},
+			// Removing the attribute after the upgrade clears it from state.
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("upgrade_unacknowledged"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceName, "version", "7.1.7"),
+					resource.TestCheckNoResourceAttr(resourceName, "acknowledge_breaking_changes"),
+				),
+			},
+		},
+	})
+}
+
 func TestAccResourceIntegrationFrom0_13_1(t *testing.T) {
 	versionutils.SkipIfUnsupported(t, minVersionIntegration, versionutils.FlavorAny)
 

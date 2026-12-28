@@ -57,13 +57,14 @@ func GetPackage(ctx context.Context, client *Client, name, version, spaceID stri
 
 // InstallPackageOptions holds the options for installing a package.
 type InstallPackageOptions struct {
-	SpaceID                   string
-	Force                     bool
-	Prerelease                bool
-	IgnoreMappingUpdateErrors *bool
-	SkipDataStreamRollover    *bool
-	AllowOutdatedVersion      *bool
-	IgnoreConstraints         bool
+	SpaceID                    string
+	Force                      bool
+	Prerelease                 bool
+	IgnoreMappingUpdateErrors  *bool
+	SkipDataStreamRollover     *bool
+	AllowOutdatedVersion       *bool
+	AcknowledgeBreakingChanges *bool
+	IgnoreConstraints          bool
 }
 
 // InstallPackage installs a package.
@@ -74,9 +75,10 @@ func InstallPackage(ctx context.Context, client *Client, name, version string, o
 		SkipDataStreamRollover:    opts.SkipDataStreamRollover,
 	}
 	body := kbapi.PostFleetEpmPackagesPkgnamePkgversionJSONRequestBody{
-		Force:                &opts.Force,
-		IgnoreConstraints:    &opts.IgnoreConstraints,
-		AllowOutdatedVersion: opts.AllowOutdatedVersion,
+		Force:                      &opts.Force,
+		IgnoreConstraints:          &opts.IgnoreConstraints,
+		AllowOutdatedVersion:       opts.AllowOutdatedVersion,
+		AcknowledgeBreakingChanges: opts.AcknowledgeBreakingChanges,
 	}
 
 	resp, err := client.API.PostFleetEpmPackagesPkgnamePkgversionWithResponse(ctx, name, version, &params, body, kibanautil.SpaceAwarePathRequestEditor(opts.SpaceID))
