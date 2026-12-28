@@ -1,5 +1,5 @@
 ---
-imports: [shared/setup-dev.md]
+imports: [shared/setup-dev.md, shared/factory-restate.md]
 name: Research Factory Issue Intake
 timeout-minutes: 60
 description: >-
@@ -588,7 +588,20 @@ are: score threshold **85**, stability window **2** consecutive rounds, and a ma
 
 Your research output MUST conform to the `ci-research-factory-comment-format` capability. The
 workflow automatically prepends the marker `<!-- gha-research-factory -->`; you do not need to
-include it. Your comment body SHALL contain these mandatory sections in order:
+include it.
+
+Open the comment body with the four-line restate defined in the "Human-facing restate" section
+above, as the very first content after the marker. For this comment, `Proof` names the test that
+fails now and passes once the change lands, and the restate says nothing about readiness (the
+`### Quality gate` outcome and the labels carry that; the gate rewrites only the
+`### Quality gate` section, never the restate). The restate text MUST NOT contain HTML comments.
+
+Then put everything else in exactly one outer collapsed `<details>` element: a `<details>` line, a
+`<summary>Research detail</summary>` line, a blank line, and then the sections below, closed by
+`</details>` as the last line of the body. The outer `<summary>` text MUST NOT mention "Pipeline
+metadata" (the gate identifies the metadata envelope by that summary). Your comment body SHALL
+therefore be the restate followed by the outer `<details>` containing these mandatory sections in
+order:
 
 1. `## Implementation research` — H2 heading followed by a provenance header recording the run
 timestamp, the run link (`${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}`), and
@@ -621,8 +634,8 @@ excludes.
 8. `### References` — A list of consulted sources, including elastic-docs URLs and repository paths
 inspected during research.
 
-After `### References`, include a `<details>` element with `<summary>🤖 Pipeline metadata</summary>`
-containing a fenced JSON block (language `json`) that conforms to the
+After `### References`, still inside the outer `<details>`, include a nested `<details>` element with
+`<summary>🤖 Pipeline metadata</summary>` containing a fenced JSON block (language `json`) that conforms to the
 `ci-research-factory-comment-format` schema:
 
 - `schema_version` (string, required): always `"1.1"`.
@@ -654,9 +667,10 @@ containing a fenced JSON block (language `json`) that conforms to the
     `"error"`).
 
 Ensure the JSON metadata, including `gate`, is internally consistent with the human-readable subsections above it.
-The `<details>` element SHALL be closed by default so that human readers do not see the JSON unless
-they expand it. Include exactly one such `<details>` element and exactly one `json` fenced block inside it;
-the workflow reads metadata only from that block.
+The metadata `<details>` element SHALL be closed by default so that human readers do not see the JSON
+unless they expand it. Include exactly one such metadata `<details>` element (nested in the outer
+`<details>`) and exactly one `json` fenced block inside it; the workflow reads metadata only from that
+block. Close the metadata `<details>` first, then the outer `<details>`.
 
 ## Free-will semantics
 

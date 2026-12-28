@@ -1,5 +1,5 @@
 ---
-imports: [shared/setup-dev.md]
+imports: [shared/setup-dev.md, shared/factory-restate.md]
 name: Change Factory Issue Intake
 timeout-minutes: 30
 description: >-
@@ -367,6 +367,20 @@ linked PR deterministically. Use `Related to` rather than a GitHub closing keywo
 `Resolves`, etc.) - this PR delivers an OpenSpec proposal only; the underlying request still needs
 implementation, so merging this PR must NOT auto-close issue #${{ github.event.issue.number }}.
 
+## Pull request body
+
+Write the PR body passed to the `create-pull-request` safe output so that it opens with the
+four-line restate defined in the "Human-facing restate" section above, as its first content. Here,
+`Belongs in` is where the fault lies (not which OpenSpec capability you chose), `Change` states what
+the proposal will make differ and what it will not, and `Proof` names the test that fails now and
+passes once the change is implemented. The restate MUST NOT contain HTML comments or claim the
+proposal is ready or approved.
+
+After the restate, leave a blank line and put the rest of the body (summary, the OpenSpec change id,
+open questions, and the `Related to #${{ github.event.issue.number }}` line described below) inside
+one collapsed `<details>` element with a `<summary>` line, followed by a blank line. The restate must
+stay outside the `<details>`.
+
 ## Pull request contract
 
 The linked pull request must:
@@ -379,6 +393,7 @@ The linked pull request must:
 - be the only open `change-factory` pull request for this issue
 - carry the `change-factory` and `no-changelog` labels
 - include `Related to #${{ github.event.issue.number }}` in the PR body (not `Closes`, `Fixes`, or any other GitHub closing keyword)
+- open the PR body with the four-line restate, with the remaining body inside one collapsed `<details>`
 
 ## Out of scope - do not do these in this run
 
