@@ -88,7 +88,8 @@ For each function touched in groups 1-5, add a test named `Test<FuncName>_NonJSO
 following the existing pattern in
 `internal/clients/fleet/agent_policy_test.go`'s `TestGetAgentPolicyByName_NonJSON200ReturnsDiagnostic`:
 an `httptest.NewServer` handler that sets `Content-Type: text/plain`, writes HTTP 200, and writes the
-body `not-json`; a client built with the package's `newTestClient(t, srv)` helper
+body `not-json` (the non-JSON `Content-Type` is required: a JSON `Content-Type` with an invalid body makes the
+generated parser return an error, so the test would hit that earlier path instead of the guarded callback); a client built with the package's `newTestClient(t, srv)` helper
 (`internal/clients/fleet/fleet_test.go`); a call to the function under test; and assertions that
 `diags.HasError()` is true and the returned value is nil (for `GetOutputs`, assert the returned slice
 is nil). Each test MUST be written and run against the code *before* task group 1-5's fix to confirm
@@ -108,7 +109,7 @@ it panics (fails) today, then confirmed to pass after the fix, per the issue's "
       `TestUpdateProxy_NonJSON200ReturnsDiagnostic`.
 - [ ] 7.4 Add to `internal/clients/fleet/agent_policy_test.go`:
       `TestGetAgentPolicy_NonJSON200ReturnsDiagnostic` (distinct from the existing
-      `TestGetAgentPolicy_Non2xxReturnsDiagnostic`, which covers HTTP 500, not a non-JSON 200),
+      `TestGetAgentPolicy_Non2xxReturnsDiagnostic`, which covers HTTP 500, not a 200 with nil `JSON200`),
       `TestCreateAgentPolicy_NonJSON200ReturnsDiagnostic`,
       `TestUpdateAgentPolicy_NonJSON200ReturnsDiagnostic`.
 - [ ] 7.5 Create `internal/clients/fleet/package_policy_test.go` (new file, `package fleet_test`)
@@ -129,7 +130,7 @@ it panics (fails) today, then confirmed to pass after the fix, per the issue's "
       it panics or (for `GetMaintenanceWindow`) returns no error, then confirm it passes after.
 - [ ] 7.7 Run `go test ./internal/clients/... ./internal/kibana/security_detection_rule/... -run NonJSON200ReturnsDiagnostic -v` and confirm
       all new tests (plus the pre-existing `TestGetAgentPolicyByName_NonJSON200ReturnsDiagnostic`)
-      pass with the guards from groups 1-5 in place.
+      pass with the guards from groups 1-6 in place.
 
 ## 8. Specs, validation and delivery
 

@@ -72,8 +72,8 @@ followed by an unguarded `resp.JSON200.<Field>` or `*resp.JSON200` dereference. 
   function above) using the existing
   `httptest.NewServer` + `newTestClient(t, srv)` pattern already used for this exact scenario in
   `TestGetAgentPolicyByName_NonJSON200ReturnsDiagnostic` (`internal/clients/fleet/redirect_test.go`
-  is unrelated; the pattern lives in `agent_policy_test.go`): serve HTTP 200 with a non-JSON body
-  (e.g. `Content-Type: text/plain`, body `not-json`), and assert the function returns a non-nil
+  is unrelated; the pattern lives in `agent_policy_test.go`): serve HTTP 200 with a non-JSON `Content-Type`
+  (e.g. `text/plain`, body `not-json`; a JSON `Content-Type` with an invalid body errors in the parser instead), and assert the function returns a non-nil
   diagnostic (not a panic) and a nil result. Each new test fails today (panics) and passes after the
   fix.
 
@@ -84,7 +84,7 @@ followed by an unguarded `resp.JSON200.<Field>` or `*resp.JSON200` dereference. 
 - `fleet-typed-response-nil-safety`: Fleet client functions in `internal/clients/fleet/` that extract
   a `kbapi` response field for `kibanaoapi.HandleGetTypedResponse` / `HandleMutateTypedResponse` via
   an extract callback MUST guard against `resp.JSON200` being nil before taking the address of one of
-  its fields, so that an HTTP success status with a non-JSON body produces the helper's existing
+  its fields, so that an HTTP success status for which the generated call returns no error but leaves `JSON200` nil (for example a non-JSON `Content-Type`) produces the helper's existing
   "Failed to parse response" diagnostic instead of a panic. The same requirement covers the
   additional status-check-then-dereference sites outside `internal/clients/fleet/`, which use
   `diagutil.UnwrapJSON200`.

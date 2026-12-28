@@ -18,8 +18,10 @@ diag.Diagnostics{diag.NewErrorDiagnostic(
 )}
 ```
 
-`kbapi`'s generated clients leave a response's `JSON200` field nil when the HTTP status is 200 but the
-body didn't decode as JSON — the documented signal for exactly this case (a reverse proxy, a captive
+`kbapi`'s generated clients leave a response's `JSON200` field nil, without returning an error, when the
+HTTP status is 200 but the `Content-Type` is not JSON (an HTTP 200 with a JSON `Content-Type` and an
+invalid body instead makes the parser return an error, which callers already surface via
+`FrameworkDiagFromError`) — the signal for exactly this case (a reverse proxy, a captive
 portal, or an expired-session login page can all return HTTP 200 with an HTML body).
 
 Most callers in `internal/clients/fleet/` pass a callback of the shape:
@@ -75,8 +77,10 @@ result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Bo
 ```
 
 `grep -rnE '&[a-zA-Z]+\.JSON200\.(Item|Items)' internal` (the issue's own repro command) currently
-finds exactly the 18 unguarded callback sites enumerated in `proposal.md` and `tasks.md`. That grep
-only matches the callback shape, though. A wider audit of `resp.JSON200` uses in non-test code
+returns 22 matches in total: the 18 unguarded callback sites enumerated in `proposal.md` and
+`tasks.md`, plus `GetPackage` and the three already-guarded managed-integration callbacks. The grep
+matches the address-of shape whether or not it is guarded, so it is not a detector for the unsafe
+pattern and its count will stay 22 after the fix. It also only matches the callback shape. A wider audit of `resp.JSON200` uses in non-test code
 under `internal/` and `provider/` found a second shape in other packages: a status-only check
 (`HandleStatusResponse` / `StatusCode() != 200`) followed by an unguarded `resp.JSON200.<Field>` or
 `*resp.JSON200`. Those sites are listed in `proposal.md` under "Additional sites".
@@ -87,7 +91,7 @@ under `internal/` and `provider/` found a second shape in other packages: a stat
 - Every extract callback passed to `HandleGetTypedResponse` / `HandleMutateTypedResponse` in
   `internal/clients/fleet/` guards `resp.JSON200 == nil` before taking the address of one of its
   fields, matching the style already used in `packages.go` / `managed_integration.go`.
-- A 200 response with a non-JSON body now reaches an error diagnostic (never a panic) at every
+- A 200 response for which the generated call returns no error but leaves `JSON200` nil (e.g. a non-JSON `Content-Type`) now reaches an error diagnostic (never a panic) at every
   callback site and every additional site, proven by one unit test per affected exported function that reproduces the
   panic today and passes after the fix.
 - Zero change to behavior on any other path: success responses, 404s (`HandleGetTypedResponse`),
@@ -128,13 +132,14 @@ out of scope here.
 `TestGetAgentPolicyByName_NonJSON200ReturnsDiagnostic`, which serves `Content-Type: text/plain` with a
 `not-json` body via `httptest.NewServer`, builds a client with the package's `newTestClient(t, srv)`
 helper (`internal/clients/fleet/fleet_test.go`), and asserts `diags.HasError()` with a nil result.
-That exact shape is reused for all 18 new tests: same server handler shape, same assertions, one test
+The non-JSON `Content-Type` is a required precondition: with a JSON `Content-Type` and an invalid body the
+generated parser returns an error and the callback is never reached. That exact shape is reused for all 18 new tests: same server handler shape, same assertions, one test
 function per exported function named `Test<FuncName>_NonJSON200ReturnsDiagnostic` for consistency
 with the existing name. Each new test, run against the current `main`, panics (crashes the test
 binary) before this change and passes after it — the proof the issue's "Proof" section asks for.
 
 `CreateAgentPolicy` / `UpdateAgentPolicy` / the other mutate-wrapped functions go through
-`kibanautil.ConflictRetry`, which only retries on HTTP 409; a 200 with a non-JSON body is not a 409,
+`kibanautil.ConflictRetry`, which only retries on HTTP 409; a 200 with a non-JSON `Content-Type` is not a 409,
 so the retry wrapper calls the inner closure exactly once and the test doesn't need to account for
 retries.
 
