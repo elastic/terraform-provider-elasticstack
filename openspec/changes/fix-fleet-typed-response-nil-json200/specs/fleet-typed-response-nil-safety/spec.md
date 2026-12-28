@@ -33,6 +33,12 @@ return the diagnostic produced by `kibanaoapi.HandleGetTypedResponse` /
 "Failed to parse response" with detail "API returned success status but response body was nil or not
 JSON" — and SHALL NOT panic.
 
+The same behavior applies to the following functions, which check the HTTP status and then read
+`resp.JSON200` directly; they SHALL return an error diagnostic when `resp.JSON200` is nil on an HTTP
+200 and SHALL NOT panic: `GetEnrollmentTokens`, `GetEnrollmentTokensByPolicy`, `CreateConnector`,
+`UpdateConnector`, `SearchConnectors`, `GetPrebuiltRulesStatus`, `CreateMaintenanceWindow`,
+`GetMaintenanceWindow`, and the security detection rule create and read paths.
+
 This requirement does not change `kibanaoapi.HandleGetTypedResponse`, `HandleMutateTypedResponse`, or
 any behavior on a path where `resp.JSON200` is non-nil, where the HTTP status is not a success status,
 or (for `HandleGetTypedResponse`) where the status is HTTP 404.
@@ -171,4 +177,13 @@ or (for `HandleGetTypedResponse`) where the status is HTTP 404.
   not valid JSON
 - **WHEN** `UpdateDefendPackagePolicy` is called
 - **THEN** it SHALL return `(nil, diags)` where `diags.HasError()` is true
+- **AND** it SHALL NOT panic
+
+#### Scenario: Additional status-then-dereference functions return a diagnostic on a non-JSON 200
+
+- **GIVEN** the API returns HTTP 200 with a body that is not valid JSON
+- **WHEN** any of `GetEnrollmentTokens`, `GetEnrollmentTokensByPolicy`, `CreateConnector`,
+  `UpdateConnector`, `SearchConnectors`, `GetPrebuiltRulesStatus`, `CreateMaintenanceWindow`,
+  `GetMaintenanceWindow`, or the security detection rule create or read path is called
+- **THEN** it SHALL return an error diagnostic and a nil or zero result
 - **AND** it SHALL NOT panic

@@ -63,7 +63,26 @@ line — matching the style already used in `internal/clients/fleet/packages.go`
 in these 18 callbacks, their call sites, or the two helpers in
 `internal/clients/kibanaoapi/responses.go`.
 
-## 6. Unit tests — one per guarded function, proving the fix
+## 6. Guard additional status-then-dereference sites
+
+Each task: after the existing status check, call `diagutil.UnwrapJSON200(resp.JSON200, "<entity>")`,
+return its diagnostics on error, and use the unwrapped value instead of `resp.JSON200`.
+
+- [ ] 6.1 `internal/clients/fleet/enrollment_tokens.go:42` (`GetEnrollmentTokens`) and `:59`
+      (`GetEnrollmentTokensByPolicy`): unwrap before returning `.Items`.
+- [ ] 6.2 `internal/clients/kibanaoapi/connector.go:71` (`CreateConnector`), `:88`
+      (`UpdateConnector`) and `:128` (`SearchConnectors`): unwrap before using `.Id` / ranging.
+- [ ] 6.3 `internal/clients/kibanaoapi/prebuilt_rules.go:31` (`GetPrebuiltRulesStatus`): unwrap after
+      the status check so `models.go:57-62` (`populateFromStatus`) never sees a nil `JSON200`.
+- [ ] 6.4 `internal/kibana/security_detection_rule/create.go:67` and `read.go:75`: unwrap
+      `response.JSON200` after the status check, before `extractID` / `updateFromRule`.
+- [ ] 6.5 `internal/clients/kibanaoapi/maintenance_window.go` (`CreateMaintenanceWindow`,
+      `GetMaintenanceWindow`): add `if resp.JSON200 == nil { return nil }` before `return resp` in the
+      callback. `internal/kibana/maintenance_window/create.go:48` then needs no change.
+- [ ] 6.6 No change (record in the PR description): `space_settings.go:49` (already guarded),
+      `internal/acctest/fleet_download_source.go:57` (test-only).
+
+## 7. Unit tests — one per guarded function, proving the fix
 
 For each function touched in groups 1-5, add a test named `Test<FuncName>_NonJSON200ReturnsDiagnostic`
 following the existing pattern in
@@ -75,47 +94,56 @@ body `not-json`; a client built with the package's `newTestClient(t, srv)` helpe
 is nil). Each test MUST be written and run against the code *before* task group 1-5's fix to confirm
 it panics (fails) today, then confirmed to pass after the fix, per the issue's "Proof" requirement.
 
-- [ ] 6.1 Create `internal/clients/fleet/output_test.go` (new file, `package fleet_test`) with
+- [ ] 7.1 Create `internal/clients/fleet/output_test.go` (new file, `package fleet_test`) with
       `TestGetOutputs_NonJSON200ReturnsDiagnostic`, `TestGetOutput_NonJSON200ReturnsDiagnostic`,
       `TestCreateOutput_NonJSON200ReturnsDiagnostic`, `TestUpdateOutput_NonJSON200ReturnsDiagnostic`.
       `UpdateOutput` and `CreateOutput` need a minimal valid request body argument
       (`kbapi.NewOutputUnion` / `kbapi.UpdateOutputUnion`); the server response is what's under test,
       not the request body shape, so any minimally valid union value is fine.
-- [ ] 6.2 Add to `internal/clients/fleet/fleet_server_host_test.go`:
+- [ ] 7.2 Add to `internal/clients/fleet/fleet_server_host_test.go`:
       `TestGetFleetServerHost_NonJSON200ReturnsDiagnostic`,
       `TestCreateFleetServerHost_NonJSON200ReturnsDiagnostic`.
-- [ ] 6.3 Create `internal/clients/fleet/proxy_test.go` (new file, `package fleet_test`) with
+- [ ] 7.3 Create `internal/clients/fleet/proxy_test.go` (new file, `package fleet_test`) with
       `TestGetProxy_NonJSON200ReturnsDiagnostic`, `TestCreateProxy_NonJSON200ReturnsDiagnostic`,
       `TestUpdateProxy_NonJSON200ReturnsDiagnostic`.
-- [ ] 6.4 Add to `internal/clients/fleet/agent_policy_test.go`:
+- [ ] 7.4 Add to `internal/clients/fleet/agent_policy_test.go`:
       `TestGetAgentPolicy_NonJSON200ReturnsDiagnostic` (distinct from the existing
       `TestGetAgentPolicy_Non2xxReturnsDiagnostic`, which covers HTTP 500, not a non-JSON 200),
       `TestCreateAgentPolicy_NonJSON200ReturnsDiagnostic`,
       `TestUpdateAgentPolicy_NonJSON200ReturnsDiagnostic`.
-- [ ] 6.5 Create `internal/clients/fleet/package_policy_test.go` (new file, `package fleet_test`)
+- [ ] 7.5 Create `internal/clients/fleet/package_policy_test.go` (new file, `package fleet_test`)
       with `TestGetPackagePolicy_NonJSON200ReturnsDiagnostic`,
       `TestGetDefendPackagePolicy_NonJSON200ReturnsDiagnostic`,
       `TestCreatePackagePolicy_NonJSON200ReturnsDiagnostic`,
       `TestCreateDefendPackagePolicy_NonJSON200ReturnsDiagnostic`,
       `TestUpdatePackagePolicy_NonJSON200ReturnsDiagnostic`,
       `TestUpdateDefendPackagePolicy_NonJSON200ReturnsDiagnostic`.
-- [ ] 6.6 Run `go test ./internal/clients/fleet/... -run NonJSON200ReturnsDiagnostic -v` and confirm
-      all 18 new tests (plus the pre-existing `TestGetAgentPolicyByName_NonJSON200ReturnsDiagnostic`)
+- [ ] 7.6 For each task in group 6, add `Test<FuncName>_NonJSON200ReturnsDiagnostic` (HTTP 200,
+      `Content-Type: text/plain`, body `not-json`; assert an error diagnostic, nil/zero result, no
+      panic): `GetEnrollmentTokens` and `GetEnrollmentTokensByPolicy` in
+      `internal/clients/fleet/enrollment_tokens_test.go`; `CreateConnector`, `UpdateConnector`,
+      `SearchConnectors`, `GetPrebuiltRulesStatus`, `CreateMaintenanceWindow` and
+      `GetMaintenanceWindow` in `internal/clients/kibanaoapi/` (existing `connector_test.go` for the
+      connector ones); and `createDetectionRule` / `readDetectionRule` in
+      `internal/kibana/security_detection_rule/`. Run each against the unfixed code first to confirm
+      it panics or (for `GetMaintenanceWindow`) returns no error, then confirm it passes after.
+- [ ] 7.7 Run `go test ./internal/clients/... ./internal/kibana/security_detection_rule/... -run NonJSON200ReturnsDiagnostic -v` and confirm
+      all new tests (plus the pre-existing `TestGetAgentPolicyByName_NonJSON200ReturnsDiagnostic`)
       pass with the guards from groups 1-5 in place.
 
-## 7. Specs, validation and delivery
+## 8. Specs, validation and delivery
 
-- [ ] 7.1 The delta spec
+- [ ] 8.1 The delta spec
       `openspec/changes/fix-fleet-typed-response-nil-json200/specs/fleet-typed-response-nil-safety/spec.md`
       documents the new capability's requirement and one scenario per guarded function. Keep it in
       step with tasks 1-6.
-- [ ] 7.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate
+- [ ] 8.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate
       fix-fleet-typed-response-nil-json200 --type change` and fix any reported problem.
-- [ ] 7.3 Implementation PR: run `make build`, `go vet ./internal/clients/fleet/...`, and
+- [ ] 8.3 Implementation PR: run `make build`, `go vet ./internal/clients/fleet/...`, and
       `go test ./internal/clients/fleet/...` on a clean tree.
-- [ ] 7.4 Implementation PR: list every one of the 18 call sites changed (file + function) in the PR
+- [ ] 8.4 Implementation PR: list every call site changed (18 callbacks plus group 6) (file + function) in the PR
       description, per the human direction for this issue.
-- [ ] 7.5 Implementation PR: run `openspec-verify-change` and apply the `verify-openspec` label (or
+- [ ] 8.5 Implementation PR: run `openspec-verify-change` and apply the `verify-openspec` label (or
       run `openspec-sync-specs` and `openspec-archive-change`) so the new
       `fleet-typed-response-nil-safety` capability lands in `openspec/specs/` and the change is
       archived.

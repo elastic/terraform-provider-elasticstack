@@ -75,8 +75,11 @@ result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Bo
 ```
 
 `grep -rnE '&[a-zA-Z]+\.JSON200\.(Item|Items)' internal` (the issue's own repro command) currently
-finds exactly the 18 unguarded sites enumerated in `proposal.md` and `tasks.md`, confirming the count
-and that no other package outside `internal/clients/fleet/` has this pattern.
+finds exactly the 18 unguarded callback sites enumerated in `proposal.md` and `tasks.md`. That grep
+only matches the callback shape, though. A wider audit of `resp.JSON200` uses in non-test code
+under `internal/` and `provider/` found a second shape in other packages: a status-only check
+(`HandleStatusResponse` / `StatusCode() != 200`) followed by an unguarded `resp.JSON200.<Field>` or
+`*resp.JSON200`. Those sites are listed in `proposal.md` under "Additional sites".
 
 ## Goals / Non-Goals
 
@@ -84,8 +87,8 @@ and that no other package outside `internal/clients/fleet/` has this pattern.
 - Every extract callback passed to `HandleGetTypedResponse` / `HandleMutateTypedResponse` in
   `internal/clients/fleet/` guards `resp.JSON200 == nil` before taking the address of one of its
   fields, matching the style already used in `packages.go` / `managed_integration.go`.
-- A 200 response with a non-JSON body now reaches the "Failed to parse response" diagnostic at every
-  one of the 18 sites, proven by one unit test per affected exported function that reproduces the
+- A 200 response with a non-JSON body now reaches an error diagnostic (never a panic) at every
+  callback site and every additional site, proven by one unit test per affected exported function that reproduces the
   panic today and passes after the fix.
 - Zero change to behavior on any other path: success responses, 404s (`HandleGetTypedResponse`),
   non-success statuses (`diagutil.ReportUnknownHTTPError`), and the conflict-retry wrapping in
@@ -135,21 +138,31 @@ binary) before this change and passes after it — the proof the issue's "Proof"
 so the retry wrapper calls the inner closure exactly once and the test doesn't need to account for
 retries.
 
-### 3. Scope: `internal/clients/fleet/` only
+### 3. Scope: 18 callbacks plus the status-then-dereference sites
 
-The issue's own `grep` command and this investigation's repeat of it only match
-`internal/clients/fleet/*.go`. No other package in the repository passes a
-`&resp.JSON200.(Item|Items)` callback to these two helpers, so no other files are touched.
+The 18 callbacks (all in `internal/clients/fleet/`) keep the callback guard so the existing "Failed to
+parse response" text is preserved. The additional sites use `diagutil.UnwrapJSON200`
+(`internal/diagutil/http.go`), which already exists for the status-check-then-dereference shape; its
+message is "Failed to parse <entity> response". Every additional site succeeds on HTTP 200, so
+`UnwrapJSONStatus` (for 201 and similar) is not needed. `maintenance_window` is the one exception to
+`UnwrapJSON200`: `kibanaoapi.CreateMaintenanceWindow` returns the whole response, so the helper's
+nil check cannot see a nil `JSON200`; its callback gets the guard instead, and
+`create.go` needs no change.
+
+`space_settings.go:49` was audited and needs no change: its callback already returns nil when
+`resp.JSON200 == nil`, and `Item` is a struct value (not a pointer), so line 49 is only reachable
+with a non-nil `JSON200`. `internal/acctest/fleet_download_source.go:57` is test-only and out of
+scope.
 
 ## Risks / Trade-offs
 
-- **Mechanical, repetitive diff across 5 files** — the fix is intentionally the same 3-line pattern
+- **Mechanical, repetitive diff across 11 files** — the fix is intentionally the same 3-line pattern
   18 times rather than a shared abstraction, per Decision 1. This is consistent with the existing
   code (two different authors already independently wrote the same guard in `packages.go` and
   `managed_integration.go`), and keeps the change reviewable and low-risk, at the cost of not
   preventing a future new call site from reintroducing the bug — mitigated by the separately tracked
   lint rule.
-- **Test count** — 18 near-identical unit tests add some maintenance surface, but each one pins down
+- **Test count** — about 30 near-identical unit tests add some maintenance surface, but each one pins down
   a real call site that was previously untested for this failure mode and currently panics; collapsing
   them into a single table-driven test across packages isn't practical here because each function
   lives in a different file/package-internal scope with its own request/response shapes.
