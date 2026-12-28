@@ -7,4 +7,4 @@
 ## 2. Verification (not enforced)
 
 - [ ] 2.1 Add a nested outer-`<details>` fixture to `.github/scripts/workflows/lib/research-factory-gate.test.mjs` and `update-research-comment.test.mjs` showing metadata and gate rewrites still work.
-- [ ] 2.2 Run each workflow once on a sample issue and note the restate word count in the PR (budget 80 words including the four bold labels, about 72 of prose). No CI check is added.
+- [ ] 2.2 Run each workflow once on a sample issue and note the restate word count in the PR (budget 80 words including the four bold labels). No CI check is added.

@@ -2,7 +2,7 @@
 # Factory human-facing restate
 # Prose-only include: the restate format shared by the factory agents whose output a
 # maintainer reads first (change-factory PR body, research-factory comment).
-# Requirement: openspec/specs/ci-factory-human-facing-restate (change factory-human-facing-restate).
+# Requirement: openspec/changes/factory-human-facing-restate (after archive: openspec/specs/ci-factory-human-facing-restate).
 #
 # Usage:
 #   imports:
@@ -24,7 +24,7 @@ exactly these four lines, each starting with its bold label, in this order:
 
 Rules:
 
-- The four lines total 80 words or fewer, including the bold labels (about 72 words of prose).
+- The four lines total 80 words or fewer, including the bold labels.
 - `Belongs in` names where the fault lies: `provider` (this repository's code), `API contract`
   (the Elastic API itself), `application` (the caller's own configuration or usage), or `unproven`
   (not yet established; say so rather than guess).
@@ -34,3 +34,12 @@ Rules:
 - Put everything else after the restate, inside one collapsed `<details>` element with a
   `<summary>`, followed by a blank line (see the section that references this restate for the exact
   placement).
+
+Example, for format and length only (43 words including labels; do not reuse its content):
+
+```
+**Problem:** `elasticstack_kibana_slo` plan shows a permanent diff when `description` is an empty string.
+**Belongs in:** provider
+**Change:** Treat empty and null `description` as equal on read; other attributes unchanged.
+**Proof:** A new unit test applies an empty `description` and fails now, passing after.
+```
