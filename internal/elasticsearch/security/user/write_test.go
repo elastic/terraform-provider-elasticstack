@@ -78,7 +78,7 @@ func TestWriteUser_ExistenceCheck(t *testing.T) {
 			getBody:     existingUser,
 			wantGets:    1,
 			wantSummary: `Security user "repro" already exists`,
-			wantDetail:  "terraform import elasticstack_elasticsearch_security_user.<name> abc123/repro",
+			wantDetail:  "terraform import elasticstack_elasticsearch_security_user.<name> 'abc123/repro'",
 		},
 		{
 			name:      "create surfaces a lookup error",

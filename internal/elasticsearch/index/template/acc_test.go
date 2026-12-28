@@ -307,7 +307,7 @@ func TestAccResourceIndexTemplateCreateFailsIfExists(t *testing.T) {
 				},
 				ExpectError: regexp.MustCompile(fmt.Sprintf(
 					`(?s)Index\s+template\s+"%[1]s"\s+already\s+exists.*`+
-						`terraform\s+import\s+elasticstack_elasticsearch_index_template\.<name>\s+[^\s/]+/%[1]s`,
+						`terraform\s+import\s+elasticstack_elasticsearch_index_template\.<name>\s+'[^\s/']+/%[1]s'`,
 					templateName,
 				)),
 			},

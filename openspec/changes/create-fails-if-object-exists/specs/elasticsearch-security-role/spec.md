@@ -64,4 +64,4 @@ When create fails because the role already exists, the summary of the error diag
 - AND a role `custom-repro` exists in Elasticsearch but not in the Terraform state
 - WHEN a create of `elasticstack_elasticsearch_security_role` with `name = "custom-repro"` fails
 - THEN the diagnostic summary SHALL say that the security role `custom-repro` already exists
-- AND the diagnostic detail SHALL be `terraform import elasticstack_elasticsearch_security_role.<name> abc123/custom-repro`
+- AND the diagnostic detail SHALL be `terraform import elasticstack_elasticsearch_security_role.<name> 'abc123/custom-repro'`

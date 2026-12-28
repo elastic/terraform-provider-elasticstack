@@ -92,7 +92,7 @@ func TestWriteRole_ExistenceCheck(t *testing.T) {
 			getBody:     existingRole,
 			wantGets:    1,
 			wantSummary: `Security role "test-role" already exists`,
-			wantDetail:  "terraform import elasticstack_elasticsearch_security_role.<name> " + testLiveClusterUUID + "/" + testRoleName,
+			wantDetail:  "terraform import elasticstack_elasticsearch_security_role.<name> '" + testLiveClusterUUID + "/" + testRoleName + "'",
 		},
 		{
 			name:      "create surfaces a lookup error",

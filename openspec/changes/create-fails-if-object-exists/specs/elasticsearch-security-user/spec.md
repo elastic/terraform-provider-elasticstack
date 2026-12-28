@@ -78,4 +78,4 @@ When create fails because the user already exists, the summary of the error diag
 - AND a user `repro` exists in Elasticsearch but not in the Terraform state
 - WHEN a create of `elasticstack_elasticsearch_security_user` with `username = "repro"` fails
 - THEN the diagnostic summary SHALL say that the security user `repro` already exists
-- AND the diagnostic detail SHALL be `terraform import elasticstack_elasticsearch_security_user.<name> abc123/repro`
+- AND the diagnostic detail SHALL be `terraform import elasticstack_elasticsearch_security_user.<name> 'abc123/repro'`

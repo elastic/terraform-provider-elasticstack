@@ -78,7 +78,7 @@ func TestWriteIndexTemplate_Create(t *testing.T) {
 			put:          esErrorResponse(http.StatusBadRequest, "illegal_argument_exception", "index template [repro] already exists"),
 			get:          &existingTemplate,
 			wantSummary:  `Index template "repro" already exists`,
-			wantDetail:   "terraform import elasticstack_elasticsearch_index_template.<name> abc123/repro",
+			wantDetail:   "terraform import elasticstack_elasticsearch_index_template.<name> 'abc123/repro'",
 			wantGetCalls: 1,
 		},
 		{

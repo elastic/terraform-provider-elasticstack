@@ -29,5 +29,30 @@ func TestAlreadyExistsDiagnostic(t *testing.T) {
 
 	assert.Equal(t, diag.SeverityError, d.Severity())
 	assert.Equal(t, `Security user "repro" already exists`, d.Summary())
-	assert.Equal(t, "terraform import elasticstack_elasticsearch_security_user.<name> abc123/repro", d.Detail())
+	assert.Equal(t, "terraform import elasticstack_elasticsearch_security_user.<name> 'abc123/repro'", d.Detail())
+}
+
+func TestAlreadyExistsDiagnostic_QuotesShellMetacharacters(t *testing.T) {
+	tests := []struct {
+		name       string
+		importID   string
+		wantDetail string
+	}{
+		{
+			name:       "dollar sign is not expanded",
+			importID:   "abc123/svc$prod",
+			wantDetail: "terraform import elasticstack_elasticsearch_security_user.<name> 'abc123/svc$prod'",
+		},
+		{
+			name:       "single quote is escaped",
+			importID:   "abc123/it's",
+			wantDetail: `terraform import elasticstack_elasticsearch_security_user.<name> 'abc123/it'\''s'`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := AlreadyExistsDiagnostic("elasticstack_elasticsearch_security_user", "security user", "x", tt.importID)
+			assert.Equal(t, tt.wantDetail, d.Detail())
+		})
+	}
 }

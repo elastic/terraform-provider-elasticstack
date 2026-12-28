@@ -472,7 +472,7 @@ func TestAccResourceSecurityUserCreateFailsIfExists(t *testing.T) {
 				},
 				ExpectError: regexp.MustCompile(fmt.Sprintf(
 					`(?s)Security\s+user\s+"%[1]s"\s+already\s+exists.*`+
-						`terraform\s+import\s+elasticstack_elasticsearch_security_user\.<name>\s+[^\s/]+/%[1]s`,
+						`terraform\s+import\s+elasticstack_elasticsearch_security_user\.<name>\s+'[^\s/']+/%[1]s'`,
 					username,
 				)),
 			},

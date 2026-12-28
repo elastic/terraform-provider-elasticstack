@@ -77,4 +77,4 @@ When create fails because the index template already exists, the summary of the 
 - AND an index template `repro` exists in Elasticsearch but not in the Terraform state
 - WHEN a create of `elasticstack_elasticsearch_index_template` with `name = "repro"` fails
 - THEN the diagnostic summary SHALL say that the index template `repro` already exists
-- AND the diagnostic detail SHALL be `terraform import elasticstack_elasticsearch_index_template.<name> abc123/repro`
+- AND the diagnostic detail SHALL be `terraform import elasticstack_elasticsearch_index_template.<name> 'abc123/repro'`
