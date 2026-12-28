@@ -26,6 +26,6 @@ referenced through `acctest.NamedTestCaseDirectory`. The helper SHALL NOT genera
 
 #### Scenario: Snapshot repository adopts the helper
 
-- **GIVEN** the snapshot-repository S3 `endpoint` attribute
+- **GIVEN** the snapshot-repository `s3.base_path` attribute
 - **WHEN** its acceptance test uses the helper
 - **THEN** it SHALL contain no hand-written empty-plan checks for those four steps

@@ -4,8 +4,8 @@
 
 A custom linter `jsonresponseclosurelint` SHALL flag `&<expr>.JSON200.<Field>` under `internal/` when
 the innermost enclosing function literal has no earlier, dominating `if <expr>.JSON200 == nil` guard
-whose body exits (return, panic, process exit, or loop `continue`/`break`/`goto` inside that function
-literal).
+whose body exits (return, panic, process exit, or loop `continue`/`break` inside that function literal; `goto` is not
+accepted because it can jump past the exit).
 
 #### Scenario: Unguarded closure is flagged
 

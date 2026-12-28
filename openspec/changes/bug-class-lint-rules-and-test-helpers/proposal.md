@@ -15,36 +15,42 @@ non-bug or duplicate entries. 125 substantive fixes remain (the first draft coun
 | Class | Count | Examples | Slice |
 |---|---|---|---|
 | Empty / null / omitted / removed attribute | 30 | #2759, #5495, #3832 | S3 |
-| Drift / normalization | 16 | #3014, #2979, #4538 | none |
-| Version-dependent provider behavior (not test-skip bugs) | 14 | #2003, #4107, #4160 | S2 (partial, see below) |
-| Unknown / inconsistent result after apply | 14 | #5564, #2160, #1758 | none |
+| Drift / normalization | 17 | #3014, #2979, #4107 | none |
+| Version-dependent provider behavior (not test-skip bugs) | 12 | #2003 | none |
+| Unknown / inconsistent result after apply | 15 | #5564, #3411, #1758 | none |
 | State-upgrade | 5 | #3914, #4167, #4173 | S4 |
 | Nil-pointer / panic on API response | 5 | #1913, #3275, #3322 | S1 (partial) |
-| Validator false positives | 4 | #3001, #3411, #4176 | none |
-| Other one-offs (including #3722 auth headers, #3151 datafeed state) | 37 | - | none |
+| Validator false positives | 3 | #3001, #4176 | none |
+| Other one-offs (including #3722 auth headers, #3151 datafeed state, #4160 serverless gate) | 38 | - | none |
 
 The slices cover three classes directly (empty/null, state-upgrade, and the response-nil subset of
-panics). They do not cover drift (16), unknown/inconsistent (14) or validator false positives (4)
-at all. S2 is justified by a latent test-infrastructure defect, not by merged fixes: no PR in the
-table is demonstrably a `-SNAPSHOT` skip bug (the 14 version-class PRs changed provider behavior).
+panics). They do not cover drift (17), version-dependent behavior (12), unknown/inconsistent (15) or
+validator false positives (3) at all. S2 fixes a latent test-infrastructure defect with no past
+incident: no PR in the table is a `-SNAPSHOT` skip bug.
 
 ## What Changes
 
-Four slices, each one implementation PR, landed in this order (details in `tasks.md`):
+Four slices, each one implementation PR (details in `tasks.md`). Only S1 is gated, on PR #5653; S2-S4
+are independent:
 
 - **S1** `jsonresponseclosurelint`: bans an unguarded `&resp.JSON200.<Field>` inside a closure. Depends
-  on PR #5653 (issue #5640, open) merging first, which fixes the 22 existing sites.
-- **S2** `-SNAPSHOT`-safe version comparison in all `internal/versionutils` skip helpers, plus a lint
-  limited to `_test.go` files that flags hand-rolled `go-version` comparisons.
+  on PR #5653 (issue #5640, open) merging first; it fixes the 18 unguarded sites among the 22 current
+  `&resp.JSON200.<Field>` matches (4 already have exiting guards).
+- **S2** `-SNAPSHOT`-safe version comparison (`Core()`) in all six `internal/versionutils` skip entry
+  points, with unit tests.
 - **S3** a shared attribute-lifecycle (unset/empty/set/removed) acceptance helper, adopted in one
   resource.
 - **S4** a state-upgrader conformance test over every registered upgrader.
 
-Each lint ships as its own golangci-lint module plugin (one plugin per analyzer, following
-`acctestconfigdirlint`) so `//nolint:<name>` works. Not changed: `analysis/acctestconfigdirlint`,
-resource behavior, and generated code.
+The S1 lint ships as its own golangci-lint module plugin (following `acctestconfigdirlint`) so
+`//nolint:<name>` works. Not changed: `analysis/acctestconfigdirlint`, resource behavior, and generated
+code.
 
 ### Follow-up, not in this change
+
+A lint flagging hand-rolled `go-version` comparisons in `_test.go` files is dropped: about 25 such
+sites (scoped-client tests, entitycore, serverhost, agentdownloadsource, `ilm/expand_test.go`) compare
+fakes or constants with no real skip gate, so it would add ~25 `nolint`s and migrate nothing.
 
 A structure lint requiring an import step and a re-plan step in acceptance tests is deferred; it has
 no spec or tasks here. Counts on main: about 1046 `resource.Test`, 465 `resource.ParallelTest` and 20
@@ -58,18 +64,17 @@ before any enforcement.
 ### New Capabilities
 
 - `lint-json200-closure-safety`: S1.
-- `version-skip-test-helper`: S2.
 - `attribute-lifecycle-test-helper`: S3.
 - `state-upgrader-null-conformance-test`: S4.
 
 ### Modified Capabilities
 
-- None.
+- `acceptance-test-version-skip`: S2 (added requirement).
 
 ## Impact
 
-- **Code**: new `analysis/<name>/` and `analysis/<name>plugin/` pairs for S1 and S2, edits to
+- **Code**: new `analysis/<name>/` and `analysis/<name>plugin/` pair for S1, edits to
   `.custom-gcl.yml`, `.golangci.yaml` and root `go.mod`, `internal/versionutils`, `internal/acctest`,
   and one conformance test.
-- **CI**: `make check-lint` gains two linters. No new jobs or stack provisioning.
+- **CI**: `make check-lint` gains one linter. No new jobs or stack provisioning.
 - **Users**: none; test and CI infrastructure only.
