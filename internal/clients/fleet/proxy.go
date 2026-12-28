@@ -34,7 +34,12 @@ func GetProxy(ctx context.Context, client *Client, spaceID, proxyID string) (*kb
 		return nil, diagutil.FrameworkDiagFromError(err)
 	}
 
-	return kibanaoapi.HandleGetTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.FleetProxyItem { return &resp.JSON200.Item })
+	return kibanaoapi.HandleGetTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.FleetProxyItem {
+		if resp.JSON200 == nil {
+			return nil
+		}
+		return &resp.JSON200.Item
+	})
 }
 
 // CreateProxy creates a new Fleet proxy.
@@ -45,7 +50,12 @@ func CreateProxy(ctx context.Context, client *Client, spaceID string, body kbapi
 			return nil, 0, diagutil.FrameworkDiagFromError(err)
 		}
 
-		result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.FleetProxyItem { return &resp.JSON200.Item })
+		result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.FleetProxyItem {
+			if resp.JSON200 == nil {
+				return nil
+			}
+			return &resp.JSON200.Item
+		})
 		return result, resp.StatusCode(), diags
 	})
 }
@@ -58,7 +68,12 @@ func UpdateProxy(ctx context.Context, client *Client, spaceID, proxyID string, b
 			return nil, 0, diagutil.FrameworkDiagFromError(err)
 		}
 
-		result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.FleetProxyItem { return &resp.JSON200.Item })
+		result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.FleetProxyItem {
+			if resp.JSON200 == nil {
+				return nil
+			}
+			return &resp.JSON200.Item
+		})
 		return result, resp.StatusCode(), diags
 	})
 }

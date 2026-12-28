@@ -23,6 +23,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/fleet"
 	"github.com/stretchr/testify/require"
 )
@@ -113,4 +114,16 @@ func TestListFleetServerHosts(t *testing.T) {
 			require.Equal(t, tt.wantIDs, ids)
 		})
 	}
+}
+
+func TestGetFleetServerHost_NonJSON200ReturnsDiagnostic(t *testing.T) {
+	got, diags := fleet.GetFleetServerHost(t.Context(), newNonJSON200Client(t), "id", "")
+	require.True(t, diags.HasError())
+	require.Nil(t, got)
+}
+
+func TestCreateFleetServerHost_NonJSON200ReturnsDiagnostic(t *testing.T) {
+	got, diags := fleet.CreateFleetServerHost(t.Context(), newNonJSON200Client(t), "", kbapi.PostFleetFleetServerHostsJSONRequestBody{})
+	require.True(t, diags.HasError())
+	require.Nil(t, got)
 }
