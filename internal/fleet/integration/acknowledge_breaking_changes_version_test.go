@@ -96,16 +96,16 @@ func applyIntegration(t *testing.T, endpoint, operation string, acknowledge type
 	s := schemaResp.Schema
 
 	null := tftypes.NewValue(s.Type().TerraformType(ctx), nil)
+	timeoutsType := s.Attributes["timeouts"].GetType().(timeouts.Type)
 	model := integrationModel{
+		Timeouts:                   timeouts.Value{Object: types.ObjectNull(timeoutsType.AttrTypes)},
+		KibanaConnection:           providerschema.KibanaConnectionNullList(),
 		ID:                         types.StringUnknown(),
 		Name:                       types.StringValue(testPackageName),
 		Version:                    types.StringValue(testPackageVersion),
 		SpaceID:                    types.StringValue("default"),
 		AcknowledgeBreakingChanges: acknowledge,
 	}
-	model.KibanaConnection = providerschema.KibanaConnectionNullList()
-	timeoutsType := s.Attributes["timeouts"].GetType().(timeouts.Type)
-	model.Timeouts = timeouts.Value{Object: types.ObjectNull(timeoutsType.AttrTypes)}
 
 	plan := tfsdk.Plan{Schema: s, Raw: null}
 	require.False(t, plan.Set(ctx, &model).HasError())
