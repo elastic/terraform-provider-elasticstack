@@ -24,6 +24,9 @@ This proposal is spec-only: it records the probe results and defines the require
 follows. It does not change `generated/kbapi/transform_schema.go`, `generated/kbapi/kibana.gen.go`, or
 any other provider code.
 
+
+> **Implementation note:** probes were re-run against the `github_ref` on `main` at implementation time (`544dfcf1…`); figures there (~1.75k, ~11.9k lines, 35 build errors) supersede those below. See the "Re-probe at implementation time" section of `design.md`. The code changes described as out of scope for the proposal PR are applied by the implementation PR.
+
 ## What Changes
 
 - Delete `removeDuplicateOneOfRefs` (and its helper `removeDuplicateOneOfRefsFromNode`) from

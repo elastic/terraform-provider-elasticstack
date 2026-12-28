@@ -49,8 +49,8 @@ reason.
 
 `generated/kbapi/transform_schema.go` SHALL register `fixVisByValueConfig` in the `transformers` slice.
 Its doc comment SHALL record that disabling it changes a large part of the generated client
-(approximately 12.2k lines, added plus removed per `git diff --numstat`) and breaks `go build ./...`
-(11 errors), and the `github_ref` those figures were measured against.
+(approximately 11.9k lines, added plus removed per `git diff --numstat`) and breaks `go build ./...`
+(35 errors under `-gcflags=-e`), and the `github_ref` those figures were measured against.
 
 #### Scenario: Transform registered
 

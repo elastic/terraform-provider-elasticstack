@@ -601,7 +601,6 @@ var transformers = []TransformFunc{
 	fixGetSpacesParams,
 	fixSpaceResponseSchemas,
 	fixSecurityExceptionListItems,
-	removeDuplicateOneOfRefs,
 	transformRemoveAnyOfWhenOneOfPresent,
 	fixDashboardPanelItemRefs,
 	fixVisByValueConfig,
@@ -1135,6 +1134,13 @@ func fixDashboardPanelItemRefs(schema *Schema) {
 //  2. flattens visApiConfig.anyOf to those leaves
 //  3. renames leaves to *ByValuePanel (the names the provider already uses)
 //  4. inlines that leaf union as vis config.anyOf.0 (so VisConfig0 keeps As* helpers)
+//
+// Do not remove without re-probing: with this transform disabled, regenerating against
+// github_ref 544dfcf103869a13be24bcd4292821abcf4c024d changes about 11.9k generated lines
+// (3,572 added, 8,366 removed per `git diff --numstat`) and `go build ./...` fails
+// (35 errors with -gcflags=-e; the default output stops at 10 and "too many errors").
+// For example VisByValueConfig0 loses its As*ByValuePanel helpers, which
+// internal/kibana/dashboard/lenscommon/detect.go calls.
 func fixVisByValueConfig(schema *Schema) {
 	const (
 		visByValueKey = "schemas.Kibana_HTTP_APIs_kbn-dashboard-panel-type-vis.properties.config.anyOf.0"
@@ -1471,50 +1477,6 @@ func fixSecurityExceptionListItems(schema *Schema) {
 	postExceptionListItem.CreateRef(schema, "Security_Exceptions_API_CreateExceptionListItem", "requestBody.content.application/json.schema")
 }
 
-func removeDuplicateOneOfRefs(schema *Schema) {
-	componentSchemas := schema.Components.MustGetMap("schemas")
-	componentSchemas.Iterate(removeDuplicateOneOfRefsFromNode)
-}
-
-// https://github.com/elastic/kibana/issues/244264
-func removeDuplicateOneOfRefsFromNode(key string, node Map) {
-	maybeOneOf, hasOneOf := node.GetSlice("oneOf")
-	if hasOneOf {
-		// Check for duplicate $ref entries
-		seenRefs := map[string]bool{}
-		newOneOf := Slice{}
-		for _, item := range maybeOneOf {
-			itemMap, ok := item.(Map)
-			if !ok {
-				newOneOf = append(newOneOf, item)
-				continue
-			}
-			refValue, hasRef := itemMap["$ref"]
-			if hasRef {
-				refStr, ok := refValue.(string)
-				if !ok {
-					newOneOf = append(newOneOf, item)
-					continue
-				}
-				if _, seen := seenRefs[refStr]; seen {
-					// Duplicate found, skip it
-					continue
-				}
-				seenRefs[refStr] = true
-			}
-			newOneOf = append(newOneOf, item)
-		}
-		node["oneOf"] = newOneOf
-	}
-
-	properties, hasProperties := node.GetMap("properties")
-	if !hasProperties {
-		return
-	}
-
-	properties.Iterate(removeDuplicateOneOfRefsFromNode)
-}
-
 // transformFleetPaths fixes the fleet paths.
 func transformFleetPaths(schema *Schema) {
 	// Agent policies
@@ -1696,6 +1658,16 @@ func removeAnyOfWhenOneOfPresent(key string, node Map) {
 	}
 }
 
+// transformRemoveAnyOfWhenOneOfPresent drops anyOf from any schema that also has oneOf.
+//
+// Do not remove without re-probing: with this transform disabled, regenerating against
+// github_ref 544dfcf103869a13be24bcd4292821abcf4c024d still builds, but reshapes
+// KibanaHTTPAPIsEsQueryCreateRuleBodyAlerting.Params.* (the EsQuery, EsqlQuery, Index,
+// SearchConfiguration and TimeField members become numbered AnyOf*/OneOf* types; about 1.75k
+// generated lines change). internal/kibana/alertingrule/validate.go builds its es-query params
+// validator from &kbapi.KibanaHTTPAPIsEsQueryCreateRuleBodyAlerting{}, so the provider depends on
+// the shape this transform produces. Revisit if the upstream spec stops emitting anyOf alongside
+// oneOf for these params.
 func transformRemoveAnyOfWhenOneOfPresent(schema *Schema) {
 	componentSchemas := schema.Components.MustGetMap("schemas")
 	componentSchemas.Iterate(removeAnyOfWhenOneOfPresent)
