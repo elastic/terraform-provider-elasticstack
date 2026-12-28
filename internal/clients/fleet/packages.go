@@ -101,8 +101,8 @@ func Uninstall(ctx context.Context, client *Client, name, version string, spaceI
 	case http.StatusOK:
 		return nil
 	case http.StatusBadRequest:
-		msg := resp.JSON400.Message
-		if msg == fmt.Sprintf("%s is not installed", name) {
+		// JSON400 is nil when the response is not JSON, e.g. from a proxy.
+		if resp.JSON400 != nil && resp.JSON400.Message == fmt.Sprintf("%s is not installed", name) {
 			return nil
 		}
 		return diagutil.ReportUnknownHTTPError(resp.StatusCode(), resp.Body)

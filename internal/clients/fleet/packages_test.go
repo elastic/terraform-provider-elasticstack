@@ -273,3 +273,48 @@ func TestInstallPackage_allowOutdatedVersion(t *testing.T) {
 		})
 	}
 }
+
+func TestUninstall_badRequest(t *testing.T) {
+	tests := []struct {
+		name        string
+		contentType string
+		body        string
+		wantDetail  string // empty when no error is expected
+	}{
+		{
+			name:        "package is not installed",
+			contentType: "application/json",
+			body:        `{"statusCode":400,"error":"Bad Request","message":"system is not installed"}`,
+		},
+		{
+			name:        "other JSON error",
+			contentType: "application/json",
+			body:        `{"statusCode":400,"error":"Bad Request","message":"system is in use"}`,
+			wantDetail:  "system is in use",
+		},
+		{
+			name:        "response is not JSON",
+			contentType: "text/plain",
+			body:        "bad request from proxy",
+			wantDetail:  "bad request from proxy",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", tc.contentType)
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			t.Cleanup(srv.Close)
+
+			diags := Uninstall(t.Context(), newTestPackagesClient(t, srv), "system", "1.0.0", "", false)
+			if tc.wantDetail == "" {
+				require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+				return
+			}
+			require.Len(t, diags, 1)
+			assert.Contains(t, diags[0].Detail(), tc.wantDetail)
+		})
+	}
+}
