@@ -23,8 +23,7 @@ The workflow SHALL be authored as markdown under `.github/workflows/` with the `
 
 The workflow SHALL run only on `pull_request_target` `labeled` events whose label is exactly
 `adversarial-review`, verified by a deterministic `on.steps` step before the agent starts, following
-`openspec-verify-label`. A script step, not the agent, SHALL remove the label. It SHALL NOT trigger on
-any other event or label, and SHALL NOT read, set, or depend on the `verify-openspec` label.
+`openspec-verify-label`. The check is on the label name only, as for `verify-openspec`. A script step SHALL remove the label. It SHALL NOT depend on the `verify-openspec` label.
 
 #### Scenario: Review label runs the workflow
 
@@ -41,10 +40,7 @@ any other event or label, and SHALL NOT read, set, or depend on the `verify-open
 ### Requirement: Context pre-fetched in the agent job (REQ-003)
 
 A step in the agent job (top-level `steps:`, as in `openspec-verify-label`) SHALL write the PR
-description, file list, diff, check-run conclusions and test-result lines to
-`/tmp/gh-aw/agent/pr-context/`, with `checks: read` and `actions: read` in the agent job `permissions`.
-Diff hunks under `openspec/` SHALL be omitted (paths still listed). Context SHALL NOT be passed from
-pre-activation via the local filesystem.
+description, file list, diff, check-run conclusions and the contents of changed files at the head SHA (fetched by API) to `/tmp/gh-aw/agent/pr-context/`, with `checks: read` in the agent job. Head code SHALL NOT be checked out; line numbers refer to head blobs. `openspec/` hunks SHALL be omitted (paths listed).
 
 #### Scenario: `openspec/` hunks are omitted
 
@@ -73,18 +69,14 @@ SHALL state a file, a line and a concrete failure. It SHALL NOT report style or 
 
 ### Requirement: Regression test evidence (REQ-005)
 
-The check SHALL pass only when the diff has a new or modified test (file and line) asserting the
-regression AND the pre-fetched test-result lines show that specific test passed on the head commit. A
-successful job conclusion alone SHALL NOT count, since snapshot acceptance failures are non-blocking.
-Otherwise the agent SHALL report a `BUG` finding. A result from the #5642 regression-proof job MAY be
-read, but the check SHALL NOT depend on it.
+The agent SHALL report whether the diff adds or changes a test (file and line) that exercises the changed code path; if not, it SHALL report a `BUG` finding. Check-run conclusions SHALL be cited as context only. A claim that the test passed SHALL be reported as `unconfirmed`, which SHALL NOT be a `BUG`, until the required `regression-proof` check (issue #5642) exists; then the agent MAY cite its conclusion.
 
-#### Scenario: Green job without the test's pass line
+#### Scenario: Unit-only regression fix
 
-- **GIVEN** a regression test is in the diff and the acceptance job concluded success
-- **AND** the test-result lines do not show that test passing
+- **GIVEN** the diff fixes a bug and adds a unit test for the changed code path
+- **AND** no acceptance evidence exists
 - **WHEN** the agent evaluates the check
-- **THEN** it SHALL report a `BUG` finding that the pass is unconfirmed
+- **THEN** it SHALL report no `BUG` for the regression test, and MAY note the pass as unconfirmed
 
 #### Scenario: Green CI without a new test
 
@@ -109,8 +101,7 @@ of it, and the comment (REQ-007) SHALL state whether and why any such read happe
 The workflow SHALL post at most one comment per run using `add-comment` with `hide-older-comments: true`,
 so a rerun creates a new comment and collapses the earlier ones; it SHALL NOT upsert a marker comment.
 The comment SHALL list findings (REQ-004) with severity `BUG` or `CONCERN`, and SHALL end with exactly
-one verdict string: `Verdict: do not merge` if one or more findings are `BUG` (including REQ-005
-failures), otherwise `Verdict: no blocking findings`.
+one verdict string: `Verdict: do not merge` if one or more findings are `BUG` (including a missing regression test), otherwise `Verdict: no blocking findings`.
 
 #### Scenario: A BUG finding forces the blocking verdict
 
@@ -136,3 +127,13 @@ auto-approve job.
 - **GIVEN** the workflow completes any run
 - **WHEN** its outputs are inspected
 - **THEN** no review, approval, branch push or archive SHALL have occurred
+
+### Requirement: Independent model (REQ-009)
+
+The workflow SHALL set top-level `model:` to a non-Anthropic model, different from the model that authors most pull requests (`anthropic/claude-sonnet-5` in the factories). Each run SHALL start a fresh session with no author context.
+
+#### Scenario: Reviewer differs from author model
+
+- **GIVEN** the workflow frontmatter
+- **WHEN** it is compiled
+- **THEN** its `model:` SHALL NOT be an `anthropic/` slug
