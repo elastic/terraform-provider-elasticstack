@@ -1,43 +1,31 @@
 ## ADDED Requirements
 
-### Requirement: Shared helper drives unset/empty/set/removed with an empty plan at each step
+### Requirement: Shared helper drives unset, empty, set and removed steps
 
-`internal/acctest` SHALL expose one shared acceptance-test helper that, given a target optional
-attribute and caller-supplied configuration for each of four states (unset, empty, set, removed),
-runs those four states as sequential Terraform apply steps and asserts the plan is empty
-immediately after each step's apply.
+`internal/acctest` SHALL provide a helper that, given a resource address, an attribute path and four
+`ConfigDirectory` configs supplied by the calling resource, returns four sequential test steps
+(unset, empty, set, removed). Each step SHALL assert an empty plan after apply and refresh, and a
+failure SHALL name the step.
 
-#### Scenario: Helper passes when every transition is drift-free
+#### Scenario: Drift-free attribute passes
 
-- **GIVEN** a resource whose optional attribute round-trips correctly through unset, empty, set,
-  and removed
-- **WHEN** the helper runs the four-step sequence against that resource
-- **THEN** every step's post-apply plan SHALL be empty and the overall test SHALL pass
+- **GIVEN** an attribute that round-trips through all four states
+- **WHEN** the steps run
+- **THEN** every post-apply plan SHALL be empty and the test SHALL pass
 
-#### Scenario: Helper fails when a transition leaves a non-empty plan
+#### Scenario: Drift fails and names the step
 
-- **GIVEN** a resource whose optional attribute is stored as an empty object instead of null when
-  unset (the bug class fixed by, for example, #2759)
-- **WHEN** the helper runs the four-step sequence against that resource
-- **THEN** the "unset" step's post-apply plan SHALL be non-empty and the helper SHALL fail the test
-  with a message identifying which of the four steps produced drift
+- **GIVEN** a fixture that stores an unset attribute as an empty value (the #2759 shape)
+- **WHEN** the steps run
+- **THEN** the unset step SHALL fail and the message SHALL identify it
 
-#### Scenario: Helper covers the removed-attribute transition
+### Requirement: Resource tests own their configs
 
-- **GIVEN** a resource previously applied with the attribute set to a non-default value
-- **WHEN** the helper's "removed" step applies a configuration that omits the attribute entirely
-- **THEN** the post-apply plan SHALL be empty, confirming the attribute's removal is reconciled the
-  same way as never having set it (matching the bug class fixed by, for example, #5495)
+Configs SHALL live in the calling resource's `testdata/<TestName>/{unset,empty,set,removed}/` and be
+referenced through `acctest.NamedTestCaseDirectory`. The helper SHALL NOT generate HCL.
 
-### Requirement: Helper is reusable without per-resource boilerplate
+#### Scenario: Snapshot repository adopts the helper
 
-A resource's `acc_test.go` SHALL be able to invoke the helper by supplying only resource-specific
-configuration (for example, via the existing `testdata/<test>/<step>` directory convention), without
-re-implementing the four-step sequence or its empty-plan assertions.
-
-#### Scenario: Adopting resource needs no custom plan-check code
-
-- **GIVEN** a resource's acceptance test calls the shared helper with its four config variants
-- **WHEN** the test is reviewed
-- **THEN** the test file SHALL contain no bespoke `ConfigPlanChecks` or manual plan-diff assertions
-  duplicating the helper's own empty-plan checks
+- **GIVEN** the snapshot-repository S3 `endpoint` attribute
+- **WHEN** its acceptance test uses the helper
+- **THEN** it SHALL contain no hand-written empty-plan checks for those four steps

@@ -1,73 +1,65 @@
 ## ADDED Requirements
 
-### Requirement: Version-skip helper is `-SNAPSHOT`-safe
+### Requirement: Every version-comparing skip helper ignores prerelease segments
 
-`internal/versionutils.SkipIfUnsupported`, `SkipIfUnsupportedConstraints`, and
-`SkipIfUnsupportedAnyConstraints` SHALL compare the acceptance server's version against a minimum
-version or constraint set using each version's release core (prerelease and build-metadata
-segments stripped), so that a server reporting a `-SNAPSHOT` prerelease build of a version is
-treated as equal to that version's GA release for the purpose of these skip checks.
+`SkipIfUnsupported`, `SkipIfUnsupportedConstraints`, `SkipIfUnsupportedAnyConstraints`,
+`CheckIfVersionIsUnsupported`, `CheckIfVersionIsSupported` and `CheckIfVersionMeetsConstraints` in
+`internal/versionutils` SHALL compare the release core of the server version (prerelease and build
+metadata removed) with the minimum or constraints. Serverless behavior and per-step `SkipFunc`
+semantics SHALL be unchanged.
 
-#### Scenario: A `-SNAPSHOT` server build is not skipped below its own GA version
+#### Scenario: Snapshot server is not skipped at its own release version
 
-- **GIVEN** the acceptance Elasticsearch server reports version `9.5.0-SNAPSHOT`
-- **AND** a test calls `versionutils.SkipIfUnsupported(t, version.Must(version.NewVersion("9.5.0")),
-  versionutils.FlavorAny)`
-- **WHEN** the test runs
-- **THEN** the test SHALL NOT be skipped
+- **GIVEN** a server reporting `9.7.0-SNAPSHOT` and a minimum of `9.7.0`
+- **WHEN** any of the six helpers evaluates the gate
+- **THEN** it SHALL treat the server as supported
 
-#### Scenario: A server build below the minimum is still skipped
+#### Scenario: Older server is still skipped
 
-- **GIVEN** the acceptance Elasticsearch server reports version `9.4.9`
-- **AND** a test calls `versionutils.SkipIfUnsupported(t, version.Must(version.NewVersion("9.5.0")),
-  versionutils.FlavorAny)`
-- **WHEN** the test runs
-- **THEN** the test SHALL be skipped
+- **GIVEN** a server reporting `9.6.9` and a minimum of `9.7.0`
+- **WHEN** any of the six helpers evaluates the gate
+- **THEN** it SHALL treat the server as unsupported
 
-#### Scenario: Serverless clusters remain exempt from version checks
+#### Scenario: Serverless remains exempt
 
-- **GIVEN** the acceptance cluster reports a serverless build flavor
-- **AND** a test calls `versionutils.SkipIfUnsupported` with any `minVersion`
-- **WHEN** the test runs
-- **THEN** the test SHALL NOT be skipped on version grounds, matching existing behavior
+- **GIVEN** a serverless cluster
+- **WHEN** a skip helper evaluates any minimum version
+- **THEN** it SHALL NOT skip on version grounds, as before
 
-### Requirement: Ban hand-rolled version comparisons outside the helper package
+### Requirement: Hand-rolled version comparison in test files is flagged
 
-A `golangci-lint` custom analyzer named `handrolledversioncomparelint` SHALL flag a call to
-`Compare`, `LessThan`, `LessThanOrEqual`, `GreaterThan`, or `GreaterThanOrEqual` on a value of type
-`*github.com/hashicorp/go-version.Version` in any file outside `internal/versionutils/`.
-Construction calls (`version.NewVersion`, `version.Must`) SHALL NOT be flagged.
+A custom linter `handrolledversioncomparelint`, registered as its own plugin, SHALL flag `Compare`,
+`LessThan`, `LessThanOrEqual`, `GreaterThan` and `GreaterThanOrEqual` calls on
+`*github.com/hashicorp/go-version.Version` in `_test.go` files outside `internal/versionutils/`. It
+SHALL NOT analyze non-test files.
 
-#### Scenario: Hand-rolled skip-gating comparison is flagged
+#### Scenario: Test file comparison is flagged
 
-- **GIVEN** a test file outside `internal/versionutils/` calling `serverVersion.LessThan(minVersion)`
-  to decide whether to call `t.Skip(...)`
-- **WHEN** `handrolledversioncomparelint` analyzes the enclosing package
-- **THEN** the analyzer SHALL report a diagnostic at the `.LessThan(...)` call
+- **GIVEN** a `_test.go` file calling `serverVersion.LessThan(min)`
+- **WHEN** the linter runs
+- **THEN** it SHALL report a diagnostic
+
+#### Scenario: Production comparison is not flagged
+
+- **GIVEN** a non-test file such as `internal/clients/version_utils.go` calling `GreaterThanOrEqual`
+- **WHEN** the linter runs
+- **THEN** it SHALL NOT report a diagnostic
 
 #### Scenario: Version construction is not flagged
 
-- **GIVEN** a test file calling `version.Must(version.NewVersion("8.10.0"))` to build a `minVersion`
-  value passed to `versionutils.SkipIfUnsupported`
-- **WHEN** `handrolledversioncomparelint` analyzes the enclosing package
-- **THEN** the analyzer SHALL NOT report a diagnostic for the construction call
+- **GIVEN** a test calling `version.Must(version.NewVersion("8.10.0"))`
+- **WHEN** the linter runs
+- **THEN** it SHALL NOT report a diagnostic
 
-#### Scenario: Comparisons inside `internal/versionutils` are not flagged
+### Requirement: Existing test-file sites are classified before enabling
 
-- **GIVEN** a comparison call inside `internal/versionutils/testutils.go` itself
-- **WHEN** `handrolledversioncomparelint` analyzes that package
-- **THEN** the analyzer SHALL NOT report a diagnostic, since this package is the one allowed
-  implementation of the comparison
+Before the linter is enabled, each existing test-file site SHALL be either migrated (only if it is a
+test-level skip gate) or annotated `//nolint:handrolledversioncomparelint` with a reason. Sites that
+select expected values, compare constants, implement a step-level `SkipFunc`, or test comparison
+logic SHALL NOT be migrated to `SkipIfUnsupported`.
 
-### Requirement: Existing violations are migrated or explicitly allowlisted
+#### Scenario: Clean run
 
-Every hand-rolled comparison the analyzer currently matches under `internal/` SHALL either be
-migrated to call a `versionutils` skip function (when it gates test execution on server version) or
-carry a `//nolint:handrolledversioncomparelint` comment with a one-line reason (when the comparison
-is itself the subject under test, not a skip gate).
-
-#### Scenario: `make check-lint` passes on `main` the day this change merges
-
-- **GIVEN** `handrolledversioncomparelint` is enabled in `.golangci.yaml`
-- **WHEN** `make check-lint` runs against the repository state this change merges on top of
-- **THEN** the run SHALL report zero unallowlisted violations
+- **GIVEN** the linter is enabled
+- **WHEN** `make check-lint` runs
+- **THEN** it SHALL report zero unannotated violations

@@ -1,41 +1,54 @@
 ## ADDED Requirements
 
-### Requirement: Ban unguarded `&x.JSON200.<field>` inside closures
+### Requirement: Unguarded JSON200 field address in a closure is flagged
 
-A `golangci-lint` custom analyzer named `jsonresponseclosurelint` SHALL flag any Go function
-literal (closure) under `internal/` that takes the address of a field selected through a
-`JSON200`-named selector (`&<expr>.JSON200.<Field>`) unless that function literal's first statement
-is a guard of the shape `if <expr>.JSON200 == nil { ... }` (same `<expr>`).
+A custom linter `jsonresponseclosurelint` SHALL flag `&<expr>.JSON200.<Field>` under `internal/` when
+the innermost enclosing function literal has no earlier, dominating `if <expr>.JSON200 == nil` guard
+whose body exits (return, panic, process exit, or loop `continue`/`break`/`goto` inside that function
+literal).
 
 #### Scenario: Unguarded closure is flagged
 
-- **GIVEN** a closure `func() *T { return &resp.JSON200.Item }` passed as an extract callback
-- **WHEN** `jsonresponseclosurelint` analyzes the enclosing package
-- **THEN** the analyzer SHALL report a diagnostic at the `&resp.JSON200.Item` expression
+- **GIVEN** `func() *T { return &resp.JSON200.Item }`
+- **WHEN** the linter runs
+- **THEN** it SHALL report a diagnostic at `&resp.JSON200.Item`
 
-#### Scenario: Guarded closure is not flagged
+#### Scenario: Guard that exits is accepted
 
-- **GIVEN** a closure `func() *T { if resp.JSON200 == nil { return nil }; return &resp.JSON200.Item
-  }`
-- **WHEN** `jsonresponseclosurelint` analyzes the enclosing package
-- **THEN** the analyzer SHALL NOT report a diagnostic for that closure
+- **GIVEN** a closure with `if resp.JSON200 == nil { return nil }` before `return &resp.JSON200.Item`
+- **WHEN** the linter runs
+- **THEN** it SHALL NOT report that closure
 
-#### Scenario: Guard present but not as the first statement is still flagged
+#### Scenario: Guard that falls through is flagged
 
-- **GIVEN** a closure that logs a message before checking `if resp.JSON200 == nil { return nil }`,
-  then returns `&resp.JSON200.Item`
-- **WHEN** `jsonresponseclosurelint` analyzes the enclosing package
-- **THEN** the analyzer SHALL report a diagnostic, since the guard is not the closure's first
-  statement
+- **GIVEN** a closure whose nil branch only logs, followed by `return &resp.JSON200.Item`
+- **WHEN** the linter runs
+- **THEN** it SHALL report a diagnostic
 
-### Requirement: Existing violations are fixed or explicitly allowlisted
+#### Scenario: Nested closures are judged by the innermost function literal
 
-The analyzer SHALL be enabled in `.golangci.yaml` only once every site it currently matches under
-`internal/` is either fixed (guard added) or carries a `//nolint:jsonresponseclosurelint` comment
-with a one-line reason referencing the tracking issue.
+- **GIVEN** an outer retry closure containing an inner extract closure that has the exiting guard
+- **WHEN** the linter runs
+- **THEN** it SHALL NOT report the outer closure, and SHALL report an inner closure that lacks a guard
 
-#### Scenario: `make check-lint` passes on `main` the day this change merges
+### Requirement: Linter is independently registered and suppressible
 
-- **GIVEN** `jsonresponseclosurelint` is enabled in `.golangci.yaml`
-- **WHEN** `make check-lint` runs against the repository state this change merges on top of
-- **THEN** the run SHALL report zero unallowlisted violations
+The linter SHALL be its own golangci-lint module plugin named `jsonresponseclosurelint`, so
+`//nolint:jsonresponseclosurelint` suppresses its diagnostics in the custom binary.
+
+#### Scenario: Targeted nolint works
+
+- **GIVEN** a flagged site with `//nolint:jsonresponseclosurelint // reason`
+- **WHEN** `make check-lint` runs
+- **THEN** that diagnostic SHALL be suppressed
+
+### Requirement: Enabled only on a clean tree
+
+The linter SHALL be enabled in `.golangci.yaml` only after PR #5653 has merged and `make check-lint`
+reports zero violations without any `//nolint:jsonresponseclosurelint`.
+
+#### Scenario: Clean run
+
+- **GIVEN** #5653 is merged and the linter is enabled
+- **WHEN** `make check-lint` runs
+- **THEN** it SHALL report no `jsonresponseclosurelint` diagnostics

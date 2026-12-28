@@ -1,192 +1,94 @@
 ## Context
 
-Five new CI gates, grounded in the re-clustering in `proposal.md`. The repo already has one
-precedent for "custom static-analysis lint shipped as a golangci-lint v2 module plugin":
-`analysis/acctestconfigdirlint` (analyzer logic) + `analysis/acctestconfigdirlintplugin` (the
-`golangci-lint` module-plugin wrapper, a separate Go module per golangci-lint v2's module-plugin
-system, referenced from the root `go.mod` via a `replace` directive) + `.golangci.yaml`'s
-`linters.settings.custom.acctestconfigdirlint` block. `plugin.go`
-(`analysis/acctestconfigdirlintplugin/plugin/plugin.go`) shows `BuildAnalyzers()` returns a
-`[]*analysis.Analyzer`, so **one registered plugin name can run several analyzers together**. This
-proposal uses that to ship the two new lint rules as one new plugin module
-(`analysis/bugclasslint` + `analysis/bugclasslintplugin`) exposing two analyzers
-(`jsonresponseclosurelint`, `accteststructurelint`) plus a third (`handrolledversioncomparelint`,
-see Decision 3) — one new module-plugin pair, not three, to keep `go.mod`/`.golangci.yaml` churn
-down.
+The repo's precedent for a custom lint is `acctestconfigdirlint`: analyzer in
+`analysis/acctestconfigdirlint/` (with `export.go`), a separate Go module in
+`analysis/acctestconfigdirlintplugin/` whose `plugin/plugin.go` calls
+`register.Plugin("acctestconfigdirlint", New)`, a `replace` and `require` in the root `go.mod`, an entry
+in `.custom-gcl.yml` (which builds `bin/golangci-lint-custom` via `make golangci-lint-custom`), and
+`.golangci.yaml` entries under `linters.enable` and `linters.settings.custom` (`type: module`).
 
 ## Goals / Non-Goals
 
-**Goals:**
-- Each of the five rules/helpers fails on a fixture reproducing a real past bug and passes once
-  that fixture is fixed, per the issue's "Proof" requirement.
-- Landing the two lint rules does not silently start failing `make check-lint` on `main` — every
-  current violation is either fixed or carries an explicit, reviewable allowlist entry.
-- The version-skip helper and the attribute-lifecycle helper are each **one** shared primitive, not
-  a parallel helper per resource package (the whole point is to stop re-deriving the same fix).
+**Goals:** each slice is one reviewable implementation PR that lands `make check-lint` clean; each
+rule or helper has a fixture reproducing a real past bug.
 
-**Non-Goals:**
-- Fixing the live JSON200 nil-panic bug in `internal/clients/fleet/` — that is sibling issue #5640's
-  scope (branch `change-factory/issue-5640-cd8e6e5f13696ca3`), not this issue's. This proposal only
-  adds the lint rule #5640's own design.md says is "tracked separately."
-  **Coordination note**: if #5640 merges before this change's lint rule lands, its 18 fixed call
-  sites simply pass the new lint with no allowlist needed. If this change lands first, `tasks.md`
-  Section 1 allowlists exactly the sites #5640's design.md enumerates, each tagged with `#5640` so
-  the allowlist entries are easy to delete once #5640 merges. Either order is fine; implementers
-  should check whether `change-factory/issue-5640-*` has merged before starting Section 1 and skip
-  the allowlist for any site it already fixed.
-- Changing `analysis/acctestconfigdirlint` or any resource/data-source behavior, schema, or docs.
-- A general-purpose "ban any hand-rolled comparison of any version type anywhere" rule — scoped
-  narrowly to `*hashicorp/go-version.Version` comparison methods, per Decision 3.
-- Auto-fixing violations (`golangci-lint run --fix`) for any of the three new analyzers — all three
-  only report; fixes in `tasks.md` are applied by hand, same as `acctestconfigdirlint`.
-
-## Open questions
-
-None carried over from a research comment (none was present for this issue; title/body plus the
-`/change-factory` slash command are the sole authoritative scope per `factory-workflows.md`). Two
-implementation-time judgment calls are flagged inline above and in Decisions 2-4 below instead of
-left open, because the issue's human direction ("land rules that flag existing code with that code
-fixed, or an explicit allowlist") requires the implementer to make a concrete choice before the
-lint can land clean. Reviewers may override these at PR review:
-- Whether to fix or allowlist each of the ~18 JSON200 closure sites depends on #5640's merge
-  status at implementation time (see Non-Goals above).
-- Whether the ~18 hand-rolled version-comparison call sites in test code are migrated to the new
-  helper or allowlisted is a per-site call in Decision 3 / `tasks.md` Section 3.
+**Non-Goals:** fixing the JSON200 panic sites (PR #5653); changing `acctestconfigdirlint`; the
+acceptance-test structure lint (see the follow-up paragraph in `proposal.md`); auto-fix.
 
 ## Decisions
 
-### 1. JSON200 closure lint: guard-as-first-statement, not general guarded-call-site analysis
+### D0. One plugin per analyzer
 
-**Rule**: inside any `ast.FuncLit` under `internal/`, flag a `&<expr>.JSON200.<Sel>` (a `UnaryExpr`
-with op `&` over a two-level `SelectorExpr` chain ending in a field access on a selector literally
-named `JSON200`) **unless** the `FuncLit`'s body's first statement is an `IfStmt` whose condition is
-`<expr>.JSON200 == nil` (same `<expr>` text) and whose body returns (a `nil` extract result, as the
-callback contract requires). This matches the two already-correct call sites cited in #5640's
-design.md (`internal/clients/fleet/packages.go` `GetPackage`, `internal/clients/fleet/
-managed_integration.go`) exactly, and is deliberately narrower than a full guard-dominates-use
-dataflow analysis: the existing style in this codebase is "guard first, nothing else," so checking
-statement position zero is enough and keeps the analyzer's false-positive rate near zero without a
-CFG pass.
+golangci-lint matches `//nolint:<name>` against the registered linter name, so one plugin exposing
+several analyzers could only be silenced as a whole. Each analyzer therefore gets its own pair
+(`analysis/<name>`, `analysis/<name>plugin`) registered as `<name>`, with its own `.custom-gcl.yml`
+entry, root `go.mod` require/replace, and `.golangci.yaml` enable/custom entries. The Makefile needs no
+change: `lint-perf` is specific to `acctestconfigdirlint` and is left alone. The first slice must prove
+`//nolint:jsonresponseclosurelint` suppresses a diagnostic in the custom binary.
 
-**Scope**: `internal/clients/fleet/` is #5640's scope and the primary target, but the analyzer
-pattern-matches anywhere under `internal/`, not just that package, since the issue's rule text
-("no `&resp.JSON200.` inside closures") is not scoped to Fleet and a second occurrence elsewhere
-should also be caught. `diagutil.UnwrapJSON200`-style status-then-dereference call sites (the
-"Additional sites" shape in #5640's proposal.md, which is not a closure at all) are out of scope
-for this analyzer — they're a different AST shape (no enclosing `FuncLit`, no address-of) and
-already have their own helper; a second analyzer for that shape is not one of the issue's five
-named candidates.
+### D1. JSON200 closure lint (S1)
 
-**Existing-code disposition**: see Non-Goals coordination note above. `tasks.md` Section 1 lists the
-exact sites to allowlist if #5640 hasn't merged yet.
+For each `&<expr>.JSON200.<Field>` the analyzer considers only the innermost enclosing `*ast.FuncLit`.
+The site is allowed when an earlier statement in a block enclosing the dereference, inside that same
+function literal, is `if <expr>.JSON200 == nil { ... }` (same `<expr>` source text) and the `if` body
+exits: its last statement is `return`, a `panic(...)` call, `os.Exit` or `log.Fatal*`, or
+`continue`/`break`/`goto` when the guard sits inside a loop in that function literal. A body that only
+logs and falls through is flagged. Nested closures are common: the `ConflictRetry` wrappers in
+`internal/clients/fleet/managed_integration.go` hold an outer retry closure and an inner extract
+closure with the guard, and the outer closure must not be reported for the inner dereference. Scope is
+`internal/` non-generated code. The 22 existing sites (all in `internal/clients/fleet/`) are fixed by
+PR #5653; S1 must not start until it has merged. There is no allowlist fallback.
 
-### 2. Acceptance test structure lint: last-step `PlanOnly`, any-step `ImportState`
+### D2. Version comparison (S2)
 
-**Rule**: flag a `resource.Test(t, resource.TestCase{...})` call (not `resource.UnitTest`, which is
-for provider-internal unit tests that don't talk to a live API and routinely skip import since
-there's nothing to import) whose `Steps` slice:
-- contains no element with `ImportState: true`, **or**
-- does not end with an element that is either `ImportState: true` or has `PlanOnly: true` **and**
-  the same `Config` (by AST text, not runtime value — see below) as the immediately preceding step.
+Premise check, done before writing this slice. The acceptance server version is `version.number` from
+`GET /` (`clients.AcceptanceServerInfo`, `version.NewVersion(info.Version.Int)`), passed unmodified to
+the skip helpers. Evidence that it carries `-SNAPSHOT`: the acceptance matrix
+(`.github/versions/acceptance-test-matrix.json`) currently includes `9.7.0-SNAPSHOT`, run with
+`continue-on-error` in `provider.yml`; `internal/elasticsearch/cluster/info/acc_test.go` documents
+`x.y.z-SNAPSHOT` as an expected `version.number` shape; and `security_entity_store/acc_test.go:332`
+already works around it with `Core()`. go-version orders `9.7.0-SNAPSHOT` below `9.7.0`.
+Limits: no merged fix PR in the re-clustering is a `-SNAPSHOT` skip bug, and no current test gates on a
+version at or above the snapshot's core, so the defect is latent. S2 is therefore scoped to what is
+provable: a unit-tested fix and a narrow lint, with no claim of past incidents.
 
-The second clause is deliberately conservative to avoid false positives: comparing `Config` by AST
-text equality (ignoring whitespace) between the last two steps, both identified by the shared
-variable name or literal, is good enough to catch "there is no re-plan step at all" without
-requiring the analyzer to resolve what the config template renders to. A step with `PlanOnly: true`
-plus a visibly *different* `Config` from the preceding step doesn't satisfy the rule — the point of
-the re-plan step is confirming no drift against the **same** already-applied config, not checking a
-plan for a new one. `ConfigPlanChecks: resource.ConfigPlanChecks{PostApplyPostRefresh:
-[]plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}` on the *last* step also satisfies the rule (an
-alternate, equally valid idiom already used by `terraform-plugin-testing`).
+Fix: compare `Core()` of both sides in every version-comparing helper in
+`internal/versionutils/testutils.go`: `checkSkip` (used by `SkipIfUnsupported`,
+`SkipIfUnsupportedConstraints`, `SkipIfUnsupportedAnyConstraints`) and the step-level `SkipFunc`
+helpers `CheckIfVersionIsUnsupported`, `CheckIfVersionIsSupported` (via `skipWhenVersionSupported`) and
+`CheckIfVersionMeetsConstraints`, which do not call `checkSkip`. Constraints with a prerelease segment
+must be reviewed in the tests (for example `slo/acc_test.go` passes `8.10.0-SNAPSHOT`).
 
-**Why not rely on the framework's implicit per-step empty-plan check?** `terraform-plugin-testing`
-already fails a step if applying its config produces a non-empty plan on the *next* internal plan
-check tied to that same apply. What it does not do by default is re-plan against an **unchanged**
-config as a distinct, later check — which is exactly the shape of the bugs this rule targets (state
-that looks consistent immediately after apply, but drifts on a later, independent plan because of a
-server-side round-trip default, e.g. #3832, #2759, #5146, #4750). A dedicated trailing step makes
-that check explicit and resource-author-visible instead of implicit framework behavior that's easy
-to defeat by accident (e.g. setting `ExpectNonEmptyPlan: true` broadly to silence an unrelated
-failure).
+Lint `handrolledversioncomparelint`: flags `Compare`, `LessThan`, `LessThanOrEqual`, `GreaterThan` and
+`GreaterThanOrEqual` on `*go-version.Version` in `_test.go` files only, outside `internal/versionutils/`.
+Production code legitimately compares versions (`internal/clients/version_utils.go`,
+`apikey/capabilities.go`, `apm/source_map/read.go`, `security_exception_item/required_comments.go`,
+`fleet/packages.go`) and is never analyzed. Existing test-file sites are classified individually: only
+true skip gates move to a `versionutils` helper. Comparisons that pick expected values
+(`security_entity_store/acc_test.go:332`), compare two constants (`maxVersion`), implement a
+step-level `SkipFunc` (the API-key test) or are themselves the subject under test get
+`//nolint:handrolledversioncomparelint` with a reason. No `SkipIfUnsupported` migration is prescribed
+for them.
 
-**Existing-code disposition**: of 134 files calling `resource.Test(`, 297 steps across the codebase
-already set `ImportState: true` and 301 set `PlanOnly: true`, but coverage is uneven per test
-function. `tasks.md` Section 2 requires running the new analyzer against `internal/...` once
-implemented and recording the resulting violation count; each violation gets either an added step
-(fix) or a `//nolint:accteststructurelint` with a one-line reason (e.g. a resource genuinely not
-importable, or a data-source-only test where import doesn't apply) as an explicit allowlist,
-consistent with `acctestconfigdirlint`'s existing use of `//nolint` for its own narrow exceptions.
+### D3. Attribute lifecycle helper (S3)
 
-### 3. Version-skip helper: fix `internal/versionutils` in place, don't add a new package
+The helper lives in `internal/acctest` and takes the resource address, the attribute path, and four
+`ConfigDirectory` step configs. The calling resource's `acc_test.go` owns the Terraform for each state:
+`testdata/<TestName>/{unset,empty,set,removed}/` per `coding-standards.md`, referenced through
+`acctest.NamedTestCaseDirectory`. The helper does not generate HCL. It builds four steps that each
+assert `ExpectEmptyPlan` after apply (`ConfigPlanChecks.PostApplyPostRefresh`) and return them for
+embedding in the caller's `resource.TestCase`. Adoption: the snapshot-repository S3 `endpoint`
+attribute (#3832, #5476) only. Other resources adopt later.
 
-**Decision**: make `internal/versionutils.checkSkip` (`internal/versionutils/testutils.go:80`)
-SNAPSHOT-safe by comparing `serverVer.Core()` against `minVersion.Core()` (and `constraints`
-against `serverVer.Core()`) instead of the raw versions. `Core()` (part of `hashicorp/go-version`)
-strips prerelease and build-metadata segments, so `9.5.0-SNAPSHOT`, `9.5.0+build1`, and `9.5.0` all
-compare equal — matching the existing correct workaround already in the codebase at
-`internal/kibana/security_entity_store/acc_test.go:332`
-(`serverVersion.Core().GreaterThanOrEqual(entityStoreFrequencyDefaultsMinVersion)`). This is the
-"one `-SNAPSHOT`-safe version-skip helper" the issue asks for: `SkipIfUnsupported` /
-`SkipIfUnsupportedConstraints` / `SkipIfUnsupportedAnyConstraints` are already the canonical,
-single entry points (three functions sharing one `checkSkip` core) — fixing `checkSkip` once fixes
-all three and requires no caller migration for correctness. A brand-new package was considered and
-rejected: it would just be a fourth place with the same responsibility, working against the issue's
-own goal of consolidation.
+### D4. State-upgrader conformance (S4)
 
-**Rule** (`handrolledversioncomparelint`): flag a method call `X.Compare(...)`, `X.LessThan(...)`,
-`X.LessThanOrEqual(...)`, `X.GreaterThan(...)`, or `X.GreaterThanOrEqual(...)` where `X`'s static
-type (via the analyzer's `types.Info`, loaded with `register.LoadModeTypesInfo` — already the mode
-`acctestconfigdirlint` uses) is `*github.com/hashicorp/go-version.Version`, in any file outside
-`internal/versionutils/`. Construction calls (`version.NewVersion`, `version.Must`) are never
-flagged — callers must still be able to build a `*version.Version` to pass into the helper.
-
-**Existing-code disposition**: the ~18 call sites found by
-`grep -rn "\.Compare(\|\.LessThan(\|\.GreaterThan(\|\.GreaterThanOrEqual(" --include=*_test.go
-internal/ | grep -v internal/versionutils` split into two groups:
-- **Skip-gating a live acceptance test against a minimum server version** (e.g.
-  `internal/elasticsearch/security/apikey/resource/acc_test.go:345`,
-  `internal/kibana/security_entity_store/acc_test.go:332`,
-  `internal/fleet/agentpolicy/acc_test.go:1587`): migrate to call `versionutils.SkipIfUnsupported`
-  (or `SkipIfUnsupportedConstraints` for the two-sided `apikey` case) instead — this is the actual
-  bug class, so these get fixed, not allowlisted.
-- **Unit tests that assert version-comparison semantics as their test subject** (e.g.
-  `internal/clients/version_utils_test.go`, `internal/entitycore/version_requirements_test.go`,
-  `internal/fleet/managedintegration/entitycore_contract_test.go`,
-  `internal/fleet/agentdownloadsource/version_requirements_test.go`,
-  `internal/fleet/serverhost/ssl_unit_test.go`, `internal/elasticsearch/index/ilm/expand_test.go`,
-  `internal/clients/kibana_scoped_client_test.go`, `internal/clients/
-  kibana_scoped_client_cache_test.go`, `internal/clients/elasticsearch_scoped_client_test.go`,
-  `internal/fleet/managedintegration/acc_package_helpers_test.go`): these aren't skip-gating
-  anything, they're testing comparison logic directly (several already construct a literal
-  `9.5.0-SNAPSHOT` to assert `Core()`-style behavior, e.g.
-  `internal/fleet/managedintegration/entitycore_contract_test.go:94-96`) — allowlist with
-  `//nolint:handrolledversioncomparelint // asserts version-comparison semantics directly, not a
-  skip gate`.
-
-### 4. Attribute lifecycle helper: one function in `internal/acctest`, caller supplies config variants
-
-Add `acctest.CheckOptionalAttributeLifecycle` (exact name decided during implementation) to
-`internal/acctest`, alongside the existing shared helpers there (`SkipIfNotAcceptanceTest`,
-`NamedTestCaseDirectory`). Signature sketch (refined in `tasks.md`): the caller supplies four
-`resource.TestStep`-shaped config fragments (unset, empty, set, removed) via `ConfigDirectory`
-(following the repo's existing `testdata/<test>/<step>` convention, `coding-standards.md` §Testing)
-or a config-template function; the helper builds the four-step `resource.TestCase` and asserts an
-empty plan after each step (`PlanOnly` re-apply or `ConfigPlanChecks.ExpectEmptyPlan()` — same
-mechanism as Decision 2, reused here for consistency). This is a helper to call from a resource's
-own `acc_test.go`, not a lint rule — it doesn't retroactively enforce anything on existing tests,
-so there is no existing-code disposition question for this capability: no fixture code needs fixing
-or allowlisting, only the new helper plus one demonstration test need to exist.
-
-### 5. State-upgrader conformance test: registry-driven, not a hand-maintained list
-
-Add one test that enumerates every `resource.StateUpgrader` the provider registers (via each
-resource's `UpgradeState` method / `schema.Schema.StateUpgraders` — location decided during
-implementation by whichever registration surface the Plugin Framework and SDKv2 resources in this
-codebase expose uniformly; `internal/provider` is the likely discovery point since that's where
-resources are assembled into the provider) and, for each upgrader, feeds a minimal prior-schema-
-version payload with `""` in every JSON-typed field the target schema's type information identifies,
-asserting every one upgrades to `null`. This must be registry-driven (iterate what's registered)
-rather than a hand-maintained list of resource names, or it has the same blind spot as the bug it's
-testing: a fifth resource added after this test lands would silently need a fifth manual entry,
-repeating the exact failure mode (#3914/#4167/#4166/#4173 four separate human-discovered instances)
-this conformance test exists to prevent.
+First step: enumerate the upgraders (`grep -rE 'StateUpgraders|UpgradeState\('` on non-test files lists
+18 files today) and record per upgrader whether it declares `PriorSchema` or reads
+`req.State`/`req.RawState` and writes `resp.State` or `resp.DynamicValue`. The test discovers
+resources from the provider registration surface so new upgraders are covered automatically.
+Per-upgrader JSON field lists are explicit test data (resource, version, field names), not inferred from
+`types.String`, because correct upgraders keep ordinary empty strings. The harness runs each upgrader
+through its real contract: raw-state upgraders get `RawState` JSON, schema-aware ones get a typed
+`req.State` built from the prior schema; output is read from whichever of `resp.State` or
+`resp.DynamicValue` the upgrader set. An upgrader that is missing from the explicit list fails the test
+so new upgraders force an author decision.

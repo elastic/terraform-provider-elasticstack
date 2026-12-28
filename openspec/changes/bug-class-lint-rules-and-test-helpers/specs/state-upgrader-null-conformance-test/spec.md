@@ -1,37 +1,32 @@
 ## ADDED Requirements
 
-### Requirement: Every registered state upgrader is covered without a hand-maintained resource list
+### Requirement: Every registered state upgrader is exercised
 
-A conformance test SHALL discover every resource registered with the provider that implements
-`resource.ResourceWithUpgradeState`, and for each `resource.StateUpgrader` entry that resource
-registers, verify the upgrader's behavior against a synthesized prior-state payload. The test SHALL
-derive its resource list from the provider's own registration surface (for example,
-`Provider.Resources(ctx)`), not from a list maintained separately inside the test.
+A conformance test SHALL discover state upgraders from the provider's registered resources and run each
+through its real contract, supporting both `PriorSchema`-based upgraders (typed `req.State`) and
+raw-state upgraders (`req.RawState`), and reading the result from `resp.State` or `resp.DynamicValue`,
+whichever the upgrader sets.
 
-#### Scenario: A newly added resource with a state upgrader is automatically covered
+#### Scenario: New upgrader is noticed
 
-- **GIVEN** a new resource is added to the provider's registered resources with its own
-  `UpgradeState` implementation
-- **WHEN** the conformance test next runs, with no change to the test itself
-- **THEN** the new resource's state upgrader SHALL be included in the test's coverage
+- **GIVEN** a resource gains a state upgrader that has no entry in the test's field list
+- **WHEN** the test runs
+- **THEN** it SHALL fail and name the resource and version
 
-### Requirement: Empty-string JSON fields upgrade to null
+### Requirement: Listed JSON fields upgrade from empty string to null
 
-For every discovered state upgrader, the conformance test SHALL synthesize a prior-state JSON
-payload containing an empty string (`""`) for every attribute the prior schema types as a JSON-
-typed or string attribute eligible for this normalization, invoke the upgrader, and assert each
-such field is `null` (not `""`) in the resulting state.
+For each upgrader the test data SHALL list explicitly which fields are legacy JSON fields. The test
+SHALL feed `""` for each listed field and assert `null` afterwards. Other string fields SHALL NOT be
+asserted, and ordinary empty strings MAY be preserved.
 
-#### Scenario: A conforming upgrader passes
+#### Scenario: Conforming upgrader passes
 
-- **GIVEN** a state upgrader that calls `stateutil.NullifyEmptyString` for its JSON-typed fields
-- **WHEN** the conformance test invokes that upgrader with a synthesized `""`-valued payload
-- **THEN** the resulting state SHALL have `null` for those fields and the test SHALL pass
+- **GIVEN** an upgrader that nullifies its listed fields
+- **WHEN** the test runs
+- **THEN** it SHALL pass
 
-#### Scenario: A non-conforming upgrader fails with an identifiable cause
+#### Scenario: Non-conforming upgrader fails with a cause
 
-- **GIVEN** a state upgrader that does not normalize an empty-string JSON field (reproducing the
-  bug independently fixed for templates, ILM, API keys, and alerting — #3914, #4167, #4173, #4166)
-- **WHEN** the conformance test invokes that upgrader with a synthesized `""`-valued payload
-- **THEN** the test SHALL fail and SHALL report which resource, schema version, and field did not
-  normalize
+- **GIVEN** an upgrader that leaves a listed field as `""`
+- **WHEN** the test runs
+- **THEN** it SHALL fail naming the resource, version and field
