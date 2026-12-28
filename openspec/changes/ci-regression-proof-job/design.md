@@ -1,131 +1,120 @@
 ## Context
 
 Issue #5642 asks for a CI job proving a `fix`/`breaking` PR's regression test fails without the fix
-and passes on the head. Code read: `.github/workflows/provider.yml`, `scripts/targeted-testacc/`,
-`scripts/changelog/internal/section`, `scripts/version-matrix/` (`envsync.go`, `matrix_flags.go`),
-`.github/versions/acceptance-test-matrix.json`, `Makefile`, `.env.template`.
+and passes on the head.
 
 ## Goals / Non-Goals
 
-**Goals:** for every `fix`/`breaking` PR, prove at least one new or changed acceptance test fails at
-runtime with the production change reverted and passes on the head; bounded cost (one stack); build
-failures, skips, infrastructure errors and missing tests never count as proof; one escape hatch, the
-`skip-regression-proof` label.
+**Goals:** prove, for every `fix`/`breaking` PR, that at least one new or changed test (unit or
+acceptance) fails at runtime with the production change reverted and passes on head; at most one stack;
+build failures, skips, timeouts and missing tests never count; one escape hatch, the label.
 
-**Non-Goals:** detecting `none` PRs that change behavior; the stack matrix; changing
-`scripts/targeted-testacc`; intermediate commits (only base and head are compared).
+**Non-Goals:** detecting `none` PRs that change behavior; the stack matrix; intermediate commits.
 
 ## Decisions
 
 ### 1. Separate workflow
 
-The job lives in its own `.github/workflows/regression-proof.yml`, not in `provider.yml`. Re-running
-`provider.yml` on `edited`/`labeled`/`unlabeled` would re-run the whole pipeline (measured at about 56
-acceptance-matrix jobs, roughly 1,345 runner-minutes, plus about 35 minutes of other jobs, per run),
-any label would trigger it, and `provider.yml` has no concurrency group. A separate workflow also
-removes the Provider Gate contradiction and the `load-matrix` dependency, and leaves `Provider Gate`
-untouched.
+Re-running `provider.yml` on `edited`/`labeled`/`unlabeled` would repeat the whole pipeline (about 56
+acceptance jobs, roughly 1,345 runner-minutes), and it has no concurrency group. A separate workflow
+also removes the Provider Gate contradiction. `pull_request` (not `pull_request_target`) gives fork PRs
+no secrets.
 
-`pull_request` (not `pull_request_target`) is used, so fork PRs get no secrets.
+### 2. Triggers and check naming
 
-### 2. Triggers and no-op events
+One job, triggered by `pull_request` (`opened`, `synchronize`, `reopened`, `edited`, `labeled`,
+`unlabeled`) and `merge_group`, whose `name:` is an expression on the event:
 
-Triggers: `pull_request` types `opened`, `synchronize`, `reopened`, `edited`, `labeled`, `unlabeled`,
-and `merge_group`. The first step decides:
+| Event | Job name | Result |
+| --- | --- | --- |
+| `opened`, `synchronize`, `reopened`; `edited` with `changes.body` or `changes.base`; `labeled`/`unlabeled` of `skip-regression-proof` | `regression-proof` | full evaluation |
+| other `labeled`/`unlabeled`; other `edited` | `regression-proof (no-op)` | success, nothing run |
+| `merge_group` | `regression-proof` | immediate success (proof ran on the PR) |
 
-- `merge_group`: report success immediately with a message that the proof ran on the PR, so the merge
-  queue is not stuck on a required check that never reports.
-- `labeled`/`unlabeled` for a label other than `skip-regression-proof`, and `edited` without
-  `github.event.changes.body`: succeed as a no-op.
+Only `regression-proof` is required. A no-op run under that name would be the newest check run for the
+head SHA and could turn a red proof green (push, proof red, label `bug` added, no-op green, merge
+unblocked without the override). A job-level `if:` does not help: a skipped job reports a skipped check
+run, which passes a required check. A different name keeps no-op runs off the required check without
+depending on whether a later same-name run replaces an earlier one. The real-run sequence (red proof,
+then the override label gives green) does rely on that, which is unverified; Task 3.4 confirms it, and
+the `name:` expression, on a throwaway PR.
 
-Concurrency group is `regression-proof-<PR number>` with `cancel-in-progress: true`, but only for
-events that do work. No-op events use a unique group (`github.run_id`) so an unrelated label cannot
-cancel a running proof and report a false green.
+Concurrency: `regression-proof-<PR number>` with `cancel-in-progress` for real `pull_request` runs;
+`regression-proof-<github.ref>` without cancelling for `merge_group`; `github.run_id` for no-op runs,
+so an unrelated label cannot cancel a running proof.
 
 ### 3. Live data and applicability
 
-The job reads the PR body and labels from the live PR through the API at run time, never from the
-event payload, so re-running an old run after removing the label cannot reuse a stale override. After
-the no-op filter: (a) if the live labels include `skip-regression-proof`, succeed with later steps
-skipped; (b) otherwise `pr-impact --pr-number=<n>` (built like `validate-pr-section`, parsed with
-`section.Parse`) writes `impact=<fix|enhancement|breaking|none|unknown>`; later steps run only for
-`fix` or `breaking`. A new subcommand is needed because `scripts/changelog` internals are not
-importable and changing `validate-pr-section` output would break `pr-changelog-check.yml`.
+The first step reads the live labels with `gh api`, never the event payload, so an old re-run cannot
+reuse a stale override. With `skip-regression-proof` present the job
+succeeds with later steps skipped. Otherwise only `pr-impact` is built, from the base checkout (one
+small binary, cheaper and less drift-prone than parsing the body in shell), and writes
+`impact=<fix|enhancement|breaking|none|unknown>` from the live body via `section.Parse`. Other tools
+are built and the stack started only for `fix` or `breaking`, so unrelated PRs pay for neither. Changing
+`validate-pr-section` output would break `pr-changelog-check.yml`, hence a new subcommand.
 
-The label is the only override; only maintainers with triage rights can apply it and it is visible in
-the PR timeline.
-
-The check this workflow reports (job name `regression-proof`) is the new required check. A maintainer
-must add it to branch protection and the merge-queue required checks; the repository cannot set this
-from code.
+A maintainer must add `regression-proof` to branch protection and the merge-queue required checks once
+it has reported.
 
 ### 4. Stack version and runner
 
-One stack at the latest non-SNAPSHOT version in `.github/versions/acceptance-test-matrix.json`
-(currently `9.6.0`; the same rule `version-matrix sync-env` uses for `.env.template`, via `LatestGA`).
-A small `version-matrix latest-ga` subcommand reads that file and emits the version and its
-`FlagsForVersion` values, so no `needs: load-matrix` or matrix is used. For any 9.x version those flags
-are runner `ubuntu-latest`, the default fleet image, no pre-pull and no force-synthetics; the `test`
-job also uses `ubuntu-latest` for such versions. The job therefore uses fixed `runs-on:
-ubuntu-latest`, omits the pre-pull and synthetics steps, and fails if `latest-ga` reports a runner
-other than `ubuntu-latest` or `prePullFleet`/`forceSynthetics` set. Setup steps copied from the `test`
-job: Terraform pin, `make vendor`, `make docker-fleet` (with `FLEET_IMAGE` from the output), readiness
-wait, ES API key. `timeout-minutes: 60`.
+When a `TestAcc*` function is selected, one stack starts at the latest non-SNAPSHOT version in
+`.github/versions/acceptance-test-matrix.json` (currently `9.6.0`). A
+`version-matrix latest-ga` subcommand emits the version and its `FlagsForVersion`; for 9.x these mean
+`ubuntu-latest`, no fleet pre-pull, no forced synthetics, so the job uses fixed `ubuntu-latest` and
+fails if the flags say otherwise. Setup is copied from the `test` job. Unit-only selections skip all
+stack steps.
 
 ### 5. Selection: function-level diff only
 
-`scripts/targeted-testacc` is not invoked. Selection: `git diff --name-only --no-renames -z
-<base>..HEAD -- '*_test.go'`; per file, parse the post-image with `go/parser` for every top-level
-declaration's line range, and map each added/changed line (from `git diff -U0`) to its enclosing
-declaration. A `TestAcc*` `FuncDecl` is selected when new or when it owns a changed line; helper,
-constant or check-function hunks never select a neighboring test. The base SHA is `HEAD^1` of the
-checked-out merge commit (`fetch-depth: 2`). An empty set fails the job (Decision 8).
+`go/parser` gives each top-level declaration's line range in the post-image of changed `_test.go`
+files; each changed line (`git diff -U0`) maps to its enclosing declaration, so helper, constant or
+check-function hunks never select a neighbor. A `testdata/` change selects nothing by itself. Base is
+`HEAD^1` of the merge commit (`fetch-depth: 2`).
 
 ### 6. Tool integrity
 
-`scripts/regression-proof` and `scripts/changelog` are built into binaries from a checkout of the
-base commit, before any revert, and the prebuilt binaries run `select`, `revert`, `classify` and
-`restore`. Building from the PR head would let a PR change the tool that grades it, and a fix that
-touches `scripts/regression-proof` or `go.mod` would be judged by a reverted or skewed tool; building
-from base is trusted, at the cost that tool changes are validated by their own unit tests (the
-`unit-test` job runs `go test ./scripts/...`), not by their own PR. If base has no such tool yet, the
-build fails and the job fails with the label remedy. `go.mod`/`go.sum` changes in a fix PR are reverted
-with the other non-test files and may cause a reverted-tree build failure, which fails the job with the
-label remedy; the prebuilt binary is unaffected.
+`scripts/regression-proof` and `scripts/changelog` are built from the base commit before any revert.
+This is not a security control: under `pull_request` the workflow file comes from the PR merge commit,
+so a PR author can edit it or tamper with binaries; the runner is ephemeral with no secrets, so this
+only allows forging the check, and merging still needs human review. Building from base only
+prevents accidental skew, so a fix that edits `scripts/regression-proof` or `go.mod` is not graded by a
+reverted tool. Bootstrap: until the tools
+exist on base the build fails and the job fails with the label remedy, so the implementing PR needs
+`skip-regression-proof`. Reverted `go.mod`/`go.sum` may break the build, which also needs the label.
 
-### 7. Revert and restore
+### 7. Restore
 
-The CLI reads `git diff --name-status --no-renames -z <base>..<head>` (a rename is a delete plus an
-add). Test files (`*_test.go`, `testdata/` paths) stay at head. All other paths, including
-`internal/acctest` helpers, `go.mod`, `go.sum` and generated code, are reverted: `git checkout <base>
--- <path>` for `M`/`D`, file removal for `A` (checkout would fail on a path absent at base). Restore is
-`git reset --hard <head-sha>` plus `git clean -fd` (recorded before the revert), not an overlay
-checkout, which would leave files the PR deleted. `-x` is not used, so ignored caches survive. A
-reverted tree that does not build is a build failure (Decision 8).
+Restore is `git reset --hard <head-sha>` plus `git clean
+-fd`, not an overlay checkout, which would leave files the PR deleted.
 
-### 8. Classifying `go test -json` and failure messages
+### 8. Running and classifying `go test -json`
 
-A package-level `fail` without `Test` is emitted for ordinary runtime failures too. A build failure is
-any `build-fail` event or package `fail` with `FailedBuild`, in any package; a runtime failure is a
-`fail` event whose `Test` is a selected function or subtest. The reverted phase needs no build failure
-and at least one runtime failure; skips and failures not attributed to a selected `Test` count for
-nothing. Stack readiness is verified first. The head phase needs a `pass` event for every selected
-function; skips and missing events fail. Classifier tests cover a runtime failure beside a build
-failure in another package, skip-only runs and missing events.
+Per phase: unit functions (`-timeout 5m`, no stack), then acceptance functions (`TF_ACC=1`,
+`-timeout 15m`). Worst case 10 + 30 + 10 minutes plus setup fits the 60-minute
+job limit; `ACCTEST_TIMEOUT` (120m) is not used. Both outputs go to one `classify`.
 
-Four distinct failures: no changed `TestAcc*` function; reverted tree does not build; no selected
-test failed at runtime on the reverted tree; head phase not fully passing. The first three name
-`skip-regression-proof` as the remedy.
+- Build failure: any `build-fail` event or package `fail` with `FailedBuild`, in any package.
+- Runtime failure: a `fail` event whose `Test` is a selected function or subtest.
+- Panics: a panic in the test goroutine or a subtest emits `fail` with `Test`. A panic in a goroutine
+  the test spawned (provider handlers run in gRPC goroutines) emits only `output` lines and a package
+  `fail` with empty `Test` and no `FailedBuild`; verified in scratch modules (go1.27). Under
+  `t.Parallel()` the `panic:` output can be labeled with a sibling, and every in-flight test is left
+  with `run` but no terminal event. Rule (see the spec): in-flight or `panic:`-carrying selected tests are
+  attributed. The reverted phase counts if at least one is; sibling over-attribution is tolerated
+  because the head phase must pass every selected test. `panic: test timed out` is not a runtime failure.
+- Skips and unattributed failures count for nothing. Head phase: every selected function must `pass`.
+
+Four failures: no changed `Test*` function; reverted tree does not build; no selected test failed at
+runtime on the reverted tree; head phase not fully passing. The first three name the label.
 
 ### 9. Teardown
 
-`make docker-clean` runs in an `always()` step. `RERUN_FAILS` is not set: a retry would mask the signal.
+An `always()` step restores the head tree, then runs `make docker-clean`, since it uses the Makefile
+and compose file of whatever tree is checked out. `RERUN_FAILS` is not set.
 
 ## Risks / Trade-offs
 
-- A flaky test could fail on the reverted run for the wrong reason; failures are attributed to targeted
-  tests and readiness is checked, but flakes are accepted, with no reruns.
-- One stack version will not prove a fix that reproduces only on another; skipped version-gated tests
-  need the label.
+- Flaky tests could fail the reverted run for the wrong reason; accepted, no reruns.
+- One stack version cannot prove a fix specific to another; skipped or version-gated tests need the label.
 - Strict revert of helpers and `go.mod` can yield build failures requiring the label.
-- A required check from a separate workflow depends on a human adding it to branch protection.
