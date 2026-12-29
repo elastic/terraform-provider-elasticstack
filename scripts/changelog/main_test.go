@@ -18,8 +18,13 @@
 package main
 
 import (
+	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/elastic/terraform-provider-elasticstack/scripts/changelog/internal/prcheck"
 )
 
 func TestRun_missingSubcommand(t *testing.T) {
@@ -57,5 +62,54 @@ func TestRun_runEngine_requiresGitHubRepository(t *testing.T) {
 	err := run([]string{"run-engine"}, &stderr)
 	if err == nil || !strings.Contains(err.Error(), "GITHUB_REPOSITORY") {
 		t.Fatalf("expected github repository env error, got %v / stderr=%q", err, stderr.String())
+	}
+}
+
+type impactStubFetcher struct{ body string }
+
+func (s impactStubFetcher) GetPullRequest(_ context.Context, _, _ string, n int) (*prcheck.PullRequest, error) {
+	return &prcheck.PullRequest{Number: n, Body: s.body}, nil
+}
+
+func TestWritePRImpact_writesGitHubOutput(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "out")
+	t.Setenv("GITHUB_OUTPUT", out)
+	var stdout strings.Builder
+	err := writePRImpact(context.Background(), impactStubFetcher{body: "## Changelog\nCustomer impact: breaking"}, "o", "r", 7, &stdout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, rerr := os.ReadFile(out)
+	if rerr != nil {
+		t.Fatal(rerr)
+	}
+	if string(data) != "impact=breaking\n" {
+		t.Fatalf("unexpected GITHUB_OUTPUT: %q", data)
+	}
+	if !strings.Contains(stdout.String(), "impact=breaking") {
+		t.Fatalf("stdout missing impact: %q", stdout.String())
+	}
+}
+
+func TestWritePRImpact_unknown(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "out")
+	t.Setenv("GITHUB_OUTPUT", out)
+	var stdout strings.Builder
+	if err := writePRImpact(context.Background(), impactStubFetcher{body: ""}, "o", "r", 7, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	data, _ := os.ReadFile(out)
+	if string(data) != "impact=unknown\n" {
+		t.Fatalf("unexpected GITHUB_OUTPUT: %q", data)
+	}
+}
+
+func TestRun_prImpact_requiresPRNumber(t *testing.T) {
+	t.Setenv("GITHUB_EVENT_PATH", "")
+	t.Setenv("GITHUB_REPOSITORY", "o/r")
+	var stderr strings.Builder
+	err := run([]string{"pr-impact"}, &stderr)
+	if err == nil || !strings.Contains(err.Error(), "pull request number") {
+		t.Fatalf("expected pull request number error, got %v", err)
 	}
 }

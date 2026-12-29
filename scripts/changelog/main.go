@@ -80,6 +80,8 @@ func run(args []string, stderr io.Writer) error {
 		return cmdRefreshReleasePR(args[1:], stderr)
 	case "validate-pr-section":
 		return cmdValidatePRSection(args[1:], stderr)
+	case "pr-impact":
+		return cmdPRImpact(args[1:], stderr)
 	default:
 		return usageError(stderr)
 	}
@@ -94,6 +96,7 @@ func usageError(w io.Writer) error {
 	fmt.Fprintln(w, "  manage-unreleased-pr   Open or update the generated-changelog PR")
 	fmt.Fprintln(w, "  refresh-release-pr     Refresh the release changelog PR")
 	fmt.Fprintln(w, "  validate-pr-section    Validate PR body ## Changelog section")
+	fmt.Fprintln(w, "  pr-impact              Write the live PR body's Customer impact to GITHUB_OUTPUT")
 	return errors.New("unknown or missing subcommand")
 }
 
@@ -532,6 +535,66 @@ func cmdValidatePRSection(args []string, stderr io.Writer) error {
 		return fmt.Errorf("validate-pr-section: PR changelog check failed:\n%s", strings.Join(verdict.Errors, "\n"))
 	}
 
+	return nil
+}
+
+func cmdPRImpact(args []string, stderr io.Writer) error {
+	ctx := context.Background()
+	fs := flag.NewFlagSet("pr-impact", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	prNumberFlag := fs.Int("pr-number", 0,
+		"pull request number (defaults to pull_request.number from $GITHUB_EVENT_PATH when set)")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+
+	prNumber := *prNumberFlag
+	if prNumber <= 0 {
+		n, perr := githubx.OptionalPullRequestNumberFromEventPath(os.Getenv(githubx.EnvGitHubEventPath))
+		if perr != nil {
+			return fmt.Errorf("pr-impact: parse event: %w", perr)
+		}
+		prNumber = n
+	}
+	if prNumber <= 0 {
+		return errors.New("pr-impact: missing pull request number (use --pr-number or a pull_request payload in GITHUB_EVENT_PATH)")
+	}
+
+	owner, repo, err := githubx.OwnerRepoFromEnv()
+	if err != nil {
+		return fmt.Errorf("pr-impact: github repository env: %w", err)
+	}
+
+	token := strings.TrimSpace(githubx.GitHubToken())
+	if token == "" {
+		return errors.New("pr-impact: missing GITHUB_TOKEN")
+	}
+	client, err := githubx.NewGitHubClient(ctx, token)
+	if err != nil {
+		return fmt.Errorf("pr-impact: github client: %w", err)
+	}
+
+	return writePRImpact(ctx, &pullRequestFetcher{client: client}, owner, repo, prNumber, os.Stdout)
+}
+
+// writePRImpact reads the live PR's Customer impact and writes impact=<value> to
+// $GITHUB_OUTPUT (when set) and to stdout.
+func writePRImpact(ctx context.Context, fetcher prcheck.PullRequestFetcher, owner, repo string, prNumber int, stdout io.Writer) error {
+	impact, err := prcheck.Impact(ctx, prcheck.ImpactOptions{
+		Owner:   owner,
+		Repo:    repo,
+		Number:  prNumber,
+		Fetcher: fetcher,
+	})
+	if err != nil {
+		return fmt.Errorf("pr-impact: %w", err)
+	}
+	fmt.Fprintf(stdout, "impact=%s\n", impact)
+	if outPath := githubx.GitHubOutputPath(); outPath != "" {
+		if err := githubx.AppendGitHubOutput(outPath, "impact", impact); err != nil {
+			return fmt.Errorf("pr-impact: write GITHUB_OUTPUT impact: %w", err)
+		}
+	}
 	return nil
 }
 

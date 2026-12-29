@@ -84,3 +84,44 @@ func parseGitHubOutput(t *testing.T, path string) map[string]string {
 	}
 	return out
 }
+
+func TestRunLatestGAWritesVersionAndFlags(t *testing.T) {
+	dir := t.TempDir()
+	artifact := filepath.Join(dir, "acceptance-test-matrix.json")
+	require.NoError(t, WriteArtifact(artifact, []string{"8.1.3", "9.5.5", "9.6.0", "9.7.0-SNAPSHOT"}))
+
+	outPath := filepath.Join(dir, "github-output")
+	t.Setenv("GITHUB_OUTPUT", outPath)
+
+	require.NoError(t, run([]string{"latest-ga", "-artifact", artifact}, io.Discard, io.Discard))
+
+	outputs := parseGitHubOutput(t, outPath)
+	flags := FlagsForVersion("9.6.0")
+	assert.Equal(t, "9.6.0", outputs["version"])
+	assert.Equal(t, flags.Runner, outputs["runner"])
+	assert.Equal(t, flags.FleetImage, outputs["fleet_image"])
+	assert.Equal(t, "false", outputs["pre_pull_fleet"])
+	assert.Equal(t, "false", outputs["force_synthetics"])
+}
+
+func TestRunLatestGAReportsLegacyFlags(t *testing.T) {
+	dir := t.TempDir()
+	artifact := filepath.Join(dir, "acceptance-test-matrix.json")
+	require.NoError(t, WriteArtifact(artifact, []string{"8.1.3"}))
+	outPath := filepath.Join(dir, "github-output")
+	t.Setenv("GITHUB_OUTPUT", outPath)
+
+	require.NoError(t, run([]string{"latest-ga", "-artifact", artifact}, io.Discard, io.Discard))
+
+	outputs := parseGitHubOutput(t, outPath)
+	assert.Equal(t, "ubuntu-22.04", outputs["runner"])
+	assert.Equal(t, "true", outputs["pre_pull_fleet"])
+}
+
+func TestRunLatestGAFailsWithoutGAVersion(t *testing.T) {
+	dir := t.TempDir()
+	artifact := filepath.Join(dir, "acceptance-test-matrix.json")
+	require.NoError(t, WriteArtifact(artifact, []string{"9.7.0-SNAPSHOT"}))
+	require.Error(t, run([]string{"latest-ga", "-artifact", artifact}, io.Discard, io.Discard))
+	require.Error(t, run([]string{"latest-ga", "-artifact", filepath.Join(dir, "missing.json")}, io.Discard, io.Discard))
+}

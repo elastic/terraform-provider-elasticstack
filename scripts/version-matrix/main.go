@@ -59,6 +59,8 @@ func run(args []string, stdout, stderr io.Writer) error {
 		return cmdManagePR(args[1:], stdout, stderr)
 	case "load-matrix":
 		return cmdLoadMatrix(args[1:], stdout, stderr)
+	case "latest-ga":
+		return cmdLatestGA(args[1:], stdout, stderr)
 	default:
 		return usageError(stderr)
 	}
@@ -72,6 +74,7 @@ func usageError(w io.Writer) error {
 	fmt.Fprintln(w, "  sync-env    Set STACK_VERSION in the env template to the latest GA version in the artifact")
 	fmt.Fprintln(w, "  manage-pr   Create or update the standing version-matrix pull request")
 	fmt.Fprintln(w, "  load-matrix Read the pinned artifact and emit matrix versions and flags")
+	fmt.Fprintln(w, "  latest-ga   Emit the latest non-SNAPSHOT version in the artifact and its flags")
 	return errors.New("unknown or missing subcommand")
 }
 
@@ -270,6 +273,39 @@ func cmdLoadMatrix(args []string, _, stderr io.Writer) error {
 	}
 	if err := writeGitHubOutputJSON("flags", flags); err != nil {
 		return fmt.Errorf("load-matrix: %w", err)
+	}
+	return nil
+}
+
+func cmdLatestGA(args []string, stdout, stderr io.Writer) error {
+	fsFlag := flag.NewFlagSet("latest-ga", flag.ContinueOnError)
+	fsFlag.SetOutput(stderr)
+	artifactPath := fsFlag.String("artifact", defaultArtifactPath, "path to the pinned versions artifact")
+	if err := fsFlag.Parse(args); err != nil {
+		return err
+	}
+
+	versions, err := ReadArtifact(*artifactPath)
+	if err != nil {
+		return fmt.Errorf("latest-ga: %w", err)
+	}
+	latest, err := LatestGA(versions)
+	if err != nil {
+		return fmt.Errorf("latest-ga: %w", err)
+	}
+	flags := FlagsForVersion(latest)
+	writes := [][2]string{
+		{"version", latest},
+		{"runner", flags.Runner},
+		{"fleet_image", flags.FleetImage},
+		{"pre_pull_fleet", strconv.FormatBool(flags.PrePullFleet)},
+		{"force_synthetics", strconv.FormatBool(flags.ForceSynthetics)},
+	}
+	for _, kv := range writes {
+		fmt.Fprintf(stdout, "%s=%s\n", kv[0], kv[1])
+		if err := writeGitHubOutput(kv[0], kv[1]); err != nil {
+			return fmt.Errorf("latest-ga: %w", err)
+		}
 	}
 	return nil
 }

@@ -17,6 +17,7 @@ go run ./scripts/changelog <subcommand> [flags]
 | `manage-unreleased-pr` | `changelog/manage-unreleased-pr.js` plus unreleased-branch logic in `lib/changelog-pr-management.js` |
 | `refresh-release-pr` | `changelog/refresh-release-pr.js` plus release-branch logic in `lib/changelog-pr-management.js` |
 | `validate-pr-section` | `pr-changelog-check/check.js`, `lib/pr-changelog-check.js`, `lib/pr-changelog-parser.js` |
+| `pr-impact` | (new) writes `impact=<fix\|enhancement\|breaking\|none\|unknown>` from the live PR body to `$GITHUB_OUTPUT`; used by the `regression-proof` workflow |
 
 Shared parsing and rendering live under `internal/section/`; `run-engine` and `validate-pr-section` both consume that parser for merged PR bodies and PR-description checks respectively.
 
