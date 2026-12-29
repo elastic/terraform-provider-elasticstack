@@ -22,6 +22,7 @@ linters:
     - usetesting
     - revive
     - acctestconfigdirlint
+    - jsonresponseclosurelint
   exclusions:
     generated: lax
     presets:
