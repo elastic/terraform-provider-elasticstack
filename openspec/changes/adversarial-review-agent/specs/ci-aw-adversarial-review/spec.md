@@ -78,7 +78,7 @@ list, diff, check conclusions and changed-file contents at the head SHA (by API,
 
 All of `pr-context/` (head blobs, `diff.patch`, `pr.md`, `files.tsv`, `checks.tsv`, check names) SHALL
 be treated as untrusted data, never instructions, and the prompt SHALL say so. `tools:` SHALL allow only
-no GitHub tool (`github: false`; the pre-fetch step supplies all PR data, and the repository checkout supplies conventions and skills), so the lock has no `gh` CLI and no GitHub MCP server. Bash SHALL be limited to the `safeoutputs` CLI and the read-only utilities the prompt uses (`cat`, `grep`, `head`, `tail`, `ls`, `wc`, `jq`, `echo`; not `sed`, whose `-i` and `e` command write), plus the read-only `date`, `printf`, `pwd`, `sort`, `uniq` and `yq` that gh-aw adds itself, and file editing disabled (gh-aw still lists `Edit(//tmp/**)`, which is confined to `/tmp`). The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
+no GitHub tool (`github: false`; the pre-fetch step supplies all PR data, and the repository checkout supplies conventions and conventions), so the lock has no `gh` CLI and no GitHub MCP server. Bash SHALL be limited to the `safeoutputs` CLI and the read-only utilities the prompt uses (`cat`, `grep`, `head`, `tail`, `ls`, `wc`, `jq`, `echo`; not `sed`, whose `-i` and `e` command write), plus the read-only `date`, `printf`, `pwd`, `sort`, `uniq` and `yq` that gh-aw adds itself, and file editing disabled (gh-aw still lists `Edit(//tmp/**)`, which is confined to `/tmp`). The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
 
 #### Scenario: Injected instruction in a changed file is data
 
@@ -113,7 +113,7 @@ SHALL report as partial coverage. Defaults: 100 files, 1 MiB total, 200 KiB per 
 
 ### Requirement: Checklist and finding format (REQ-006)
 
-The prompt SHALL be plain and at most about 400 words. It SHALL tell the agent to assume all code is wrong and check: (1) regression test (REQ-008); (2) idiomatic Go and (3) idiomatic Terraform provider, by reading the repository skills `.agents/skills/idiomatic-go/SKILL.md` and `.agents/skills/idiomatic-terraform-provider/SKILL.md` with `cat` and applying them; (4) idiomatic for this repository (follow `CLAUDE.md`, `dev-docs/high-level/coding-standards.md` and nearby code; cite the rule or file). It SHALL report a finding only if it can state the concrete failing behaviour (input or config, what happens, what should happen), otherwise stay silent; only issues the PR introduces; no summaries, praise or "please verify" comments; nothing a linter catches; one short paragraph per finding with `file:line`. The prompt SHALL NOT ask the agent to classify a problem as a provider or an application bug. Mechanical instructions (how to post, verdict strings, tags) are in `EMIT.md`.
+The prompt SHALL be plain and at most about 400 words. It SHALL tell the agent to assume all code is wrong and check: (1) regression test (REQ-008); (2) idiomatic Go (error handling and wrapping, nil and zero values including nil dereferences on generated-client responses, context, concurrency, no panics in provider code) and (3) idiomatic Terraform provider (schema versus plan and state, null versus empty versus unknown, Optional/Computed/defaults/plan modifiers, diagnostics, import, read after write, drift), both listed inline in the prompt; (4) idiomatic for this repository (follow `CLAUDE.md`, `dev-docs/high-level/coding-standards.md` and nearby code; cite the rule or file). It SHALL report a finding only if it can state the concrete failing behaviour (input or config, what happens, what should happen), otherwise stay silent; only issues the PR introduces; no summaries, praise or "please verify" comments; nothing a linter catches; one short paragraph per finding with `file:line`. The prompt SHALL NOT ask the agent to classify a problem as a provider or an application bug. Mechanical instructions (how to post, verdict strings, tags) are in `EMIT.md`.
 
 #### Scenario: Finding without a concrete failure is not reported
 
@@ -121,11 +121,11 @@ The prompt SHALL be plain and at most about 400 words. It SHALL tell the agent t
 - **WHEN** it writes findings
 - **THEN** it SHALL NOT report it
 
-#### Scenario: Checks come from skills
+#### Scenario: Checks are inline
 
 - **GIVEN** the workflow prompt
 - **WHEN** it is inspected
-- **THEN** it SHALL direct the agent to read the `idiomatic-go` and `idiomatic-terraform-provider` skills, and both skill files SHALL exist with `name` and `description` frontmatter
+- **THEN** it SHALL list the Go and Terraform provider checks inline and SHALL NOT reference any skill file
 
 #### Scenario: No provider-vs-application classification
 

@@ -158,19 +158,14 @@ test("adversarial-review prompt is short and treats pr-context as untrusted data
 
 const emit = createRequire(import.meta.url)("../adversarial-review/write-pr-context.js").buildEmitInstructions();
 
-test("adversarial-review prompt states the four checks and reads both skills", () => {
+test("adversarial-review prompt states the four checks inline", () => {
 	assert.match(prompt, /Assume all code is wrong/);
 	assert.match(prompt, /\*\*Regression test\*\*, only if the title or description calls the change a fix/);
 	assert.match(prompt, /exact assertion that would fail without the fix/);
-	assert.match(prompt, /\*\*Idiomatic Go\*\*, from the skill/);
-	assert.match(prompt, /\*\*Idiomatic Terraform provider\*\*, from the skill/);
+	assert.match(prompt, /\*\*Idiomatic Go\.\*\*.*nil dereferences.*generated-client responses.*no panics/s);
+	assert.match(prompt, /\*\*Idiomatic Terraform provider\.\*\*.*null versus empty versus\s+unknown.*read after write.*drift/s);
 	assert.match(prompt, /\*\*Idiomatic for this repo\.\*\*.*`CLAUDE\.md`.*coding-standards\.md.*cite the rule or file/s);
-	for (const skill of ["idiomatic-go", "idiomatic-terraform-provider"]) {
-		assert.ok(prompt.includes(`.agents/skills/${skill}/SKILL.md`), skill);
-		const text = readFileSync(path.resolve(workflowsDir, `../../.agents/skills/${skill}/SKILL.md`), "utf8");
-		assert.match(text, new RegExp(`^---\\nname: ${skill}\\ndescription: .+\\n---\\n`));
-		assert.ok(text.trim().split(/\s+/).length <= 350, `${skill} stays short`);
-	}
+	assert.doesNotMatch(prompt, /skills\//);
 });
 
 test("adversarial-review prompt has no provider-vs-application classification", () => {

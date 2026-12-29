@@ -56,13 +56,9 @@
       Also assert that the agent job's permissions are exactly `checks`, `contents` and `pull-requests` read
       (REQ-004).
 
-- [x] 2.7 Create the repository skills `.agents/skills/idiomatic-go/SKILL.md` and
-      `.agents/skills/idiomatic-terraform-provider/SKILL.md` (frontmatter `name` and `description`, a short
-      checkable list based on `dev-docs/high-level/coding-standards.md`) and point the prompt at them
-      (REQ-006).
-- [x] 2.8 Make the pre-fetch step re-read the head and base SHAs after collecting and retry once, then fail
+- [x] 2.7 Make the pre-fetch step re-read the head and base SHAs after collecting and retry once, then fail
       with no partial context, with a unit test that simulates a push between API calls (REQ-003).
-- [x] 2.9 Add a lock test that the concurrency group includes the label name and never cancels in progress
+- [x] 2.8 Add a lock test that the concurrency group includes the label name and never cancels in progress
       (REQ-002).
 
 ## 3. Docs and validation
