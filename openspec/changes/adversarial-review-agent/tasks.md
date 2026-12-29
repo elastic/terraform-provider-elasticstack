@@ -87,3 +87,7 @@
 - [x] 4.3 Document in `dev-docs/high-level/code-review.md` that pilot outcomes are recorded by comparing
       comments on about 20 PRs with maintainer judgment; the comparison itself is a maintainer activity
       after merge.
+
+## 5. Review follow-ups
+
+- [x] 5.1 Add the repo-wins rule to the prompt (one sentence) with a lock/prompt test and spec scenario; add a "Repo precedence" section to both vendored `UPSTREAM.md` files, a "Known upstream issues" section to `provider-test-patterns/UPSTREAM.md`, and mention both in `dev-docs/high-level/code-review.md`; record the accepted shared-catalog exposure in `design.md`. Shorten REQ-004 by moving the bash detail into its scenario (REQ-006, REQ-013).

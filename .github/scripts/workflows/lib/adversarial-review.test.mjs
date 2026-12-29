@@ -192,6 +192,19 @@ test("adversarial-review reads two vendored HashiCorp skills from the repository
 	assert.match(frontmatter, /tools:\n {2}bash: \["cat", "grep", "head", "tail", "ls", "wc", "jq", "echo", "safeoutputs"\]/);
 });
 
+test("adversarial-review prompt says the repo wins over the skills, and UPSTREAM.md records precedence", () => {
+	assert.match(prompt, /Where a skill\s+and these repo rules disagree, the repo wins/);
+	assert.match(prompt, /never flag code for deviating from a skill/);
+	assert.match(prompt, /cite the repo rule/);
+	const root = path.resolve(__dirname, "../../../..");
+	for (const name of ["provider-resources", "provider-test-patterns"]) {
+		const upstream = readFileSync(path.join(root, ".agents/skills", name, "UPSTREAM.md"), "utf8");
+		assert.match(upstream, /## Repo precedence[\s\S]*CLAUDE\.md[\s\S]*coding-standards\.md/, name);
+	}
+	const tp = readFileSync(path.join(root, ".agents/skills/provider-test-patterns/UPSTREAM.md"), "utf8");
+	assert.match(tp, /## Known upstream issues[\s\S]*ExpectEmptyPlan/);
+});
+
 test("adversarial-review prompt has no provider-vs-application classification", () => {
 	for (const text of [prompt, emit, source]) {
 		assert.doesNotMatch(text, /unproven|application bug|provider bug|Belongs in|API contract/i);

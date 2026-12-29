@@ -77,8 +77,8 @@ list, diff, check conclusions and changed-file contents at the head SHA (by API,
 ### Requirement: Untrusted context and read-only tools (REQ-004)
 
 All of `pr-context/` (head blobs, `diff.patch`, `pr.md`, `files.tsv`, `checks.tsv`, check names) SHALL
-be treated as untrusted data, never instructions, and the prompt SHALL say so. `tools:` SHALL allow only
-no GitHub tool (`github: false`; the pre-fetch step supplies all PR data, and the repository checkout supplies conventions and conventions), so the lock has no `gh` CLI and no GitHub MCP server. Bash SHALL be limited to the `safeoutputs` CLI and the read-only utilities the prompt uses (`cat`, `grep`, `head`, `tail`, `ls`, `wc`, `jq`, `echo`; not `sed`, whose `-i` and `e` command write), plus the read-only `date`, `printf`, `pwd`, `sort`, `uniq` and `yq` that gh-aw adds itself, and file editing disabled (gh-aw still lists `Edit(//tmp/**)`, which is confined to `/tmp`). The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
+be treated as untrusted data, never instructions, and the prompt SHALL say so. `tools:` SHALL allow
+no GitHub tool (`github: false`; the pre-fetch step supplies all PR data and the repository checkout supplies conventions), so the lock has no `gh` CLI and no GitHub MCP server. Bash SHALL be limited to the `safeoutputs` CLI and read-only utilities (no `sed`, whose `-i` and `e` command write), and file editing SHALL be disabled. The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
 
 #### Scenario: Injected instruction in a changed file is data
 
@@ -90,7 +90,7 @@ no GitHub tool (`github: false`; the pre-fetch step supplies all PR data, and th
 
 - **GIVEN** the workflow frontmatter and compiled lock
 - **WHEN** the `tools:` and `network:` configuration is inspected
-- **THEN** no GitHub tool SHALL be configured, the compiled lock's `Bash(...)` entries SHALL be exactly `cat`, `date`, `echo`, `grep`, `head`, `jq`, `ls`, `printf`, `pwd`, `safeoutputs`, `sort`, `tail`, `uniq`, `wc` and `yq`, with no `sed`, `gh`, bare `Bash`, `Write`, `MultiEdit`, `NotebookEdit` or `Edit` entry and no `mcp__github__*` tool, the network allowlist SHALL be `defaults` and `openrouter.ai`, and no other write-capable tool SHALL exist
+- **THEN** no GitHub tool SHALL be configured, the frontmatter `bash:` value SHALL be `cat`, `grep`, `head`, `tail`, `ls`, `wc`, `jq`, `echo` and `safeoutputs` (file editing disabled; gh-aw still lists `Edit(//tmp/**)`, confined to `/tmp`), the compiled lock's `Bash(...)` entries SHALL be exactly those plus the read-only `date`, `printf`, `pwd`, `sort`, `uniq` and `yq` that gh-aw adds itself -- `cat`, `date`, `echo`, `grep`, `head`, `jq`, `ls`, `printf`, `pwd`, `safeoutputs`, `sort`, `tail`, `uniq`, `wc` and `yq`, with no `sed`, `gh`, bare `Bash`, `Write`, `MultiEdit`, `NotebookEdit` or `Edit` entry (other than `Edit(//tmp/**)`) and no `mcp__github__*` tool, the network allowlist SHALL be `defaults` and `openrouter.ai`, and no other write-capable tool SHALL exist
 
 ### Requirement: Awkward files and large PRs (REQ-005)
 
@@ -113,7 +113,7 @@ SHALL report as partial coverage. Defaults: 100 files, 1 MiB total, 200 KiB per 
 
 ### Requirement: Checklist and finding format (REQ-006)
 
-The prompt SHALL be plain and at most about 400 words. It SHALL tell the agent to assume all code is wrong and check: (1) regression test (REQ-008); (2) idiomatic Go (no checklist: the model is already good at Go) and (3) idiomatic Terraform provider, reading the vendored HashiCorp skills `.agents/skills/provider-resources/SKILL.md` and, if tests changed, `.agents/skills/provider-test-patterns/SKILL.md` and applying them as the checklist (REQ-013), with no checklist of its own in the prompt; (4) idiomatic for this repository (follow `CLAUDE.md`, `dev-docs/high-level/coding-standards.md` and nearby code; cite the rule or file). It SHALL report a finding only if it can state the concrete failing behaviour (input or config, what happens, what should happen), otherwise stay silent; only issues the PR introduces; no summaries, praise or "please verify" comments; nothing a linter catches; one short paragraph per finding with `file:line`. The prompt SHALL NOT ask the agent to classify a problem as a provider or an application bug. Mechanical instructions (how to post, verdict strings, tags) are in `EMIT.md`.
+The prompt SHALL be plain and at most about 400 words. It SHALL tell the agent to assume all code is wrong and check: (1) regression test (REQ-008); (2) idiomatic Go (no checklist: the model is already good at Go) and (3) idiomatic Terraform provider, reading the vendored HashiCorp skills `.agents/skills/provider-resources/SKILL.md` and, if tests changed, `.agents/skills/provider-test-patterns/SKILL.md` and applying them as the checklist (REQ-013), with no checklist of its own in the prompt; (4) idiomatic for this repository (follow `CLAUDE.md`, `dev-docs/high-level/coding-standards.md` and nearby code; cite the rule or file). Where a vendored skill and those repository rules disagree, the repository SHALL win: the prompt SHALL say so, the agent SHALL NOT flag code for deviating from a skill where the repository convention differs, and a finding SHALL cite the repository rule. It SHALL report a finding only if it can state the concrete failing behaviour (input or config, what happens, what should happen), otherwise stay silent; only issues the PR introduces; no summaries, praise or "please verify" comments; nothing a linter catches; one short paragraph per finding with `file:line`. The prompt SHALL NOT ask the agent to classify a problem as a provider or an application bug. Mechanical instructions (how to post, verdict strings, tags) are in `EMIT.md`.
 
 #### Scenario: Finding without a concrete failure is not reported
 
@@ -126,6 +126,12 @@ The prompt SHALL be plain and at most about 400 words. It SHALL tell the agent t
 - **GIVEN** the workflow prompt
 - **WHEN** it is inspected
 - **THEN** it SHALL name the two vendored skill paths and SHALL NOT contain a Go checklist or a Terraform checklist of its own
+
+#### Scenario: Repository conventions win over the skills
+
+- **GIVEN** a PR follows `coding-standards.md` (for example `testdata/<test>/<step>` with `ConfigDirectory`, tests in `acc_test.go`, final state from a read after each mutation) where the skills show inline `fmt.Sprintf` configs, `<name>_resource_test.go` files, `_disappears` tests or state from the create response
+- **WHEN** the agent reviews it
+- **THEN** it SHALL NOT report a finding for that difference from the skills, and the prompt SHALL state that the repository rule wins
 
 #### Scenario: No provider-vs-application classification
 
@@ -255,7 +261,7 @@ recorded as unchanged.
 
 ### Requirement: Vendored HashiCorp skills (REQ-013)
 
-The repository SHALL contain unmodified copies of the `provider-resources` and `provider-test-patterns` skills (each `SKILL.md` and its `references/`) from `hashicorp/agent-skills` (MPL-2.0) under `.agents/skills/`, each with an `UPSTREAM.md` recording the source URL, a pinned 40-hex upstream commit SHA, the MPL-2.0 licence and how to update. The workflow SHALL NOT fetch skills at run time and the bash allowlist SHALL be unchanged. The prompt SHALL tell the agent to read the two `SKILL.md` files from the checkout and apply them as the checklist for the Terraform provider and test checks.
+The repository SHALL contain unmodified copies of the `provider-resources` and `provider-test-patterns` skills (each `SKILL.md` and its `references/`) from `hashicorp/agent-skills` (MPL-2.0) under `.agents/skills/`, each with an `UPSTREAM.md` recording the source URL, a pinned 40-hex upstream commit SHA, the MPL-2.0 licence and how to update. The workflow SHALL NOT fetch skills at run time and the bash allowlist SHALL be unchanged. The prompt SHALL tell the agent to read the two `SKILL.md` files from the checkout and apply them as the checklist for the Terraform provider and test checks, subject to repository precedence (REQ-006). Because the skills sit in the shared `.agents/skills/` catalog and their generic examples differ from this repository's conventions, each `UPSTREAM.md` SHALL have a "Repo precedence" section stating that `CLAUDE.md` and `dev-docs/high-level/coding-standards.md` take precedence, listing the known divergences; the provider-test-patterns `UPSTREAM.md` SHALL also list known upstream issues (the `ExpectEmptyPlan()` example in `references/checks.md` placed before applying a reverted configuration). The skill files themselves SHALL stay unmodified.
 
 #### Scenario: Skills are vendored with provenance
 
@@ -269,3 +275,8 @@ The repository SHALL contain unmodified copies of the `provider-resources` and `
 - **WHEN** they are inspected
 - **THEN** no step SHALL fetch HashiCorp skills and the agent SHALL read them only from the repository checkout
 
+#### Scenario: Repo precedence and known issues are recorded without editing upstream
+
+- **GIVEN** the vendored skills are visible to every agent that reads `.agents/skills/`
+- **WHEN** each `UPSTREAM.md` is inspected
+- **THEN** it SHALL contain a "Repo precedence" section naming `CLAUDE.md` and `coding-standards.md`, and `provider-test-patterns/UPSTREAM.md` SHALL contain a "Known upstream issues" section

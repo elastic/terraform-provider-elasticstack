@@ -154,7 +154,9 @@ Assume all code is wrong, and check:
 3. **Idiomatic Terraform provider.** Read `.agents/skills/provider-resources/SKILL.md` and, if tests
    changed, `.agents/skills/provider-test-patterns/SKILL.md` and apply them as the checklist.
 4. **Idiomatic for this repo.** Follow `CLAUDE.md`, `dev-docs/high-level/coding-standards.md` and
-   nearby code; compare with the closest existing resource and cite the rule or file.
+   nearby code; compare with the closest existing resource and cite the rule or file. Where a skill
+   and these repo rules disagree, the repo wins: never flag code for deviating from a skill where
+   the repo convention differs, and cite the repo rule in any finding.
 
 Report a finding only if you can state the concrete failing behaviour: the input or config, what
 happens, and what should happen. Otherwise stay silent. Report only issues this PR introduces. Write
