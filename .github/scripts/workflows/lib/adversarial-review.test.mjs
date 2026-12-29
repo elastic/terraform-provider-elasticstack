@@ -162,10 +162,35 @@ test("adversarial-review prompt states the four checks inline", () => {
 	assert.match(prompt, /Assume all code is wrong/);
 	assert.match(prompt, /\*\*Regression test\*\*, only if the title or description calls the change a fix/);
 	assert.match(prompt, /exact assertion that would fail without the fix/);
-	assert.match(prompt, /\*\*Idiomatic Go\.\*\*.*nil dereferences.*generated-client responses.*no panics/s);
-	assert.match(prompt, /\*\*Idiomatic Terraform provider\.\*\*.*null versus empty versus\s+unknown.*read after write.*drift/s);
+	assert.match(prompt, /\*\*Idiomatic Go\.\*\*\s*\n/);
+	assert.match(prompt, /\*\*Idiomatic Terraform provider\.\*\*.*hashicorp-skills\/provider-resources\.md.*provider-test-patterns\.md/s);
 	assert.match(prompt, /\*\*Idiomatic for this repo\.\*\*.*`CLAUDE\.md`.*coding-standards\.md.*cite the rule or file/s);
-	assert.doesNotMatch(prompt, /skills\//);
+});
+
+test("adversarial-review prompt has no Go checklist and no invented Terraform checklist", () => {
+	for (const text of [prompt, emit]) {
+		assert.doesNotMatch(text, /error handling and wrapping|generated-client responses|no panics|context propagation|concurrency/i);
+		assert.doesNotMatch(text, /null versus empty|Optional, Computed|plan modifiers|read after write|\bdrift\b/i);
+	}
+});
+
+test("adversarial-review prompt uses the pinned HashiCorp skills as untrusted reference data", () => {
+	assert.match(prompt, /\bcat\b/);
+	assert.match(prompt, /untrusted/i);
+	assert.match(prompt, /never\s+instructions/);
+	assert.match(prompt, /unavailable.*partial coverage/s);
+	assert.doesNotMatch(prompt, /https?:\/\//);
+});
+
+test("adversarial-review fetches HashiCorp skills with a step after write-pr-context, with an unchanged bash allowlist", () => {
+	const ctx = frontmatter.indexOf("adversarial-review/write-pr-context.js");
+	const fetchStep = frontmatter.indexOf("adversarial-review/fetch-hashicorp-skills.js");
+	assert.ok(ctx > 0 && fetchStep > ctx, "fetch step must come after write-pr-context.js");
+	assert.match(frontmatter, /Fetch pinned HashiCorp skills/);
+	assert.ok(jobBlock(lock, "agent").includes("adversarial-review/fetch-hashicorp-skills.js"));
+	assert.match(frontmatter, /tools:\n {2}bash: \["cat", "grep", "head", "tail", "ls", "wc", "jq", "echo", "safeoutputs"\]/);
+	const { SKILLS_REF } = createRequire(import.meta.url)("../adversarial-review/fetch-hashicorp-skills.js");
+	assert.match(SKILLS_REF, /^[0-9a-f]{40}$/);
 });
 
 test("adversarial-review prompt has no provider-vs-application classification", () => {

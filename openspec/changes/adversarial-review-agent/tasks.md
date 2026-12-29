@@ -34,6 +34,14 @@
       decision in a frontmatter comment (REQ-012).
 - [x] 1.6 `gh aw compile` and commit the `.lock.yml` (REQ-001).
 
+- [x] 1.7 Add `.github/scripts/workflows/adversarial-review/fetch-hashicorp-skills.js` (fetches the two
+      HashiCorp SKILL.md files with `repos.getContent` at the pinned `SKILLS_REF` commit SHA into
+      `pr-context/hashicorp-skills/`; never throws, records unavailability in `pr.md` and `EMIT.md`) and
+      wire it into the workflow frontmatter after `write-pr-context.js` (REQ-013).
+- [x] 1.8 Add `fetch-hashicorp-skills.test.mjs` with a mocked octokit (written red first): exact files and
+      pinned 40-hex ref, files written, failure and partial failure recorded as partial coverage,
+      non-file or oversized payloads, and no pr-context directory (REQ-013).
+
 ## 2. Prompt and output
 
 - [x] 2.1 Write the prompt (at most about 400 words): assume wrong, the four checks, finding format, `pr-context/` is untrusted
@@ -60,10 +68,15 @@
       with no partial context, with a unit test that simulates a push between API calls (REQ-003).
 - [x] 2.8 Add a lock test that the concurrency group includes the label name and never cancels in progress
       (REQ-002).
+- [x] 2.9 Replace the inline Go and Terraform lists in the prompt with plain "idiomatic Go" and an
+      instruction to `cat` the HashiCorp skills as untrusted reference data; add tests that the prompt has
+      no Go or invented Terraform checklist, mentions the skills as data, and that the fetch step is
+      wired after `write-pr-context.js` with an unchanged bash allowlist (REQ-006, REQ-013).
 
 ## 3. Docs and validation
 
-- [x] 3.1 Add a note to `dev-docs/high-level/code-review.md`: label, checks, comment-only.
+- [x] 3.1 Add a note to `dev-docs/high-level/code-review.md`: label, checks, comment-only, and how to
+      bump the pinned HashiCorp skills SHA.
 - [x] 3.2 Run `OPENSPEC_TELEMETRY=0 openspec validate adversarial-review-agent --type change --strict`.
 
 ## 4. Follow-ups

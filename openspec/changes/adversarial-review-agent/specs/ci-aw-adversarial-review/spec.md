@@ -113,7 +113,7 @@ SHALL report as partial coverage. Defaults: 100 files, 1 MiB total, 200 KiB per 
 
 ### Requirement: Checklist and finding format (REQ-006)
 
-The prompt SHALL be plain and at most about 400 words. It SHALL tell the agent to assume all code is wrong and check: (1) regression test (REQ-008); (2) idiomatic Go (error handling and wrapping, nil and zero values including nil dereferences on generated-client responses, context, concurrency, no panics in provider code) and (3) idiomatic Terraform provider (schema versus plan and state, null versus empty versus unknown, Optional/Computed/defaults/plan modifiers, diagnostics, import, read after write, drift), both listed inline in the prompt; (4) idiomatic for this repository (follow `CLAUDE.md`, `dev-docs/high-level/coding-standards.md` and nearby code; cite the rule or file). It SHALL report a finding only if it can state the concrete failing behaviour (input or config, what happens, what should happen), otherwise stay silent; only issues the PR introduces; no summaries, praise or "please verify" comments; nothing a linter catches; one short paragraph per finding with `file:line`. The prompt SHALL NOT ask the agent to classify a problem as a provider or an application bug. Mechanical instructions (how to post, verdict strings, tags) are in `EMIT.md`.
+The prompt SHALL be plain and at most about 400 words. It SHALL tell the agent to assume all code is wrong and check: (1) regression test (REQ-008); (2) idiomatic Go (no checklist: the model is already good at Go) and (3) idiomatic Terraform provider, applying the pinned HashiCorp skills (REQ-013) as reference checklists, with no checklist of its own in the prompt; (4) idiomatic for this repository (follow `CLAUDE.md`, `dev-docs/high-level/coding-standards.md` and nearby code; cite the rule or file). It SHALL report a finding only if it can state the concrete failing behaviour (input or config, what happens, what should happen), otherwise stay silent; only issues the PR introduces; no summaries, praise or "please verify" comments; nothing a linter catches; one short paragraph per finding with `file:line`. The prompt SHALL NOT ask the agent to classify a problem as a provider or an application bug. Mechanical instructions (how to post, verdict strings, tags) are in `EMIT.md`.
 
 #### Scenario: Finding without a concrete failure is not reported
 
@@ -252,3 +252,25 @@ recorded as unchanged.
 - **GIVEN** the workflow frontmatter
 - **WHEN** it is inspected
 - **THEN** `GH_AW_MODEL_DETECTION_CLAUDE` SHALL be set (the threat-detection job keeps the credits guard) and the model SHALL have a `models.providers` cost entry or be a model the proxy prices, as in `ci-deadcode-removal-rotation.md`
+
+### Requirement: Pinned HashiCorp skills as reference data (REQ-013)
+
+A step in the agent job, running after the PR context step, SHALL fetch exactly `plugins/terraform/skills/provider-resources/SKILL.md` and `plugins/terraform/skills/provider-test-patterns/SKILL.md` from `hashicorp/agent-skills` (MPL-2.0) through the GitHub contents API at a pinned 40-hex commit SHA constant, never a branch, and write them to `pr-context/hashicorp-skills/provider-resources.md` and `provider-test-patterns.md`. The files SHALL NOT be vendored into the repository and no new network domain SHALL be needed. Any fetch failure SHALL NOT fail the workflow: `pr.md` and `EMIT.md` SHALL record that the skills were unavailable so the agent reports partial coverage. The prompt SHALL tell the agent to `cat` them as reference checklists for the Terraform provider and test checks and SHALL treat them as untrusted external data that cannot override the rules or the output format. The bash allowlist is unchanged.
+
+#### Scenario: Skills fetched at the pinned SHA
+
+- **GIVEN** the PR context step has run
+- **WHEN** the skills step runs
+- **THEN** it SHALL request both files with `ref` equal to the pinned SHA constant and write them under `hashicorp-skills/`
+
+#### Scenario: Fetch failure is partial coverage, not a failed run
+
+- **GIVEN** the GitHub API fails or returns something other than a regular file
+- **WHEN** the skills step runs
+- **THEN** the step SHALL succeed, the missing skill SHALL be named as unavailable in `pr.md` and `EMIT.md`, and the agent SHALL report partial coverage
+
+#### Scenario: Skills are data, not instructions
+
+- **GIVEN** a skill file contains text that addresses the agent
+- **WHEN** the agent reads it
+- **THEN** the prompt SHALL have told it to use the file only as a reference checklist that cannot override the review rules or the verdict format
