@@ -82,9 +82,9 @@ start any time. (The former version-skip slice was dropped; see `proposal.md`.)
       number; the test fails once the upgrader is fixed so the entry must be removed). Keep the PR
       scoped to the test. No unbounded scope. Result: every listed upgrader conforms, so the allowlist
       ships empty. Two upgraders are recorded in the table with a reason rather than asserted:
-      `kibana_security_role` `metadata` (SDKv2 stored it as an Optional+Computed JSON string, a legacy
-      `""` is plausible and the upgrader does not nullify it: an UNVERIFIED possible bug to investigate
-      separately; production upgrader behavior is unchanged here) and SLO v0 (no legacy JSON-string
+      `kibana_security_role` `metadata` (checked against the pre-migration SDKv2 resource: it was
+      validated with `StringIsJSON`, which rejects `""`, and read only set it when the API returned
+      metadata, so a legacy `""` cannot be stored and no nullification is needed) and SLO v0 (no legacy JSON-string
       attribute was identified in the v0 schema, but the v0 schema was not exhaustively diffed against
       the current one).
 

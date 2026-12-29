@@ -183,10 +183,10 @@ var stateUpgraderCases = []upgraderCase{
 				"remote_indices": []any{map[string]any{"clusters": []any{"c"}, "names": []any{"i"}, "query": ""}},
 			}},
 		},
-		// RECORDED, NOT ASSERTED: `metadata`. SDKv2 stored it as an
-		// Optional+Computed JSON string, so a legacy "" is plausible, and this
-		// upgrader does not nullify it. UNVERIFIED possible bug (an unset "" that
-		// the Plugin Framework JSON type would reject): investigate separately.
+		// NOT ASSERTED: `metadata`. Checked against the pre-migration SDKv2 resource: it was an
+		// Optional+Computed JSON string validated with StringIsJSON (which rejects ""), and its
+		// read only called d.Set when the API returned metadata. A legacy "" therefore cannot be
+		// stored, so there is nothing for this upgrader to nullify.
 		fields: []jsonField{
 			{in: "elasticsearch.*.indices.*.query", out: "elasticsearch.indices.*.query"},
 			{in: "elasticsearch.*.remote_indices.*.query", out: "elasticsearch.remote_indices.*.query"},
