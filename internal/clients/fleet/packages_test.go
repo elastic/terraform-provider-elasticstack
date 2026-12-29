@@ -311,3 +311,36 @@ func TestInstallPackage_acknowledgeBreakingChanges(t *testing.T) {
 		})
 	}
 }
+
+func TestUninstall_NonJSON400ReturnsDiagnostic(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, "bad gateway-ish plain text body")
+	}))
+	defer srv.Close()
+
+	var diags diag.Diagnostics
+	require.NotPanics(t, func() {
+		diags = Uninstall(t.Context(), newTestPackagesClient(t, srv), "system", "1.0.0", "", false)
+	})
+	require.True(t, diags.HasError())
+	assert.Contains(t, diags[0].Summary(), "HTTP 400")
+	assert.Contains(t, diags[0].Detail(), "bad gateway-ish plain text body")
+}
+
+func TestUninstall_JSON400NotInstalledIsIgnored(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, `{"statusCode":400,"error":"Bad Request","message":"system is not installed"}`)
+	}))
+	defer srv.Close()
+
+	diags := Uninstall(t.Context(), newTestPackagesClient(t, srv), "system", "1.0.0", "", false)
+	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+}
