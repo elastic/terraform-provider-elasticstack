@@ -34,13 +34,10 @@
       decision in a frontmatter comment (REQ-012).
 - [x] 1.6 `gh aw compile` and commit the `.lock.yml` (REQ-001).
 
-- [x] 1.7 Add `.github/scripts/workflows/adversarial-review/fetch-hashicorp-skills.js` (fetches the two
-      HashiCorp SKILL.md files with `repos.getContent` at the pinned `SKILLS_REF` commit SHA into
-      `pr-context/hashicorp-skills/`; never throws, records unavailability in `pr.md` and `EMIT.md`) and
-      wire it into the workflow frontmatter after `write-pr-context.js` (REQ-013).
-- [x] 1.8 Add `fetch-hashicorp-skills.test.mjs` with a mocked octokit (written red first): exact files and
-      pinned 40-hex ref, files written, failure and partial failure recorded as partial coverage,
-      non-file or oversized payloads, and no pr-context directory (REQ-013).
+- [x] 1.7 Vendor `provider-resources` and `provider-test-patterns` (with `references/`) unmodified from
+      `hashicorp/agent-skills` at a pinned SHA into `.agents/skills/` (MPL-2.0) (REQ-013).
+- [x] 1.8 Add `UPSTREAM.md` to each vendored skill recording source URL, pinned SHA, licence, "copied
+      unmodified" and update steps (REQ-013).
 
 ## 2. Prompt and output
 
@@ -68,15 +65,14 @@
       with no partial context, with a unit test that simulates a push between API calls (REQ-003).
 - [x] 2.8 Add a lock test that the concurrency group includes the label name and never cancels in progress
       (REQ-002).
-- [x] 2.9 Replace the inline Go and Terraform lists in the prompt with plain "idiomatic Go" and an
-      instruction to `cat` the HashiCorp skills as untrusted reference data; add tests that the prompt has
-      no Go or invented Terraform checklist, mentions the skills as data, and that the fetch step is
-      wired after `write-pr-context.js` with an unchanged bash allowlist (REQ-006, REQ-013).
+- [x] 2.9 Make the prompt read the two vendored skills for the Terraform provider and test checks; add a
+      test that the skills and `UPSTREAM.md` provenance exist, the prompt references both paths, no fetch
+      step remains and the bash allowlist is unchanged (REQ-006, REQ-013).
 
 ## 3. Docs and validation
 
 - [x] 3.1 Add a note to `dev-docs/high-level/code-review.md`: label, checks, comment-only, and how to
-      bump the pinned HashiCorp skills SHA.
+      update the vendored HashiCorp skills.
 - [x] 3.2 Run `OPENSPEC_TELEMETRY=0 openspec validate adversarial-review-agent --type change --strict`.
 
 ## 4. Follow-ups

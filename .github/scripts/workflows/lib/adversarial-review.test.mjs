@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { createRequire } from "node:module";
@@ -163,7 +163,7 @@ test("adversarial-review prompt states the four checks inline", () => {
 	assert.match(prompt, /\*\*Regression test\*\*, only if the title or description calls the change a fix/);
 	assert.match(prompt, /exact assertion that would fail without the fix/);
 	assert.match(prompt, /\*\*Idiomatic Go\.\*\*\s*\n/);
-	assert.match(prompt, /\*\*Idiomatic Terraform provider\.\*\*.*hashicorp-skills\/provider-resources\.md.*provider-test-patterns\.md/s);
+	assert.match(prompt, /\*\*Idiomatic Terraform provider\.\*\*.*\.agents\/skills\/provider-resources\/SKILL\.md.*\.agents\/skills\/provider-test-patterns\/SKILL\.md/s);
 	assert.match(prompt, /\*\*Idiomatic for this repo\.\*\*.*`CLAUDE\.md`.*coding-standards\.md.*cite the rule or file/s);
 });
 
@@ -174,23 +174,22 @@ test("adversarial-review prompt has no Go checklist and no invented Terraform ch
 	}
 });
 
-test("adversarial-review prompt uses the pinned HashiCorp skills as untrusted reference data", () => {
-	assert.match(prompt, /\bcat\b/);
-	assert.match(prompt, /untrusted/i);
-	assert.match(prompt, /never\s+instructions/);
-	assert.match(prompt, /unavailable.*partial coverage/s);
-	assert.doesNotMatch(prompt, /https?:\/\//);
-});
-
-test("adversarial-review fetches HashiCorp skills with a step after write-pr-context, with an unchanged bash allowlist", () => {
-	const ctx = frontmatter.indexOf("adversarial-review/write-pr-context.js");
-	const fetchStep = frontmatter.indexOf("adversarial-review/fetch-hashicorp-skills.js");
-	assert.ok(ctx > 0 && fetchStep > ctx, "fetch step must come after write-pr-context.js");
-	assert.match(frontmatter, /Fetch pinned HashiCorp skills/);
-	assert.ok(jobBlock(lock, "agent").includes("adversarial-review/fetch-hashicorp-skills.js"));
+test("adversarial-review reads two vendored HashiCorp skills from the repository, with no runtime fetch", () => {
+	const root = path.resolve(__dirname, "../../../..");
+	for (const name of ["provider-resources", "provider-test-patterns"]) {
+		const dir = path.join(root, ".agents/skills", name);
+		const skill = readFileSync(path.join(dir, "SKILL.md"), "utf8");
+		assert.match(skill, new RegExp(`^---\\nname: ${name}\\n`), name);
+		const upstream = readFileSync(path.join(dir, "UPSTREAM.md"), "utf8");
+		assert.match(upstream, /Pinned commit: `[0-9a-f]{40}`/, name);
+		assert.match(upstream, /MPL-2\.0/, name);
+		assert.ok(prompt.includes(`.agents/skills/${name}/SKILL.md`), name);
+	}
+	assert.match(prompt, /\bRead\b/);
+	assert.doesNotMatch(prompt, /untrusted external|unavailable|hashicorp-skills|https?:\/\//);
+	assert.doesNotMatch(frontmatter, /hashicorp-skills|fetch-hashicorp/i);
+	assert.ok(!existsSync(path.join(root, ".github/scripts/workflows/adversarial-review", ["fetch", "hashicorp", "skills.js"].join("-"))));
 	assert.match(frontmatter, /tools:\n {2}bash: \["cat", "grep", "head", "tail", "ls", "wc", "jq", "echo", "safeoutputs"\]/);
-	const { SKILLS_REF } = createRequire(import.meta.url)("../adversarial-review/fetch-hashicorp-skills.js");
-	assert.match(SKILLS_REF, /^[0-9a-f]{40}$/);
 });
 
 test("adversarial-review prompt has no provider-vs-application classification", () => {
