@@ -18,12 +18,14 @@
 package integration
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	providerschema "github.com/elastic/terraform-provider-elasticstack/internal/schema"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/assert"
@@ -133,6 +135,60 @@ func TestUpdateIntegration_installsOnlyWhenInstallInputsChange(t *testing.T) {
 				return
 			}
 			assert.Len(t, kibana.installRequests(), 1)
+		})
+	}
+}
+
+// TestInstallInputsUnchanged_classifiesEveryField fails when a field is added
+// to integrationModel without deciding whether changing it needs an install
+// request. Each field maps to a value that differs from the base model.
+func TestInstallInputsUnchanged_classifiesEveryField(t *testing.T) {
+	compared := map[string]attr.Value{
+		"AllowOutdatedVersion":      types.BoolValue(true),
+		"Force":                     types.BoolValue(true),
+		"IgnoreConstraints":         types.BoolValue(true),
+		"IgnoreMappingUpdateErrors": types.BoolValue(true),
+		"KibanaConnection":          types.ListValueMust(providerschema.KibanaConnectionObjectType(), []attr.Value{}),
+		"Prerelease":                types.BoolValue(true),
+		"SkipDataStreamRollover":    types.BoolValue(true),
+		"SpaceID":                   types.StringValue("other"),
+		"Version":                   types.StringValue("0.9.0"),
+	}
+	ignored := map[string]attr.Value{
+		// Fleet only checks it when the version changes.
+		"AcknowledgeBreakingChanges": types.BoolValue(true),
+		// Computed from the name and version.
+		"ID": types.StringValue("other"),
+		// Changing it replaces the resource.
+		"Name": types.StringValue("other"),
+		// Only used by delete.
+		"SkipDestroy": types.BoolValue(true),
+		// Not sent to Fleet.
+		"Timeouts": timeouts.Value{Object: types.ObjectUnknown(nil)},
+	}
+
+	for _, field := range reflect.VisibleFields(reflect.TypeFor[integrationModel]()) {
+		if field.Anonymous {
+			continue // The promoted fields are visited on their own.
+		}
+
+		t.Run(field.Name, func(t *testing.T) {
+			comparedValue, isCompared := compared[field.Name]
+			ignoredValue, isIgnored := ignored[field.Name]
+			require.NotEqual(t, isCompared, isIgnored,
+				"add %s to exactly one of compared or ignored; if changing it needs an install request, also compare it in installInputsUnchanged", field.Name)
+
+			value := ignoredValue
+			if isCompared {
+				value = comparedValue
+			}
+
+			prior := integrationModel{KibanaConnection: providerschema.KibanaConnectionNullList()}
+			plan := prior
+			require.True(t, installInputsUnchanged(plan, prior))
+
+			reflect.ValueOf(&plan).Elem().FieldByIndex(field.Index).Set(reflect.ValueOf(value))
+			assert.Equal(t, isIgnored, installInputsUnchanged(plan, prior))
 		})
 	}
 }
