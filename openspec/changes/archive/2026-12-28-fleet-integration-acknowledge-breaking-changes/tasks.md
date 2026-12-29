@@ -11,6 +11,7 @@
 - [x] 2.1 Unit: the key is omitted when unset and sent for `true` and `false`; the version gate; a rejected upgrade returns an error when `false` or unset.
 - [x] 2.2 Acceptance: a breaking `aws` upgrade (6.21.0 to 7.1.7) fails when unset and when `false`, and succeeds when `true`.
 - [x] 2.3 Unit: update sends an install request only when an install input changes.
+- [x] 2.4 Acceptance: state from provider 0.13.1 plans empty, and setting the attribute fails on servers below 9.5.7.
 
 ## 3. Docs and spec
 

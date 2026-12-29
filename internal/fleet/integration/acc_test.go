@@ -553,11 +553,28 @@ func TestAccResourceIntegrationFrom0_13_1(t *testing.T) {
 				ConfigVariables: config.Variables{
 					"space_id": config.StringVariable(spaceID),
 				},
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("elasticstack_fleet_integration.test_integration_upgrade", "name", "tcp"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_integration.test_integration_upgrade", "version", "1.16.0"),
 					resource.TestCheckResourceAttr("elasticstack_fleet_integration.test_integration_upgrade", "space_id", spaceID),
+					resource.TestCheckNoResourceAttr("elasticstack_fleet_integration.test_integration_upgrade", "acknowledge_breaking_changes"),
 				),
+			},
+			{
+				// Only servers without support for the attribute reject it.
+				SkipFunc: func() (bool, error) {
+					unsupported, err := versionutils.CheckIfVersionIsUnsupported(integration.MinVersionAcknowledgeBreakingChanges)()
+					return !unsupported, err
+				},
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("acknowledge_unsupported"),
+				ConfigVariables: config.Variables{
+					"space_id": config.StringVariable(spaceID),
+				},
+				ExpectError: regexp.MustCompile("Unsupported server version"),
 			},
 		},
 	})
