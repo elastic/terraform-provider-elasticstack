@@ -134,17 +134,17 @@ it panics (fails) today, then confirmed to pass after the fix, per the issue's "
 
 ## 8. Specs, validation and delivery
 
-- [ ] 8.1 The delta spec
+- [x] 8.1 The delta spec
       `openspec/changes/fix-fleet-typed-response-nil-json200/specs/fleet-typed-response-nil-safety/spec.md`
       documents the new capability's requirement and one scenario per guarded function. Keep it in
       step with tasks 1-6.
-- [ ] 8.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate
+- [x] 8.2 Run `OPENSPEC_TELEMETRY=0 ./node_modules/.bin/openspec validate
       fix-fleet-typed-response-nil-json200 --type change` and fix any reported problem.
-- [ ] 8.3 Implementation PR: run `make build`, `go vet ./internal/clients/fleet/...`, and
+- [x] 8.3 Implementation PR: run `make build`, `go vet ./internal/clients/fleet/...`, and
       `go test ./internal/clients/fleet/...` on a clean tree.
-- [ ] 8.4 Implementation PR: list every call site changed (18 callbacks plus group 6) (file + function) in the PR
+- [x] 8.4 Implementation PR: list every call site changed (18 callbacks plus group 6) (file + function) in the PR
       description, per the human direction for this issue.
-- [ ] 8.5 Implementation PR: run `openspec-verify-change` and apply the `verify-openspec` label (or
+- [x] 8.5 Implementation PR: run `openspec-verify-change` and apply the `verify-openspec` label (or
       run `openspec-sync-specs` and `openspec-archive-change`) so the new
       `fleet-typed-response-nil-safety` capability lands in `openspec/specs/` and the change is
       archived.
