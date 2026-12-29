@@ -41,3 +41,12 @@ scenarios below for the nil, not-installed, and other-message cases.
   `"<name> is not installed"`
 - **WHEN** `Uninstall` is called for that package
 - **THEN** it SHALL return diagnostics where `diags.HasError()` is true
+- **AND** the diagnostic SHALL contain HTTP 400 and the raw body
+
+#### Scenario: Non-400 statuses unchanged
+
+- **GIVEN** `DeleteFleetEpmPackagesPkgnamePkgversionWithResponse` returns HTTP 404, or HTTP 500 with a
+  body
+- **WHEN** `Uninstall` is called for that package
+- **THEN** for 404 it SHALL return no error diagnostics
+- **AND** for 500 it SHALL return an error diagnostic containing the status code and the body

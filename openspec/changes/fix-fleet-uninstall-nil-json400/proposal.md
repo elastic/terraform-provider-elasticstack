@@ -22,7 +22,7 @@ success path), here on the 400 error path for this one call site.
 
 - In `Uninstall` (`internal/clients/fleet/packages.go`), guard the `http.StatusBadRequest` branch so
   the "is not installed" comparison only runs when `resp.JSON400` is non-nil:
-  `if resp.JSON400 != nil && resp.JSON400.Message == fmt.Sprintf("%s is not installed", name))`. When
+  `if resp.JSON400 != nil && resp.JSON400.Message == fmt.Sprintf("%s is not installed", name)`. When
   `resp.JSON400` is nil (non-JSON 400) or the message doesn't match, fall through to the existing
   `diagutil.ReportUnknownHTTPError(resp.StatusCode(), resp.Body)` call, unchanged.
 - No other branch of `Uninstall` (`http.StatusOK`, `http.StatusNotFound`, `default`), no other
