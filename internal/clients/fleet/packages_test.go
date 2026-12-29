@@ -273,3 +273,41 @@ func TestInstallPackage_allowOutdatedVersion(t *testing.T) {
 		})
 	}
 }
+
+func TestInstallPackage_acknowledgeBreakingChanges(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		value *bool // nil means the key must be omitted
+	}{
+		{name: "unset omits key", value: nil},
+		{name: "explicit false", value: new(false)},
+		{name: "explicit true", value: new(true)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var captured map[string]any
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				assert.NoError(t, json.NewDecoder(r.Body).Decode(&captured))
+				w.Header().Set("Content-Type", "application/json")
+				fmt.Fprint(w, `{"items":[]}`)
+			}))
+			defer srv.Close()
+
+			diags := InstallPackage(t.Context(), newTestPackagesClient(t, srv), "system", "1.0.0", InstallPackageOptions{
+				AcknowledgeBreakingChanges: tt.value,
+			})
+			require.False(t, diags.HasError(), "%v", diags)
+
+			if tt.value == nil {
+				assert.NotContains(t, captured, "acknowledge_breaking_changes")
+				return
+			}
+			assert.Equal(t, *tt.value, captured["acknowledge_breaking_changes"])
+		})
+	}
+}

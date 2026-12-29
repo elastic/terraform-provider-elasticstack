@@ -37,17 +37,18 @@ type integrationModel struct {
 	entitycore.ResourceTimeoutsField
 	entitycore.KibanaConnectionField
 
-	ID                        types.String `tfsdk:"id"`
-	Name                      types.String `tfsdk:"name"`
-	Version                   types.String `tfsdk:"version"`
-	Force                     types.Bool   `tfsdk:"force"`
-	Prerelease                types.Bool   `tfsdk:"prerelease"`
-	IgnoreMappingUpdateErrors types.Bool   `tfsdk:"ignore_mapping_update_errors"`
-	SkipDataStreamRollover    types.Bool   `tfsdk:"skip_data_stream_rollover"`
-	IgnoreConstraints         types.Bool   `tfsdk:"ignore_constraints"`
-	AllowOutdatedVersion      types.Bool   `tfsdk:"allow_outdated_version"`
-	SkipDestroy               types.Bool   `tfsdk:"skip_destroy"`
-	SpaceID                   types.String `tfsdk:"space_id"`
+	ID                         types.String `tfsdk:"id"`
+	Name                       types.String `tfsdk:"name"`
+	Version                    types.String `tfsdk:"version"`
+	Force                      types.Bool   `tfsdk:"force"`
+	Prerelease                 types.Bool   `tfsdk:"prerelease"`
+	IgnoreMappingUpdateErrors  types.Bool   `tfsdk:"ignore_mapping_update_errors"`
+	SkipDataStreamRollover     types.Bool   `tfsdk:"skip_data_stream_rollover"`
+	IgnoreConstraints          types.Bool   `tfsdk:"ignore_constraints"`
+	AllowOutdatedVersion       types.Bool   `tfsdk:"allow_outdated_version"`
+	AcknowledgeBreakingChanges types.Bool   `tfsdk:"acknowledge_breaking_changes"`
+	SkipDestroy                types.Bool   `tfsdk:"skip_destroy"`
+	SpaceID                    types.String `tfsdk:"space_id"`
 }
 
 func (m integrationModel) GetID() types.String {
@@ -86,6 +87,10 @@ func (m integrationModel) GetVersionRequirements(_ context.Context) ([]entitycor
 	reqs = entitycore.AppendVersionRequirementIf(reqs,
 		typeutils.IsKnown(m.AllowOutdatedVersion),
 		MinVersionAllowOutdatedVersion, "The 'allow_outdated_version' parameter requires server version %s or higher.", MinVersionAllowOutdatedVersion.String())
+
+	reqs = entitycore.AppendVersionRequirementIf(reqs,
+		typeutils.IsKnown(m.AcknowledgeBreakingChanges),
+		MinVersionAcknowledgeBreakingChanges, "The 'acknowledge_breaking_changes' parameter requires server version %s or higher.", MinVersionAcknowledgeBreakingChanges.String())
 
 	return reqs, nil
 }

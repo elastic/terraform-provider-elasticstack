@@ -42,6 +42,16 @@ resource "elasticstack_fleet_integration" "pinned_older_version" {
   # Requires Kibana 9.6+. Setting this attribute, even to false, is rejected on older servers.
   allow_outdated_version = true
 }
+
+# Upgrade across a version that lists breaking changes in the package changelog.
+resource "elasticstack_fleet_integration" "breaking_upgrade" {
+  name     = "aws"
+  version  = "7.1.7"
+  space_id = "default"
+
+  # Requires Kibana 9.5.7+. Setting this attribute, even to false, is rejected on older servers.
+  acknowledge_breaking_changes = true
+}
 ```
 
 ### Pinning a package version explicitly
@@ -75,6 +85,7 @@ resource "elasticstack_fleet_integration" "test_integration" {
 
 ### Optional
 
+- `acknowledge_breaking_changes` (Boolean) Set to true to acknowledge the breaking changes listed in the package changelog between the installed version and `version`. Without it, Fleet rejects upgrades that include breaking changes, even when `force` is true. Setting this attribute, even to `false`, requires server version 9.5.7 or higher.
 - `allow_outdated_version` (Boolean) Set to true to allow installing a version older than the latest available. Bypasses only the out-of-date version check. Setting this attribute, even to `false`, requires server version 9.6.0 or higher.
 - `force` (Boolean) Set to true to force the requested action.
 - `ignore_constraints` (Boolean) Set to true to ignore constraint errors during package installation.
