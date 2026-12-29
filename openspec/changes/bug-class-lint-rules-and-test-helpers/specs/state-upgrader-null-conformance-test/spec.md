@@ -2,7 +2,7 @@
 
 ### Requirement: Every registered state upgrader is exercised
 
-A conformance test SHALL discover state upgraders from the provider's registered resources and run each
+A registry-wide conformance test SHALL discover state upgraders from the provider's registered resources and run each
 through its real contract, supporting both `PriorSchema`-based upgraders (typed `req.State`) and
 raw-state upgraders (`req.RawState`), and reading the result from `resp.State` or `resp.DynamicValue`,
 whichever the upgrader sets.

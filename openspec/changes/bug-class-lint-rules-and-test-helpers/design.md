@@ -33,49 +33,65 @@ For each `&<expr>.JSON200.<Field>` the analyzer considers only the innermost enc
 The site is allowed when an earlier statement in a block enclosing the dereference, inside that same
 function literal, is `if <expr>.JSON200 == nil { ... }` (same `<expr>` source text) and the `if` body
 exits: its last statement is `return`, a `panic(...)` call, `os.Exit` or `log.Fatal*`, or
-or `continue`/`break` when the guard sits inside a loop in that function literal. `goto` is not accepted
+`continue`/`break` when the guard sits inside a loop in that function literal. `goto` is not accepted
 (it can jump past the exit into the dereference); only statements that cannot fall through count. A body that only
 logs and falls through is flagged. Nested closures are common: the `ConflictRetry` wrappers in
 `internal/clients/fleet/managed_integration.go` hold an outer retry closure and an inner extract
 closure with the guard, and the outer closure must not be reported for the inner dereference. Scope is
 `internal/` non-generated code. Of 22 `&resp.JSON200.<Field>` matches on main, 18 are unguarded and are fixed by PR #5653; 4
-(`managed_integration.go` x3, `packages.go` x1) already have exiting guards. S1 must not start until
-#5653 has merged. There is no allowlist fallback.
+(`managed_integration.go` x3, `packages.go` x1) already have exiting guards. Enabling S1 waits for
+#5653 to merge; the rule, fixtures and wiring may land earlier with the linter disabled. There is no
+allowlist fallback.
 
-### D2. Version comparison (S2)
+A guard is dominating when it lies on every path from the start of the function literal to the
+dereference: it is a statement of a block that encloses the dereference, earlier than the statement
+containing it. A guard inside an unrelated `if cond { ... }` branch (the dereference is outside that
+branch, or on a path that skips it) does not dominate and the site is flagged.
 
-The acceptance server version is `version.number` from `GET /` (`clients.AcceptanceServerInfo`),
-passed unmodified to the skip helpers, and go-version orders `9.7.0-SNAPSHOT` below `9.7.0`. The
-acceptance matrix includes `9.7.0-SNAPSHOT` (`.github/versions/acceptance-test-matrix.json`), and
-`security_entity_store/acc_test.go:332` already works around it with `Core()`. No merged fix is a
-`-SNAPSHOT` skip bug and no current test gates at or above the snapshot's core, so this fixes a latent
-defect, not a past incident.
+Known limits (documented, not detected): only address-of field expressions `&<expr>.JSON200.<Field>`
+are checked, so non-address dereferences such as `resp.JSON200.Items` or `*resp.JSON200` are not
+flagged; other typed bodies (`JSON201`, `JSON404`, ...) are not checked; and a dereference wrapped in
+`if resp.JSON200 != nil { ... }` is not flagged because the wrapping `if` establishes the guard
+inside that branch. `nolintlint` is enabled in `.golangci.yaml`, so each
+`//nolint:jsonresponseclosurelint` must carry a reason and name an active linter; the fixture-level
+check below exercises this.
 
-Fix: compare `Core()` of the server version in all six entry points in
-`internal/versionutils/testutils.go`: `checkSkip` (behind `SkipIfUnsupported`,
-`SkipIfUnsupportedConstraints`, `SkipIfUnsupportedAnyConstraints`), `skipWhenVersionSupported` (behind
-`CheckIfVersionIsSupported`), `CheckIfVersionIsUnsupported` and `CheckIfVersionMeetsConstraints`.
-Constraints with a prerelease segment must be reviewed (for example `slo/acc_test.go` passes
-`8.10.0-SNAPSHOT`).
+### D2. Attribute lifecycle helper (S2)
 
-Test seam: only `checkSkip` and `skipWhenVersionSupported` accept an injected `serverInfoGetter`;
-`CheckIfVersionIsUnsupported` and `CheckIfVersionMeetsConstraints` call `fetchAcceptanceServerInfo`
-directly. Extract their comparison into small functions taking the getter so all six are unit-testable.
+The helper lives in `internal/acctest` and takes the resource address, the attribute path
+(for example `description`), and four `ConfigDirectory` step configs. The calling resource's
+`acc_test.go` owns the Terraform for each state: `testdata/<TestName>/{unset,empty,set,removed}/` per
+`coding-standards.md`, referenced through `acctest.NamedTestCaseDirectory`. The helper does not
+generate HCL.
 
-### D3. Attribute lifecycle helper (S3)
+The framework already runs an implicit empty post-apply plan check, so empty plans alone prove little.
+Each step therefore also carries a per-step value assertion built from the attribute path, using
+`statecheck.ExpectKnownValue` on the resource address and path: unset -> null in state; empty -> `""`;
+set -> the caller-supplied value; removed (config reverts to unset after set) -> null in state. Each
+step also keeps `ExpectEmptyPlan` after apply and refresh. The `empty` step is valid only for
+attributes that accept `""`.
 
-The helper lives in `internal/acctest` and takes the resource address, the attribute path, and four
-`ConfigDirectory` step configs. The calling resource's `acc_test.go` owns the Terraform for each state:
-`testdata/<TestName>/{unset,empty,set,removed}/` per `coding-standards.md`, referenced through
-`acctest.NamedTestCaseDirectory`. The helper does not generate HCL. It builds four steps that each
-assert `ExpectEmptyPlan` after apply (`ConfigPlanChecks.PostApplyPostRefresh`) and return them for
-embedding in the caller's `resource.TestCase`. Adoption: one Optional, non-computed,
-validator-free snapshot-repository attribute, `s3.base_path`, only. `s3.endpoint` is not used: it is
-Optional+Computed, validated as a URL (so `""` is rejected), inherits its value from prior state in
-`read.go`, and already has unset/removed acceptance coverage. For validator-guarded or computed
-attributes the empty step does not apply and the caller omits it. Other resources adopt later.
+Computed attributes (Optional+Computed, such as `s3.base_path` in
+`internal/elasticsearch/snapshot/repository/schema.go`, which also has no default) legitimately take
+a server-provided value when unset or removed, so "removed -> empty plan" proves nothing for them and
+null-in-state is wrong. The helper is therefore scoped: for a computed attribute the caller uses the
+unset and set steps only and supplies its own expected value for unset; the removed and empty steps
+are for Optional-only attributes.
 
-### D4. State-upgrader conformance (S4)
+First adopter: `spaces` `description` in `internal/kibana/spaces` (`resource_schema.go`, Optional only,
+no Computed, no validators), which has an existing acceptance test file but no lifecycle test for it.
+Adoption adds a new acceptance test (`TestAccResourceSpace_DescriptionLifecycle`) and four fixture
+directories; it is not infrastructure-only. If the test exposes a real drift bug, fixing it is
+in scope for that PR only if small, otherwise it is filed as a follow-up and the failing step is
+recorded in the task. Other resources adopt later.
+
+### D3. State-upgrader conformance (S3)
+
+Its value is the registry-wide completeness guard: any registered upgrader without an explicit entry
+fails CI, so the empty-string JSON class cannot recur silently. The existing per-resource
+`state_upgrade_test.go` files (ILM, API key, alerting, templates) already assert individual
+upgraders; the conformance test reuses their input builders and assertions rather than duplicating
+them.
 
 First step: enumerate the upgraders (`grep -rE 'StateUpgraders|UpgradeState\('` on non-test files lists
 18 files today) and record per upgrader whether it declares `PriorSchema` or reads
