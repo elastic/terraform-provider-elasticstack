@@ -543,7 +543,9 @@ test('change-factory-issue workflow source wiring matches intake contract', () =
     /if: >-\s*\n\s*needs\.pre_activation\.outputs\.event_eligible == 'true' &&\s*\n\s*needs\.pre_activation\.outputs\.actor_trusted == 'true' &&\s*\n\s*needs\.pre_activation\.outputs\.duplicate_pr_found != 'true'/,
   );
 
-  assert.match(workflowTmpl, /imports: \[shared\/setup-dev\.md\]/);
+  assert.match(workflowTmpl, /imports: \[shared\/setup-dev\.md, shared\/factory-restate\.md\]/);
+  assert.match(workflowTmpl, /four-line\s+restate/);
+  assert.match(workflowTmpl, /Related to #\$\{\{ github\.event\.issue\.number \}\}/);
 
   assert.match(
     workflowTmpl,
