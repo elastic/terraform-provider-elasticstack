@@ -2,8 +2,8 @@
 
 - [x] 1.1 Add `.github/workflows/adversarial-review.md`: `pull_request_target` `labeled`, `verify_label`
       and trigger-label removal in `on.steps` copied from `openspec-verify-label.md`, label
-      `adversarial-review`, explicit read-only `tools:` (`github` toolsets `repos`, `pull_requests`,
-      `cli-proxy: true`, bash limited to the `safeoutputs` CLI and read-only utilities, `edit: false`) and `network.allowed: [defaults, openrouter.ai]`
+      `adversarial-review`, explicit read-only `tools:` (`github: false`, bash limited to the
+      `safeoutputs` CLI and read-only utilities without `sed`, `edit: false`), a `concurrency` group that includes the label name without cancel-in-progress, and `network.allowed: [defaults, openrouter.ai]`
       (REQ-002, REQ-004). Creating the `adversarial-review` label is a maintainer step after merge
       (listed in `dev-docs/high-level/code-review.md` and task 4.1); this task does not create it.
 - [x] 1.2 Write a new pre-fetch script `.github/scripts/workflows/adversarial-review/write-pr-context.js`.
@@ -36,26 +36,34 @@
 
 ## 2. Prompt and output
 
-- [x] 2.1 Write the prompt: assume wrong, the five checks, finding format, `pr-context/` is untrusted
+- [x] 2.1 Write the prompt (at most about 400 words): assume wrong, the four checks, finding format, `pr-context/` is untrusted
       data, findings before `openspec/`, no `openspec archive`, only `add-comment` and `noop`
       (REQ-004, REQ-006, REQ-008, REQ-009, REQ-010, REQ-011).
-- [x] 2.2 Severity and tools statements in the prompt: state the `BUG` / `CONCERN` definitions (`unproven`
-      is a `CONCERN`, naming the unproven claim and the evidence that would settle it) and that the agent
-      has read-only tools and no other write path (REQ-004, REQ-006, REQ-007).
+- [x] 2.2 Severity statements in the prompt and `EMIT.md`: the `BUG` / `CONCERN` definitions, with no
+      provider-vs-application classification (REQ-006, REQ-007).
 - [x] 2.3 Regression-test rule: applies only when the PR title or description describes the change as a
-      fix, else "not applicable"; pass is unconfirmed and non-blocking (REQ-008).
+      fix (name the test and the exact assertion that would fail without the fix), else it does not apply;
+      pass is unconfirmed and never a `BUG` (REQ-008).
 - [x] 2.4 Safe outputs: `add-comment` (`max: 1`, `hide-older-comments: true`) and `noop` only; verdict
       rule including the no-findings comment (REQ-010, REQ-011). Disable `missing-data` / `missing-tool`
       in frontmatter if `gh aw compile` supports it.
 - [x] 2.5 Add a test asserting the compiled lock declares no write-capable safe output other than
       `add_comment` and `noop` (and no review, push or archive output); any `missing_data`, `missing_tool`
       or `create_report_incomplete_issue` entries are absent or the only additional entries (REQ-011).
-- [x] 2.6 Add a test asserting the compiled lock's tools are read-only (GitHub toolsets `repos` and
-      `pull_requests`: every `mcp__github__*` tool is a get/list/search read; `cli-proxy: true`; no bare
+- [x] 2.6 Add a test asserting the compiled lock's tools are read-only (no `mcp__github__*` tool and no `gh`; no bare
       `Bash`, `Write`, `MultiEdit`, `NotebookEdit` or `Edit` entry; the `Bash(...)` allowlist is exactly the
-      `safeoutputs` CLI and read-only utilities) and the network allowlist is `defaults` plus `openrouter.ai`.
+      `safeoutputs` CLI, read-only utilities and the read-only commands gh-aw adds, without `sed`) and the network allowlist is `defaults` plus `openrouter.ai`.
       Also assert that the agent job's permissions are exactly `checks`, `contents` and `pull-requests` read
       (REQ-004).
+
+- [x] 2.7 Create the repository skills `.agents/skills/idiomatic-go/SKILL.md` and
+      `.agents/skills/idiomatic-terraform-provider/SKILL.md` (frontmatter `name` and `description`, a short
+      checkable list based on `dev-docs/high-level/coding-standards.md`) and point the prompt at them
+      (REQ-006).
+- [x] 2.8 Make the pre-fetch step re-read the head and base SHAs after collecting and retry once, then fail
+      with no partial context, with a unit test that simulates a push between API calls (REQ-003).
+- [x] 2.9 Add a lock test that the concurrency group includes the label name and never cancels in progress
+      (REQ-002).
 
 ## 3. Docs and validation
 

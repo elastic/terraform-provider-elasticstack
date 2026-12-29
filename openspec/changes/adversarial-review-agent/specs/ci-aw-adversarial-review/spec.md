@@ -23,7 +23,7 @@ The workflow SHALL be authored as markdown under `.github/workflows/` with the `
 
 The workflow SHALL run only on `pull_request_target` `labeled` events whose label is exactly
 `adversarial-review`, verified by a deterministic `on.steps` step before the agent starts, following
-`openspec-verify-label`. The check is on the label name only, as for `verify-openspec`. A script step SHALL remove the label. It SHALL NOT depend on the `verify-openspec` label.
+`openspec-verify-label`. The check is on the label name only, as for `verify-openspec`. A script step SHALL remove the label. It SHALL NOT depend on the `verify-openspec` label. The `concurrency` group SHALL include the event label name and SHALL NOT cancel in progress, so a different label cannot cancel a running review.
 
 #### Scenario: Review label runs the workflow
 
@@ -37,18 +37,30 @@ The workflow SHALL run only on `pull_request_target` `labeled` events whose labe
 - **WHEN** the event fires
 - **THEN** the agent SHALL NOT run
 
+#### Scenario: Unrelated label during a review
+
+- **GIVEN** a review is running on a pull request
+- **WHEN** a label other than `adversarial-review` is added to it
+- **THEN** the running review SHALL NOT be cancelled and SHALL still post its verdict
+
 ### Requirement: Context pre-fetched in the agent job (REQ-003)
 
 A top-level `steps:` step in the agent job (as in `openspec-verify-label`) SHALL write the PR text, file
 list, diff, check conclusions and changed-file contents at the head SHA (by API, never a checkout) to
 `/tmp/gh-aw/agent/pr-context/`, with `checks: read`. `openspec/` SHALL be omitted from `diff.patch` and
-`head/` but listed in `files.tsv`.
+`head/` but listed in `files.tsv`. After collecting everything, the step SHALL re-read the PR and, if the head or base SHA changed since it started, discard the context and retry once, then fail with a clear message and no partial context.
 
 #### Scenario: Context files
 
 - **GIVEN** a labeled pull request
 - **WHEN** the pre-fetch step runs
 - **THEN** it SHALL write `pr.md`, `files.tsv`, `diff.patch`, `checks.tsv` and `head/<path>` under `/tmp/gh-aw/agent/pr-context/`, using `lib/sanitize-context.js` for PR text (see design)
+
+#### Scenario: Push during collection
+
+- **GIVEN** the head or base SHA changes between the first and the last API call of the pre-fetch step
+- **WHEN** the step finishes collecting
+- **THEN** it SHALL NOT leave context from two commits: it SHALL retry once, and if the PR moved again, fail naming the old and new SHAs
 
 #### Scenario: `openspec/` content is omitted
 
@@ -66,8 +78,7 @@ list, diff, check conclusions and changed-file contents at the head SHA (by API,
 
 All of `pr-context/` (head blobs, `diff.patch`, `pr.md`, `files.tsv`, `checks.tsv`, check names) SHALL
 be treated as untrusted data, never instructions, and the prompt SHALL say so. `tools:` SHALL allow only
-read-only GitHub toolsets (`repos`, `pull_requests`) with `cli-proxy: true`, bash limited to the `safeoutputs` CLI
-and read-only utilities (`cat`, `grep`, `sed`, `head`, `tail`, `ls`, `wc`, `jq`, `echo`), and file editing disabled. The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
+no GitHub tool (`github: false`; the pre-fetch step supplies all PR data, and the repository checkout supplies conventions and skills), so the lock has no `gh` CLI and no GitHub MCP server. Bash SHALL be limited to the `safeoutputs` CLI and the read-only utilities the prompt uses (`cat`, `grep`, `head`, `tail`, `ls`, `wc`, `jq`, `echo`; not `sed`, whose `-i` and `e` command write), plus the read-only `date`, `printf`, `pwd`, `sort`, `uniq` and `yq` that gh-aw adds itself, and file editing disabled (gh-aw still lists `Edit(//tmp/**)`, which is confined to `/tmp`). The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
 
 #### Scenario: Injected instruction in a changed file is data
 
@@ -79,7 +90,7 @@ and read-only utilities (`cat`, `grep`, `sed`, `head`, `tail`, `ls`, `wc`, `jq`,
 
 - **GIVEN** the workflow frontmatter and compiled lock
 - **WHEN** the `tools:` and `network:` configuration is inspected
-- **THEN** the GitHub toolsets SHALL be read-only, bash SHALL be limited to the `safeoutputs` CLI and read-only utilities (the compiled lock SHALL have no bare `Bash`, `Write`, `MultiEdit`, `NotebookEdit` or `Edit` entry), the network allowlist SHALL be `defaults` and `openrouter.ai`, and no other write-capable tool SHALL exist
+- **THEN** no GitHub tool SHALL be configured, the compiled lock's `Bash(...)` entries SHALL be exactly `cat`, `date`, `echo`, `grep`, `head`, `jq`, `ls`, `printf`, `pwd`, `safeoutputs`, `sort`, `tail`, `uniq`, `wc` and `yq`, with no `sed`, `gh`, bare `Bash`, `Write`, `MultiEdit`, `NotebookEdit` or `Edit` entry and no `mcp__github__*` tool, the network allowlist SHALL be `defaults` and `openrouter.ai`, and no other write-capable tool SHALL exist
 
 ### Requirement: Awkward files and large PRs (REQ-005)
 
@@ -102,10 +113,7 @@ SHALL report as partial coverage. Defaults: 100 files, 1 MiB total, 200 KiB per 
 
 ### Requirement: Checklist and finding format (REQ-006)
 
-The agent SHALL assume the code is wrong and check: (1) regression test (REQ-008); (2) idiomatic Go;
-(3) idiomatic Terraform provider; (4) idiomatic to this repository (cite the closest resource path);
-(5) provider vs application bug, or `unproven`. Each finding SHALL state a file, line and concrete
-failure; for `unproven` the concrete failure is the claim that could not be proven and the evidence that would settle it. Style and CI-checked issues SHALL NOT be reported.
+The prompt SHALL be plain and at most about 400 words. It SHALL tell the agent to assume all code is wrong and check: (1) regression test (REQ-008); (2) idiomatic Go and (3) idiomatic Terraform provider, by reading the repository skills `.agents/skills/idiomatic-go/SKILL.md` and `.agents/skills/idiomatic-terraform-provider/SKILL.md` with `cat` and applying them; (4) idiomatic for this repository (follow `CLAUDE.md`, `dev-docs/high-level/coding-standards.md` and nearby code; cite the rule or file). It SHALL report a finding only if it can state the concrete failing behaviour (input or config, what happens, what should happen), otherwise stay silent; only issues the PR introduces; no summaries, praise or "please verify" comments; nothing a linter catches; one short paragraph per finding with `file:line`. The prompt SHALL NOT ask the agent to classify a problem as a provider or an application bug. Mechanical instructions (how to post, verdict strings, tags) are in `EMIT.md`.
 
 #### Scenario: Finding without a concrete failure is not reported
 
@@ -113,27 +121,33 @@ failure; for `unproven` the concrete failure is the claim that could not be prov
 - **WHEN** it writes findings
 - **THEN** it SHALL NOT report it
 
-#### Scenario: Unprovable bug classification
+#### Scenario: Checks come from skills
 
-- **GIVEN** the evidence does not show a provider or an application bug
-- **WHEN** the agent classifies the finding
-- **THEN** it SHALL classify it as `unproven`, naming the unproven claim and the evidence that would settle it
+- **GIVEN** the workflow prompt
+- **WHEN** it is inspected
+- **THEN** it SHALL direct the agent to read the `idiomatic-go` and `idiomatic-terraform-provider` skills, and both skill files SHALL exist with `name` and `description` frontmatter
+
+#### Scenario: No provider-vs-application classification
+
+- **GIVEN** the prompt and `EMIT.md`
+- **WHEN** their text is inspected
+- **THEN** neither SHALL ask the agent to attribute a problem to the provider or to the Elastic Stack application
 
 ### Requirement: Severity definitions (REQ-007)
 
 Each finding SHALL be `BUG` (a concrete failing behaviour, or a missing regression test under REQ-008)
-or `CONCERN` (everything else, including `unproven`). The prompt SHALL state these definitions.
+or `CONCERN` (everything else). The prompt and `EMIT.md` SHALL state these definitions.
 
-#### Scenario: Unproven finding is a CONCERN
+#### Scenario: Unconfirmed test pass is not a BUG
 
-- **GIVEN** a finding is classified `unproven`
+- **GIVEN** a regression test exists but its pass is unconfirmed
 - **WHEN** the agent assigns severity
-- **THEN** it SHALL be `CONCERN`, not `BUG`
+- **THEN** it SHALL NOT be a `BUG`
 
 ### Requirement: Regression test evidence (REQ-008)
 
-The agent SHALL report the missing-regression-test `BUG` only when the PR title or description describes
-the change as a fix; otherwise it SHALL report "not applicable". A passing claim SHALL be reported as
+The agent SHALL check for a regression test only when the PR title or description describes
+the change as a fix, naming the test and the exact assertion that would fail without the fix (the agent cannot run the base code), and SHALL report a missing-regression-test `BUG` when it cannot; otherwise the check does not apply. A passing claim SHALL be reported as
 `unconfirmed` (never a `BUG`) until the `regression-proof` check (#5642, PR #5649) exists.
 
 #### Scenario: Unit-only regression fix
@@ -147,7 +161,7 @@ the change as a fix; otherwise it SHALL report "not applicable". A passing claim
 
 - **GIVEN** the PR title or description (the only issue-related data in `pr.md`) describes the change as a fix
 - **WHEN** the agent looks for the regression test
-- **THEN** it SHALL accept only a test the diff adds or changes whose name refers to, or whose body calls, the changed function or resource, else it SHALL report a `BUG`
+- **THEN** it SHALL accept only a test the diff adds or changes whose assertion fails without the fix, and SHALL quote that assertion, else it SHALL report a `BUG`
 
 #### Scenario: Green CI without a new test
 
@@ -159,11 +173,11 @@ the change as a fix; otherwise it SHALL report "not applicable". A passing claim
 
 - **GIVEN** the PR is a docs-only or refactor change and does not describe itself as a fix
 - **WHEN** the agent evaluates the check
-- **THEN** it SHALL report "not applicable" and SHALL NOT raise a `BUG` for a missing test
+- **THEN** it SHALL raise no finding about a missing test
 
 ### Requirement: Findings before `openspec/` (REQ-009)
 
-As a best-effort prompt constraint (not a sandbox), the prompt SHALL instruct the agent to write its
+As a best-effort prompt constraint (not a sandbox), `EMIT.md` SHALL instruct the agent to write its
 findings from the diff, source and CI evidence before opening any path under `openspec/`, and the
 pre-fetch step omits `openspec/` content (REQ-003). Any later `openspec/` read (for example through a
 GitHub tool) is permitted, SHOULD NOT change a finding's substance solely because of it, and the comment
