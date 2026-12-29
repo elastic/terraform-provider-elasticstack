@@ -107,7 +107,19 @@ jobs:
         if: env.RP_FULL == 'true' && steps.labels.outputs.skip != 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-        run: '"${RUNNER_TEMP}/bin/changelog" pr-impact --pr-number "${{ github.event.pull_request.number }}"'
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set +e
+          out=$("${RUNNER_TEMP}/bin/changelog" pr-impact --pr-number "${PR_NUMBER}" 2>&1)
+          rc=$?
+          set -e
+          printf '%s\n' "${out}"
+          if [ "${rc}" -ne 0 ]; then
+            if grep -q 'unknown or missing subcommand' <<<"${out}"; then
+              echo "::error::The changelog tool built from the base commit has no pr-impact subcommand (the regression-proof tools are not on base yet). Apply the skip-regression-proof label to override."
+            fi
+            exit "${rc}"
+          fi
 
       - name: Decide applicability
         id: applicable
