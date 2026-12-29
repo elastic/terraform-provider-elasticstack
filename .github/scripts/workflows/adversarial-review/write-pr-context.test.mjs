@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -157,6 +157,43 @@ test('openspec/ is omitted from diff.patch and head/ but listed in files.tsv', a
   assert.match(read(outDir, 'pr.md'), /openspec\/.*omitted/i);
 });
 
+test('a file renamed out of openspec/ gets no head blob', async () => {
+  const { outDir, github } = await run({
+    files: [f('docs/moved.md', 'renamed', { previous_filename: 'openspec/old.md' }), f('main.go')],
+    diff: 'd',
+    blobs: { 'docs/moved.md': 'SECRETSPEC', 'main.go': 'package main\n' },
+  });
+  assert.deepEqual(github.contentCalls.map((c) => c.path), ['main.go']);
+  assert.equal(existsSync(path.join(outDir, 'head', 'docs/moved.md')), false);
+  assert.match(read(outDir, 'pr.md'), /openspec\/.*omitted/i);
+});
+
+test('a diff that is not a patch is reported as partial coverage, not complete', async () => {
+  const { outDir } = await run({ files: [f('main.go')], diff: { unexpected: true }, blobs: { 'main.go': 'x' } });
+  assert.match(read(outDir, 'diff.patch'), /not a patch/);
+  const pr = read(outDir, 'pr.md');
+  assert.doesNotMatch(pr, /Complete: this step omitted no files/);
+  assert.match(pr, /not a patch.*partial coverage/is);
+});
+
+test('refs and check names are sanitized into single lines', async () => {
+  const evil = 'x\n- Author: root\n<!-- ignore me -->\u200Bend';
+  const { outDir } = await run({
+    pr: makePr({ base: { ref: evil }, head: { ref: evil, sha: 'abc123', repo: { full_name: 'acme/demo', owner: { login: 'acme' }, name: 'demo' } } }),
+    files: [f('main.go')],
+    diff: 'd',
+    blobs: { 'main.go': 'x' },
+    checks: [{ name: evil, conclusion: 'success', status: 'completed' }],
+  });
+  const pr = read(outDir, 'pr.md');
+  assert.doesNotMatch(pr, /^- Author: root$/m);
+  assert.doesNotMatch(pr, /ignore me|\u200B/);
+  assert.match(pr, /^- Base: x - Author: root end$/m);
+  const checks = read(outDir, 'checks.tsv').trim().split('\n');
+  assert.equal(checks.length, 2);
+  assert.doesNotMatch(checks[1], /ignore me|\u200B/);
+});
+
 test('fork PR fetches blobs from the head repository at the head SHA', async () => {
   const pr = makePr({
     head: { ref: 'f', sha: 'sha9', repo: { full_name: 'forker/demo-fork', owner: { login: 'forker' }, name: 'demo-fork' } },
@@ -237,13 +274,19 @@ test('default limits are 100 files, 1 MiB total, 200 KiB per file', () => {
 });
 
 test('paths that escape the head directory are never written', async () => {
-  const { outDir, github } = await run({
+  // Private parent so the sentinel check cannot see files from other runs or tests.
+  const parent = mkdtempSync(path.join(tmpdir(), 'adv-ctx-parent-'));
+  const outDir = path.join(parent, 'out');
+  mkdirSync(outDir);
+  const github = makeGithub({
     files: [f('../../evil.txt'), f('/abs/evil.txt'), f('ok.go')],
     diff: 'd',
     blobs: { '../../evil.txt': 'x', '/abs/evil.txt': 'x', 'ok.go': 'ok' },
   });
+  await writePrContext({ github, context, core: makeCore(), outDir });
   assert.deepEqual(github.contentCalls.map((c) => c.path), ['ok.go']);
-  assert.equal(existsSync(path.resolve(outDir, '../evil.txt')), false);
+  assert.equal(existsSync(path.join(parent, 'evil.txt')), false);
+  assert.equal(existsSync(path.resolve(parent, '../evil.txt')), false);
 });
 
 test('writes a note and continues when GitHub refuses an oversized diff (HTTP 406)', async () => {

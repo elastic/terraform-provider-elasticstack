@@ -107,11 +107,14 @@ jobs:
       label_verified_reason: ${{ steps.verify_label.outputs.label_verified_reason }}
       trigger_label_removed: ${{ steps.remove_trigger_label.outputs.trigger_label_removed }}
       trigger_label_removed_reason: ${{ steps.remove_trigger_label.outputs.trigger_label_removed_reason }}
-# Read-only: GitHub toolsets repos and pull_requests through cli-proxy, with the same compiled
-# tool surface as openspec-verify-label.md (gh-aw does not restrict Bash further). The only
+# Read-only: GitHub toolsets repos and pull_requests through cli-proxy. Bash is limited to the
+# safeoutputs CLI and the read-only utilities the prompt and EMIT.md recipe use (cat writes the
+# comment body with a heredoc, jq wraps it as JSON, echo feeds noop); edit is disabled. The only
 # write path is the safe outputs below.
 tools:
   cli-proxy: true
+  bash: ["cat", "grep", "sed", "head", "tail", "ls", "wc", "jq", "echo", "safeoutputs"]
+  edit: false
   github:
     mode: gh-proxy
     toolsets: [repos, pull_requests]

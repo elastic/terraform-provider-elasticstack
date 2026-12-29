@@ -3,7 +3,7 @@
 - [x] 1.1 Add `.github/workflows/adversarial-review.md`: `pull_request_target` `labeled`, `verify_label`
       and trigger-label removal in `on.steps` copied from `openspec-verify-label.md`, label
       `adversarial-review`, explicit read-only `tools:` (`github` toolsets `repos`, `pull_requests`,
-      `cli-proxy: true`, no tool beyond those of `openspec-verify-label.md`) and `network.allowed: [defaults, openrouter.ai]`
+      `cli-proxy: true`, bash limited to the `safeoutputs` CLI and read-only utilities, `edit: false`) and `network.allowed: [defaults, openrouter.ai]`
       (REQ-002, REQ-004). Creating the `adversarial-review` label is a maintainer step after merge
       (listed in `dev-docs/high-level/code-review.md` and task 4.1); this task does not create it.
 - [x] 1.2 Write a new pre-fetch script `.github/scripts/workflows/adversarial-review/write-pr-context.js`.
@@ -51,12 +51,11 @@
       `add_comment` and `noop` (and no review, push or archive output); any `missing_data`, `missing_tool`
       or `create_report_incomplete_issue` entries are absent or the only additional entries (REQ-011).
 - [x] 2.6 Add a test asserting the compiled lock's tools are read-only (GitHub toolsets `repos` and
-      `pull_requests`: every `mcp__github__*` tool is a get/list/search read; `cli-proxy: true`; the
-      allowed-tool surface is identical to the `openspec-verify-label` lock, with no tool added) and the
-      network allowlist is `defaults` plus `openrouter.ai`. gh-aw does not restrict `Bash` to the
-      `safeoutputs` CLI in the compiled lock (the same `Bash` entry appears in the
-      `openspec-verify-label` lock), so this task asserts the same surface as `verify-openspec`, not a
-      bash restriction (REQ-004).
+      `pull_requests`: every `mcp__github__*` tool is a get/list/search read; `cli-proxy: true`; no bare
+      `Bash`, `Write`, `MultiEdit`, `NotebookEdit` or `Edit` entry; the `Bash(...)` allowlist is exactly the
+      `safeoutputs` CLI and read-only utilities) and the network allowlist is `defaults` plus `openrouter.ai`.
+      Also assert that the agent job's permissions are exactly `checks`, `contents` and `pull-requests` read
+      (REQ-004).
 
 ## 3. Docs and validation
 

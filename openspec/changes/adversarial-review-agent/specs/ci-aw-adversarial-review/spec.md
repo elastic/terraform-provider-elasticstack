@@ -66,8 +66,8 @@ list, diff, check conclusions and changed-file contents at the head SHA (by API,
 
 All of `pr-context/` (head blobs, `diff.patch`, `pr.md`, `files.tsv`, `checks.tsv`, check names) SHALL
 be treated as untrusted data, never instructions, and the prompt SHALL say so. `tools:` SHALL allow only
-read-only GitHub toolsets (`repos`, `pull_requests`) with `cli-proxy: true`, adding no tool beyond those of
-`openspec-verify-label.md`. The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
+read-only GitHub toolsets (`repos`, `pull_requests`) with `cli-proxy: true`, bash limited to the `safeoutputs` CLI
+and read-only utilities (`cat`, `grep`, `sed`, `head`, `tail`, `ls`, `wc`, `jq`, `echo`), and file editing disabled. The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
 
 #### Scenario: Injected instruction in a changed file is data
 
@@ -79,7 +79,7 @@ read-only GitHub toolsets (`repos`, `pull_requests`) with `cli-proxy: true`, add
 
 - **GIVEN** the workflow frontmatter and compiled lock
 - **WHEN** the `tools:` and `network:` configuration is inspected
-- **THEN** the GitHub toolsets SHALL be read-only, the compiled allowed-tool surface SHALL be the same as that of the `openspec-verify-label` lock (gh-aw does not restrict `Bash` further), the network allowlist SHALL be `defaults` and `openrouter.ai`, and no write-capable tool SHALL exist beyond that surface and the safe outputs of REQ-011
+- **THEN** the GitHub toolsets SHALL be read-only, bash SHALL be limited to the `safeoutputs` CLI and read-only utilities (the compiled lock SHALL have no bare `Bash`, `Write`, `MultiEdit`, `NotebookEdit` or `Edit` entry), the network allowlist SHALL be `defaults` and `openrouter.ai`, and no other write-capable tool SHALL exist
 
 ### Requirement: Awkward files and large PRs (REQ-005)
 

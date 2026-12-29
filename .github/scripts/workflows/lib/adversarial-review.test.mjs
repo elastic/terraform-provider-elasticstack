@@ -79,6 +79,16 @@ test("adversarial-review pre-fetches in the agent job with checks: read and neve
 	assert.match(frontmatter, /checkout:\n {2}fetch-depth: 0/);
 });
 
+test("adversarial-review agent job permissions are exactly checks, contents and pull-requests read", () => {
+	const block = jobBlock(lock, "agent");
+	const perms = block.match(/^ {4}permissions:\n((?: {6}[\w-]+: \w+\n)+)/m);
+	assert.ok(perms, "expected a permissions block in the agent job");
+	assert.deepEqual(
+		perms[1].trim().split("\n").map((l) => l.trim()).sort(),
+		["checks: read", "contents: read", "pull-requests: read"],
+	);
+});
+
 test("adversarial-review pre_activation keeps label-handling write permissions only", () => {
 	const block = jobBlock(lock, "pre_activation");
 	assert.ok(block.includes("issues: write"));
@@ -89,7 +99,7 @@ test("adversarial-review pre_activation keeps label-handling write permissions o
 // REQ-004
 
 test("adversarial-review tools are read-only and the network allowlist is defaults + openrouter.ai", () => {
-	assert.match(frontmatter, /tools:\n {2}cli-proxy: true\n {2}github:\n {4}mode: gh-proxy\n {4}toolsets: \[repos, pull_requests\]/);
+	assert.match(frontmatter, /tools:\n {2}cli-proxy: true\n {2}bash: \[[^\]]*\]\n {2}edit: false\n {2}github:\n {4}mode: gh-proxy\n {4}toolsets: \[repos, pull_requests\]/);
 	assert.match(frontmatter, /network:\n {2}allowed: \[defaults, openrouter\.ai\]/);
 	assert.doesNotMatch(frontmatter, /(^|\n)\s+(node|go|terraform)\b/);
 
@@ -99,8 +109,25 @@ test("adversarial-review tools are read-only and the network allowlist is defaul
 	for (const tool of github) {
 		assert.match(tool, /^mcp__github__(get_|list_|search_|issue_read$|pull_request_read$|actions_(get|list)$)/, tool);
 	}
-	// Same tool surface as verify-openspec minus nothing: no extra tool was introduced.
-	assert.deepEqual([...allowedTools(lock)].sort(), [...allowedTools(verifyLock)].sort());
+	// Bash is restricted: no bare Bash, Write, MultiEdit, NotebookEdit or Edit (only Edit(//tmp/**)).
+	const tools = allowedTools(lock);
+	for (const banned of ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit"]) {
+		assert.ok(!tools.includes(banned), `bare ${banned} must not be allowed`);
+	}
+	assert.ok(tools.includes("Edit(//tmp/**)") || !tools.some((t) => t.startsWith("Edit")));
+	const bash = tools.filter((t) => t.startsWith("Bash(")).sort();
+	assert.deepEqual(
+		bash,
+		[
+			"Bash(cat)", "Bash(date)", "Bash(echo)", "Bash(gh:*)", "Bash(grep)", "Bash(head)", "Bash(jq)",
+			"Bash(ls)", "Bash(printf)", "Bash(pwd)", "Bash(safeoutputs)", "Bash(safeoutputs:*)", "Bash(sed)",
+			"Bash(sort)", "Bash(tail)", "Bash(uniq)", "Bash(wc)", "Bash(yq)",
+		].sort(),
+	);
+	// The only network or write-capable commands are gh (via cli-proxy, read-only token) and safeoutputs.
+	for (const cmd of ["curl", "wget", "git", "rm", "mv", "cp", "tee", "node", "go", "npm", "terraform"]) {
+		assert.ok(!bash.includes(`Bash(${cmd})`) && !bash.includes(`Bash(${cmd}:*)`), cmd);
+	}
 
 	// Network: the AWF allowlist adds only openrouter.ai to the default domains.
 	const domains = lock.match(/"allowDomains":\[([^\]]*)\]/)[1];
