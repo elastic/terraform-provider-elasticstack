@@ -201,10 +201,19 @@ var stateUpgraderCases = []upgraderCase{
 	{resource: "elasticstack_fleet_integration_policy", version: 0, noJSON: "PriorSchema upgrader; typed prior state is already Plugin Framework JSON types"},
 	{resource: "elasticstack_fleet_integration_policy", version: 1, noJSON: "PriorSchema upgrader; typed prior state is already Plugin Framework JSON types"},
 	{resource: "elasticstack_fleet_integration_policy", version: 2, noJSON: "PriorSchema upgrader; typed prior state is already Plugin Framework JSON types"},
-	{resource: "elasticstack_kibana_security_exception_item", version: 0, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework; the upgrader only adds comment audit attributes"},
-	{resource: "elasticstack_kibana_security_detection_rule", version: 0, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework; the upgrader converts action params from a map, not from \"\""},
+	{
+		resource: "elasticstack_kibana_security_exception_item", version: 0, input: map[string]any{"id": "x"},
+		noJSON: "prior state is already Plugin Framework; the upgrader only adds comment audit attributes",
+	},
+	{
+		resource: "elasticstack_kibana_security_detection_rule", version: 0, input: map[string]any{"id": "x"},
+		noJSON: "prior state is already Plugin Framework; the upgrader converts action params from a map, not from \"\"",
+	},
 	{resource: "elasticstack_kibana_security_detection_rule", version: 1, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework; the upgrader only drops alerts_filter"},
-	{resource: "elasticstack_kibana_slo", version: 0, input: map[string]any{"id": "x"}, noJSON: "decision: not verified; SDKv2 filter queries are plain strings, see PR notes"},
+	{
+		resource: "elasticstack_kibana_slo", version: 0, input: map[string]any{"id": "x"},
+		noJSON: "legacy JSON fields not verified; SDKv2 filter queries are plain strings, so no \"\" to null case is asserted",
+	},
 	{resource: "elasticstack_kibana_slo", version: 1, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework"},
 	{resource: "elasticstack_kibana_dashboard", version: 0, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework; the upgrader restructures control panels and query"},
 	{resource: "elasticstack_kibana_dashboard", version: 1, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework; the upgrader only reshapes the root query"},
