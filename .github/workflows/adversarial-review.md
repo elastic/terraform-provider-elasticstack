@@ -107,8 +107,9 @@ jobs:
       label_verified_reason: ${{ steps.verify_label.outputs.label_verified_reason }}
       trigger_label_removed: ${{ steps.remove_trigger_label.outputs.trigger_label_removed }}
       trigger_label_removed_reason: ${{ steps.remove_trigger_label.outputs.trigger_label_removed_reason }}
-# Read-only: GitHub toolsets repos and pull_requests, bash limited to the safeoutputs CLI
-# through cli-proxy. The only write path is the safe outputs below.
+# Read-only: GitHub toolsets repos and pull_requests through cli-proxy, with the same compiled
+# tool surface as openspec-verify-label.md (gh-aw does not restrict Bash further). The only
+# write path is the safe outputs below.
 tools:
   cli-proxy: true
   github:
