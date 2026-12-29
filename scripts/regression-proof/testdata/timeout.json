@@ -1,0 +1,38 @@
+{"Time":"2026-12-29T12:46:06.4614-05:00","Action":"start","Package":"example.com/scratch/timeout"}
+{"Time":"2026-12-29T12:46:11.083026-05:00","Action":"run","Package":"example.com/scratch/timeout","Test":"TestSlow"}
+{"Time":"2026-12-29T12:46:11.083989-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"=== RUN   TestSlow\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:46:12.086122-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"panic: test timed out after 1s\n"}
+{"Time":"2026-12-29T12:46:12.086462-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\trunning tests:\n"}
+{"Time":"2026-12-29T12:46:12.086524-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t\tTestSlow (1s)\n"}
+{"Time":"2026-12-29T12:46:12.08653-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\n"}
+{"Time":"2026-12-29T12:46:12.08655-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"goroutine 33 [running]:\n"}
+{"Time":"2026-12-29T12:46:12.086554-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"testing.(*M).startAlarm.func1()\n"}
+{"Time":"2026-12-29T12:46:12.086568-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/testing/testing.go:2959 +0x2c4\n"}
+{"Time":"2026-12-29T12:46:12.086593-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"created by time.goFunc\n"}
+{"Time":"2026-12-29T12:46:12.08662-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/time/sleep.go:182 +0x38\n"}
+{"Time":"2026-12-29T12:46:12.086662-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\n"}
+{"Time":"2026-12-29T12:46:12.086666-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"goroutine 1 [chan receive]:\n"}
+{"Time":"2026-12-29T12:46:12.086689-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"testing.(*T).Run(0x54d6c30e6008, {0x100631555?, 0x54d6c3098a88?}, 0x10079f3e8)\n"}
+{"Time":"2026-12-29T12:46:12.086709-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/testing/testing.go:2266 +0x3cc\n"}
+{"Time":"2026-12-29T12:46:12.086712-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"testing.runTests.func1(0x54d6c30e6008)\n"}
+{"Time":"2026-12-29T12:46:12.086716-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/testing/testing.go:2742 +0x38\n"}
+{"Time":"2026-12-29T12:46:12.086719-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"testing.tRunner(0x54d6c30e6008, 0x54d6c3098bb8)\n"}
+{"Time":"2026-12-29T12:46:12.08673-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/testing/testing.go:2193 +0xc4\n"}
+{"Time":"2026-12-29T12:46:12.08675-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"testing.runTests({0x1006346c6, 0x13}, {0x100636b77, 0x1b}, 0x54d6c30b2078, {0x1007b9558, 0x1, 0x1}, {0x54d6c3098c58?, 0x54d6c30b8180?, ...})\n"}
+{"Time":"2026-12-29T12:46:12.086763-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/testing/testing.go:2740 +0x400\n"}
+{"Time":"2026-12-29T12:46:12.086766-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"testing.(*M).Run(0x54d6c309e140)\n"}
+{"Time":"2026-12-29T12:46:12.086782-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/testing/testing.go:2600 +0x578\n"}
+{"Time":"2026-12-29T12:46:12.086844-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"main.main()\n"}
+{"Time":"2026-12-29T12:46:12.086848-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t_testmain.go:46 +0x80\n"}
+{"Time":"2026-12-29T12:46:12.08685-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\n"}
+{"Time":"2026-12-29T12:46:12.086852-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"goroutine 19 [sleep]:\n"}
+{"Time":"2026-12-29T12:46:12.086854-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"time.Sleep(0x6fc23ac00)\n"}
+{"Time":"2026-12-29T12:46:12.086857-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/runtime/time.go:368 +0x150\n"}
+{"Time":"2026-12-29T12:46:12.086859-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"example.com/scratch/timeout.TestSlow(0x54d6c30e6248?)\n"}
+{"Time":"2026-12-29T12:46:12.086863-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/scratch/timeout/x_test.go:8 +0x28\n"}
+{"Time":"2026-12-29T12:46:12.086865-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"testing.tRunner(0x54d6c30e6248, 0x10079f3e8)\n"}
+{"Time":"2026-12-29T12:46:12.086868-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/testing/testing.go:2193 +0xc4\n"}
+{"Time":"2026-12-29T12:46:12.086871-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"created by testing.(*T).Run in goroutine 1\n"}
+{"Time":"2026-12-29T12:46:12.086873-05:00","Action":"output","Package":"example.com/scratch/timeout","Test":"TestSlow","Output":"\t/goroot/src/testing/testing.go:2258 +0x3b8\n"}
+{"Time":"2026-12-29T12:46:12.097099-05:00","Action":"output","Package":"example.com/scratch/timeout","Output":"FAIL\texample.com/scratch/timeout\t5.629s\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:46:12.097198-05:00","Action":"fail","Package":"example.com/scratch/timeout","Elapsed":5.636}

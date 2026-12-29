@@ -1,0 +1,9 @@
+{"Time":"2026-12-29T12:45:39.82037-05:00","Action":"start","Package":"example.com/scratch/skip"}
+{"Time":"2026-12-29T12:45:41.159244-05:00","Action":"run","Package":"example.com/scratch/skip","Test":"TestSkipped"}
+{"Time":"2026-12-29T12:45:41.15936-05:00","Action":"output","Package":"example.com/scratch/skip","Test":"TestSkipped","Output":"=== RUN   TestSkipped\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:41.159427-05:00","Action":"output","Package":"example.com/scratch/skip","Test":"TestSkipped","Output":"    x_test.go:5: version gated\n"}
+{"Time":"2026-12-29T12:45:41.159449-05:00","Action":"output","Package":"example.com/scratch/skip","Test":"TestSkipped","Output":"--- SKIP: TestSkipped (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:41.159461-05:00","Action":"skip","Package":"example.com/scratch/skip","Test":"TestSkipped","Elapsed":0}
+{"Time":"2026-12-29T12:45:41.159474-05:00","Action":"output","Package":"example.com/scratch/skip","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:41.160869-05:00","Action":"output","Package":"example.com/scratch/skip","Output":"ok  \texample.com/scratch/skip\t1.336s\n"}
+{"Time":"2026-12-29T12:45:41.160907-05:00","Action":"pass","Package":"example.com/scratch/skip","Elapsed":1.34}

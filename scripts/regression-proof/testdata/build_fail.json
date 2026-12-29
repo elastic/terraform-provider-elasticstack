@@ -1,0 +1,6 @@
+{"ImportPath":"example.com/scratch/build [example.com/scratch/build.test]","Action":"build-output","Output":"# example.com/scratch/build [example.com/scratch/build.test]\n"}
+{"ImportPath":"example.com/scratch/build [example.com/scratch/build.test]","Action":"build-output","Output":"build/x_test.go:5:32: undefined: undefinedSymbol\n"}
+{"ImportPath":"example.com/scratch/build [example.com/scratch/build.test]","Action":"build-fail"}
+{"Time":"2026-12-29T12:45:30.582437-05:00","Action":"start","Package":"example.com/scratch/build"}
+{"Time":"2026-12-29T12:45:30.582651-05:00","Action":"output","Package":"example.com/scratch/build","Output":"FAIL\texample.com/scratch/build [build failed]\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:30.582662-05:00","Action":"fail","Package":"example.com/scratch/build","Elapsed":0,"FailedBuild":"example.com/scratch/build [example.com/scratch/build.test]"}

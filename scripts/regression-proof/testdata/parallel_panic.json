@@ -1,0 +1,28 @@
+{"Time":"2026-12-29T12:45:51.506888-05:00","Action":"start","Package":"example.com/scratch/parallel"}
+{"Time":"2026-12-29T12:45:52.42487-05:00","Action":"run","Package":"example.com/scratch/parallel","Test":"TestParA"}
+{"Time":"2026-12-29T12:45:52.424924-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParA","Output":"=== RUN   TestParA\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.424962-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParA","Output":"=== PAUSE TestParA\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.424967-05:00","Action":"pause","Package":"example.com/scratch/parallel","Test":"TestParA"}
+{"Time":"2026-12-29T12:45:52.424971-05:00","Action":"run","Package":"example.com/scratch/parallel","Test":"TestParB"}
+{"Time":"2026-12-29T12:45:52.424977-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParB","Output":"=== RUN   TestParB\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.424982-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParB","Output":"=== PAUSE TestParB\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.424985-05:00","Action":"pause","Package":"example.com/scratch/parallel","Test":"TestParB"}
+{"Time":"2026-12-29T12:45:52.424989-05:00","Action":"run","Package":"example.com/scratch/parallel","Test":"TestParPanics"}
+{"Time":"2026-12-29T12:45:52.424993-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"=== RUN   TestParPanics\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.425001-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"=== PAUSE TestParPanics\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.425004-05:00","Action":"pause","Package":"example.com/scratch/parallel","Test":"TestParPanics"}
+{"Time":"2026-12-29T12:45:52.42501-05:00","Action":"cont","Package":"example.com/scratch/parallel","Test":"TestParA"}
+{"Time":"2026-12-29T12:45:52.425013-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParA","Output":"=== CONT  TestParA\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.425016-05:00","Action":"cont","Package":"example.com/scratch/parallel","Test":"TestParB"}
+{"Time":"2026-12-29T12:45:52.425018-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParB","Output":"=== CONT  TestParB\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.425021-05:00","Action":"cont","Package":"example.com/scratch/parallel","Test":"TestParPanics"}
+{"Time":"2026-12-29T12:45:52.425023-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"=== CONT  TestParPanics\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.63474-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"panic: parallel exploded\n"}
+{"Time":"2026-12-29T12:45:52.634803-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"\n"}
+{"Time":"2026-12-29T12:45:52.63481-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"goroutine 17 [running]:\n"}
+{"Time":"2026-12-29T12:45:52.634815-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"example.com/scratch/parallel.TestParPanics.func1()\n"}
+{"Time":"2026-12-29T12:45:52.634821-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"\t/scratch/parallel/x_test.go:12 +0x38\n"}
+{"Time":"2026-12-29T12:45:52.634825-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"created by example.com/scratch/parallel.TestParPanics in goroutine 9\n"}
+{"Time":"2026-12-29T12:45:52.634833-05:00","Action":"output","Package":"example.com/scratch/parallel","Test":"TestParPanics","Output":"\t/scratch/parallel/x_test.go:12 +0x28\n"}
+{"Time":"2026-12-29T12:45:52.648685-05:00","Action":"output","Package":"example.com/scratch/parallel","Output":"FAIL\texample.com/scratch/parallel\t1.136s\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:52.648761-05:00","Action":"fail","Package":"example.com/scratch/parallel","Elapsed":1.142}

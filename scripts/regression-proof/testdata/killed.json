@@ -1,0 +1,6 @@
+{"Time":"2026-12-29T12:46:17.069843-05:00","Action":"start","Package":"example.com/scratch/killed"}
+{"Time":"2026-12-29T12:46:18.342069-05:00","Action":"run","Package":"example.com/scratch/killed","Test":"TestKilled"}
+{"Time":"2026-12-29T12:46:18.342158-05:00","Action":"output","Package":"example.com/scratch/killed","Test":"TestKilled","Output":"=== RUN   TestKilled\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:46:18.350692-05:00","Action":"output","Package":"example.com/scratch/killed","Test":"TestKilled","Output":"signal: killed\n"}
+{"Time":"2026-12-29T12:46:18.350712-05:00","Action":"output","Package":"example.com/scratch/killed","Output":"FAIL\texample.com/scratch/killed\t1.268s\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:46:18.350722-05:00","Action":"fail","Package":"example.com/scratch/killed","Elapsed":1.2810000000000001}

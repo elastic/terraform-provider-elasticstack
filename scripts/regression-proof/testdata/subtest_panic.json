@@ -1,0 +1,26 @@
+{"Time":"2026-12-29T12:45:47.364165-05:00","Action":"start","Package":"example.com/scratch/subpanic"}
+{"Time":"2026-12-29T12:45:48.635431-05:00","Action":"run","Package":"example.com/scratch/subpanic","Test":"TestSub"}
+{"Time":"2026-12-29T12:45:48.635848-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"=== RUN   TestSub\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:48.635907-05:00","Action":"run","Package":"example.com/scratch/subpanic","Test":"TestSub/inner"}
+{"Time":"2026-12-29T12:45:48.635915-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub/inner","Output":"=== RUN   TestSub/inner\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:48.635928-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub/inner","Output":"--- FAIL: TestSub/inner (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:48.635935-05:00","Action":"fail","Package":"example.com/scratch/subpanic","Test":"TestSub/inner","Elapsed":0}
+{"Time":"2026-12-29T12:45:48.635943-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"--- FAIL: TestSub (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:48.640485-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"panic: sub exploded [recovered, repanicked]\n"}
+{"Time":"2026-12-29T12:45:48.640518-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"\n"}
+{"Time":"2026-12-29T12:45:48.640524-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"goroutine 8 [running]:\n"}
+{"Time":"2026-12-29T12:45:48.640534-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"testing.tRunner.func1.2({0x1029838d8, 0x1029583c0})\n"}
+{"Time":"2026-12-29T12:45:48.640545-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"\t/goroot/src/testing/testing.go:2123 +0x1a0\n"}
+{"Time":"2026-12-29T12:45:48.640549-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"testing.tRunner.func1()\n"}
+{"Time":"2026-12-29T12:45:48.640552-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"\t/goroot/src/testing/testing.go:2126 +0x2c8\n"}
+{"Time":"2026-12-29T12:45:48.640555-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"panic({0x1029838d8?, 0x1029583c0?})\n"}
+{"Time":"2026-12-29T12:45:48.640558-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"\t/goroot/src/runtime/panic.go:859 +0x120\n"}
+{"Time":"2026-12-29T12:45:48.640562-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"example.com/scratch/subpanic.TestSub.func1(0x41fadd6e8488?)\n"}
+{"Time":"2026-12-29T12:45:48.640568-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"\t/scratch/subpanic/x_test.go:6 +0x2c\n"}
+{"Time":"2026-12-29T12:45:48.640575-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"testing.tRunner(0x41fadd6e8488, 0x1029a3470)\n"}
+{"Time":"2026-12-29T12:45:48.640578-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"\t/goroot/src/testing/testing.go:2193 +0xc4\n"}
+{"Time":"2026-12-29T12:45:48.640581-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"created by testing.(*T).Run in goroutine 7\n"}
+{"Time":"2026-12-29T12:45:48.640584-05:00","Action":"output","Package":"example.com/scratch/subpanic","Test":"TestSub","Output":"\t/goroot/src/testing/testing.go:2258 +0x3b8\n"}
+{"Time":"2026-12-29T12:45:48.641439-05:00","Action":"fail","Package":"example.com/scratch/subpanic","Test":"TestSub","Elapsed":0}
+{"Time":"2026-12-29T12:45:48.641476-05:00","Action":"output","Package":"example.com/scratch/subpanic","Output":"FAIL\texample.com/scratch/subpanic\t1.260s\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:48.641492-05:00","Action":"fail","Package":"example.com/scratch/subpanic","Elapsed":1.2770000000000001}

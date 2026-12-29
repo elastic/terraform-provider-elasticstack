@@ -1,0 +1,19 @@
+{"ImportPath":"example.com/scratch/build [example.com/scratch/build.test]","Action":"build-output","Output":"# example.com/scratch/build [example.com/scratch/build.test]\n"}
+{"ImportPath":"example.com/scratch/build [example.com/scratch/build.test]","Action":"build-output","Output":"build/x_test.go:5:32: undefined: undefinedSymbol\n"}
+{"ImportPath":"example.com/scratch/build [example.com/scratch/build.test]","Action":"build-fail"}
+{"Time":"2026-12-29T12:45:33.907945-05:00","Action":"start","Package":"example.com/scratch/build"}
+{"Time":"2026-12-29T12:45:33.908052-05:00","Action":"output","Package":"example.com/scratch/build","Output":"FAIL\texample.com/scratch/build [build failed]\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:33.908072-05:00","Action":"fail","Package":"example.com/scratch/build","Elapsed":0,"FailedBuild":"example.com/scratch/build [example.com/scratch/build.test]"}
+{"Time":"2026-12-29T12:45:36.429035-05:00","Action":"start","Package":"example.com/scratch/fail"}
+{"Time":"2026-12-29T12:45:37.058819-05:00","Action":"run","Package":"example.com/scratch/fail","Test":"TestFails"}
+{"Time":"2026-12-29T12:45:37.059014-05:00","Action":"output","Package":"example.com/scratch/fail","Test":"TestFails","Output":"=== RUN   TestFails\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:37.059028-05:00","Action":"output","Package":"example.com/scratch/fail","Test":"TestFails","Output":"    x_test.go:5: boom\n","OutputType":"error"}
+{"Time":"2026-12-29T12:45:37.059063-05:00","Action":"output","Package":"example.com/scratch/fail","Test":"TestFails","Output":"--- FAIL: TestFails (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:37.059071-05:00","Action":"fail","Package":"example.com/scratch/fail","Test":"TestFails","Elapsed":0}
+{"Time":"2026-12-29T12:45:37.05908-05:00","Action":"run","Package":"example.com/scratch/fail","Test":"TestPasses"}
+{"Time":"2026-12-29T12:45:37.059102-05:00","Action":"output","Package":"example.com/scratch/fail","Test":"TestPasses","Output":"=== RUN   TestPasses\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:37.059112-05:00","Action":"output","Package":"example.com/scratch/fail","Test":"TestPasses","Output":"--- PASS: TestPasses (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:37.059117-05:00","Action":"pass","Package":"example.com/scratch/fail","Test":"TestPasses","Elapsed":0}
+{"Time":"2026-12-29T12:45:37.059121-05:00","Action":"output","Package":"example.com/scratch/fail","Output":"FAIL\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:37.060099-05:00","Action":"output","Package":"example.com/scratch/fail","Output":"FAIL\texample.com/scratch/fail\t0.627s\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:37.060142-05:00","Action":"fail","Package":"example.com/scratch/fail","Elapsed":0.631}

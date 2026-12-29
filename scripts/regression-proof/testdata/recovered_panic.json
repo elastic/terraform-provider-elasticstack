@@ -1,0 +1,9 @@
+{"Time":"2026-12-29T12:45:55.802099-05:00","Action":"start","Package":"example.com/scratch/recovered"}
+{"Time":"2026-12-29T12:45:57.047819-05:00","Action":"run","Package":"example.com/scratch/recovered","Test":"TestRecovers"}
+{"Time":"2026-12-29T12:45:57.04814-05:00","Action":"output","Package":"example.com/scratch/recovered","Test":"TestRecovers","Output":"=== RUN   TestRecovers\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:57.048205-05:00","Action":"output","Package":"example.com/scratch/recovered","Test":"TestRecovers","Output":"panic: handled [recovered]\n"}
+{"Time":"2026-12-29T12:45:57.048221-05:00","Action":"output","Package":"example.com/scratch/recovered","Test":"TestRecovers","Output":"--- PASS: TestRecovers (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:57.048226-05:00","Action":"pass","Package":"example.com/scratch/recovered","Test":"TestRecovers","Elapsed":0}
+{"Time":"2026-12-29T12:45:57.048234-05:00","Action":"output","Package":"example.com/scratch/recovered","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:57.048304-05:00","Action":"output","Package":"example.com/scratch/recovered","Output":"ok  \texample.com/scratch/recovered\t1.245s\n"}
+{"Time":"2026-12-29T12:45:57.048339-05:00","Action":"pass","Package":"example.com/scratch/recovered","Elapsed":1.246}

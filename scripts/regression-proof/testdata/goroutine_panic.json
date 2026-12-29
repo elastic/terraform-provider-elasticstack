@@ -1,0 +1,12 @@
+{"Time":"2026-12-29T12:45:44.081997-05:00","Action":"start","Package":"example.com/scratch/gopanic"}
+{"Time":"2026-12-29T12:45:44.735323-05:00","Action":"run","Package":"example.com/scratch/gopanic","Test":"TestSpawned"}
+{"Time":"2026-12-29T12:45:44.735401-05:00","Action":"output","Package":"example.com/scratch/gopanic","Test":"TestSpawned","Output":"=== RUN   TestSpawned\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:44.744699-05:00","Action":"output","Package":"example.com/scratch/gopanic","Test":"TestSpawned","Output":"panic: handler exploded\n"}
+{"Time":"2026-12-29T12:45:44.744824-05:00","Action":"output","Package":"example.com/scratch/gopanic","Test":"TestSpawned","Output":"\n"}
+{"Time":"2026-12-29T12:45:44.744839-05:00","Action":"output","Package":"example.com/scratch/gopanic","Test":"TestSpawned","Output":"goroutine 8 [running]:\n"}
+{"Time":"2026-12-29T12:45:44.744848-05:00","Action":"output","Package":"example.com/scratch/gopanic","Test":"TestSpawned","Output":"example.com/scratch/gopanic.TestSpawned.func1()\n"}
+{"Time":"2026-12-29T12:45:44.744866-05:00","Action":"output","Package":"example.com/scratch/gopanic","Test":"TestSpawned","Output":"\t/scratch/gopanic/x_test.go:9 +0x2c\n"}
+{"Time":"2026-12-29T12:45:44.744891-05:00","Action":"output","Package":"example.com/scratch/gopanic","Test":"TestSpawned","Output":"created by example.com/scratch/gopanic.TestSpawned in goroutine 7\n"}
+{"Time":"2026-12-29T12:45:44.744906-05:00","Action":"output","Package":"example.com/scratch/gopanic","Test":"TestSpawned","Output":"\t/scratch/gopanic/x_test.go:9 +0x24\n"}
+{"Time":"2026-12-29T12:45:44.755289-05:00","Action":"output","Package":"example.com/scratch/gopanic","Output":"FAIL\texample.com/scratch/gopanic\t0.672s\n","OutputType":"frame"}
+{"Time":"2026-12-29T12:45:44.755315-05:00","Action":"fail","Package":"example.com/scratch/gopanic","Elapsed":0.673}
