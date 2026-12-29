@@ -41,9 +41,14 @@ The workflow SHALL run only on `pull_request_target` `labeled` events whose labe
 
 A top-level `steps:` step in the agent job (as in `openspec-verify-label`) SHALL write the PR text, file
 list, diff, check conclusions and changed-file contents at the head SHA (by API, never a checkout) to
-`/tmp/gh-aw/agent/pr-context/` (`pr.md`, `files.tsv`, `diff.patch`, `checks.tsv`, `head/<path>`), with
-`checks: read`. `openspec/` SHALL be omitted from `diff.patch` and `head/` but listed in `files.tsv`.
-The script is new code that reuses `lib/sanitize-context.js` (see design); any generated `EMIT.md` SHALL instruct only `add-comment` and `noop` (REQ-011).
+`/tmp/gh-aw/agent/pr-context/`, with `checks: read`. `openspec/` SHALL be omitted from `diff.patch` and
+`head/` but listed in `files.tsv`.
+
+#### Scenario: Context files
+
+- **GIVEN** a labeled pull request
+- **WHEN** the pre-fetch step runs
+- **THEN** it SHALL write `pr.md`, `files.tsv`, `diff.patch`, `checks.tsv` and `head/<path>` under `/tmp/gh-aw/agent/pr-context/`, using `lib/sanitize-context.js` for PR text (see design)
 
 #### Scenario: `openspec/` content is omitted
 
@@ -55,14 +60,14 @@ The script is new code that reuses `lib/sanitize-context.js` (see design); any g
 
 - **GIVEN** the pre-fetch step writes an emit-instructions file for the agent
 - **WHEN** its text is inspected
-- **THEN** it SHALL mention only `add-comment` and `noop`, and SHALL NOT mention `submit_pull_request_review` or `push_to_pull_request_branch`
+- **THEN** it SHALL mention only `add-comment` and `noop` (REQ-011), and SHALL NOT mention `submit_pull_request_review` or `push_to_pull_request_branch`
 
 ### Requirement: Untrusted context and read-only tools (REQ-004)
 
 All of `pr-context/` (head blobs, `diff.patch`, `pr.md`, `files.tsv`, `checks.tsv`, check names) SHALL
 be treated as untrusted data, never instructions, and the prompt SHALL say so. `tools:` SHALL allow only
-read-only GitHub toolsets (`repos`, `pull_requests`) and bash limited to the `safeoutputs` CLI via
-`cli-proxy`, as in `openspec-verify-label.md`. The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
+read-only GitHub toolsets (`repos`, `pull_requests`) with `cli-proxy: true`, adding no tool beyond those of
+`openspec-verify-label.md`. The network allowlist SHALL be `defaults` and `openrouter.ai`. The only write path is the safe outputs of REQ-011.
 
 #### Scenario: Injected instruction in a changed file is data
 
@@ -74,7 +79,7 @@ read-only GitHub toolsets (`repos`, `pull_requests`) and bash limited to the `sa
 
 - **GIVEN** the workflow frontmatter and compiled lock
 - **WHEN** the `tools:` and `network:` configuration is inspected
-- **THEN** the GitHub toolsets SHALL be read-only, bash SHALL be limited to the `safeoutputs` CLI, the network allowlist SHALL be `defaults` and `openrouter.ai`, and no other write-capable tool SHALL exist
+- **THEN** the GitHub toolsets SHALL be read-only, the compiled allowed-tool surface SHALL be the same as that of the `openspec-verify-label` lock (gh-aw does not restrict `Bash` further), the network allowlist SHALL be `defaults` and `openrouter.ai`, and no write-capable tool SHALL exist beyond that surface and the safe outputs of REQ-011
 
 ### Requirement: Awkward files and large PRs (REQ-005)
 
@@ -127,8 +132,9 @@ or `CONCERN` (everything else, including `unproven`). The prompt SHALL state the
 
 ### Requirement: Regression test evidence (REQ-008)
 
-The agent SHALL report the missing-regression-test `BUG` only when the PR title or description (the only issue-related
-data in `pr.md`) describes the change as a fix; otherwise the agent SHALL report "not applicable". For a claimed fix the diff SHALL add or change a test whose name refers to, or whose body calls, the changed function or resource, else the agent SHALL report a `BUG`. A passing claim SHALL be reported as `unconfirmed` (never a `BUG`) until the `regression-proof` check (#5642, PR #5649) exists.
+The agent SHALL report the missing-regression-test `BUG` only when the PR title or description describes
+the change as a fix; otherwise it SHALL report "not applicable". A passing claim SHALL be reported as
+`unconfirmed` (never a `BUG`) until the `regression-proof` check (#5642, PR #5649) exists.
 
 #### Scenario: Unit-only regression fix
 
@@ -136,6 +142,12 @@ data in `pr.md`) describes the change as a fix; otherwise the agent SHALL report
 - **AND** no acceptance evidence exists
 - **WHEN** the agent evaluates the check
 - **THEN** it SHALL report no `BUG` for the regression test, and SHALL note the pass as unconfirmed
+
+#### Scenario: Test must exercise the changed code
+
+- **GIVEN** the PR title or description (the only issue-related data in `pr.md`) describes the change as a fix
+- **WHEN** the agent looks for the regression test
+- **THEN** it SHALL accept only a test the diff adds or changes whose name refers to, or whose body calls, the changed function or resource, else it SHALL report a `BUG`
 
 #### Scenario: Green CI without a new test
 
@@ -166,9 +178,15 @@ GitHub tool) is permitted, SHOULD NOT change a finding's substance solely becaus
 ### Requirement: Comment with verdict (REQ-010)
 
 The workflow SHALL post exactly one comment per run using `add-comment` with `hide-older-comments: true`,
-so a rerun collapses earlier comments (including an earlier `Verdict: do not merge`, which is acceptable); it SHALL NOT upsert a marker comment.
-The comment SHALL list findings (REQ-006) with severity `BUG` or `CONCERN`, and SHALL end with exactly
-one verdict string: `Verdict: do not merge` if one or more findings are `BUG`, otherwise `Verdict: no blocking findings`. With no findings the agent SHALL still post that comment, not `noop`.
+and SHALL NOT upsert a marker comment. The comment SHALL list findings (REQ-006) with severity `BUG` or
+`CONCERN`, and SHALL end with exactly one verdict string: `Verdict: do not merge` if one or more findings
+are `BUG`, otherwise `Verdict: no blocking findings`.
+
+#### Scenario: Rerun collapses earlier comments
+
+- **GIVEN** an earlier run posted a comment, possibly with `Verdict: do not merge`
+- **WHEN** the label is applied again and the agent posts its comment
+- **THEN** the earlier comment MAY be collapsed, which is acceptable because the newest run reflects the current head
 
 #### Scenario: A BUG finding forces the blocking verdict
 
@@ -190,23 +208,28 @@ one verdict string: `Verdict: do not merge` if one or more findings are `BUG`, o
 
 ### Requirement: Comment-only; approval out of scope (REQ-011)
 
-The workflow SHALL NOT declare `submit-pull-request-review` or `push-to-pull-request-branch`, and the prompt
-SHALL NOT instruct running `openspec archive`. It SHALL declare no write-capable safe output other than `add-comment` and `noop`; gh-aw's auto-added `missing_data`, `missing_tool` and `create_report_incomplete_issue` are disabled in frontmatter if gh-aw supports it, else accepted as non-comment-writing. It SHALL NOT approve or block. This change SHALL NOT modify `verify-openspec` behaviour or the auto-approve job.
+The workflow SHALL declare no write-capable safe output other than `add-comment` and `noop`, SHALL NOT
+declare `submit-pull-request-review` or `push-to-pull-request-branch`, and its prompt SHALL NOT instruct
+running `openspec archive`. It SHALL NOT approve or block. This change SHALL NOT modify `verify-openspec`
+behaviour or the auto-approve job.
 
 #### Scenario: No review object or push
 
 - **GIVEN** the compiled `adversarial-review.lock.yml`
 - **WHEN** its safe-outputs configuration is inspected
-- **THEN** it SHALL contain no write-capable output other than `add_comment` and `noop`, no review, approval, branch push or archive output, and any `missing_data`, `missing_tool` or `create_report_incomplete_issue` entries SHALL be absent or the only additional entries
+- **THEN** it SHALL contain no write-capable output other than `add_comment` and `noop`, and no review, approval, branch push or archive output
+- **AND** gh-aw's auto-added `missing_data`, `missing_tool` and `create_report_incomplete_issue` outputs SHALL be disabled in frontmatter where gh-aw supports it, otherwise absent or the only additional entries
 
 ### Requirement: Independent model (REQ-012)
 
-The workflow SHALL set top-level `model:` to `openai/gpt-6.1-sol`, a non-Anthropic slug (precedent:
-`research-critic` in `research-factory-issue.md`), with the `engine` env block and `max-ai-credits: -1` / `max-daily-ai-credits: -1` from `openspec-verify-label.md`. The threat-detection job keeps the credits guard, so `GH_AW_MODEL_DETECTION_CLAUDE` SHALL be set to a priced model or a `models.providers` cost entry (as in `ci-deadcode-removal-rotation.md`). Engine args and env SHALL be retuned for the model or recorded as unchanged.
+The workflow SHALL set top-level `model:` to `openai/gpt-6.1-sol` (a non-Anthropic slug), with the `engine`
+env block and `max-ai-credits: -1` / `max-daily-ai-credits: -1` from `openspec-verify-label.md`, and SHALL set
+`GH_AW_MODEL_DETECTION_CLAUDE` to a priced model. Engine args and env SHALL be retuned for the model or
+recorded as unchanged.
 
 #### Scenario: Non-Anthropic model
 
-- **GIVEN** the workflow frontmatter
+- **GIVEN** the workflow frontmatter (precedent for the slug: `research-critic` in `research-factory-issue.md`)
 - **WHEN** it is compiled
 - **THEN** its `model:` SHALL NOT be an `anthropic/` slug, and the engine env and credit overrides SHALL match `openspec-verify-label.md` unless retuned
 
@@ -214,4 +237,4 @@ The workflow SHALL set top-level `model:` to `openai/gpt-6.1-sol`, a non-Anthrop
 
 - **GIVEN** the workflow frontmatter
 - **WHEN** it is inspected
-- **THEN** `GH_AW_MODEL_DETECTION_CLAUDE` SHALL be set and the model SHALL have a `models.providers` cost entry or be a model the proxy prices
+- **THEN** `GH_AW_MODEL_DETECTION_CLAUDE` SHALL be set (the threat-detection job keeps the credits guard) and the model SHALL have a `models.providers` cost entry or be a model the proxy prices, as in `ci-deadcode-removal-rotation.md`

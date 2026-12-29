@@ -35,3 +35,12 @@ When you add the pull request label **`adversarial-review`**, a second bot revie
 - **Reading order**: the agent is asked to write its findings before reading anything under `openspec/`, which is left out of the context it is given. This is a prompt constraint, not a sandbox, and any later `openspec/` read is disclosed in the comment.
 
 Source: [`.github/workflows/adversarial-review.md`](../../.github/workflows/adversarial-review.md); generated workflow (do not edit by hand): [`.github/workflows/adversarial-review.lock.yml`](../../.github/workflows/adversarial-review.lock.yml). Requirements: [`openspec/changes/adversarial-review-agent/`](../../openspec/changes/adversarial-review-agent/) until archived.
+
+### Before and after merging `adversarial-review`
+
+`pull_request_target` workflows run only from the default branch, so the workflow cannot be exercised from its own pull request. After it merges:
+
+1. A maintainer creates the `adversarial-review` label (the workflow does not create it).
+2. Add the label to a throwaway PR and confirm one comment is posted ending in a verdict string, the label is removed, and the model (`openai/gpt-6.1-sol` through OpenRouter) completed tool use. If it does not, retune or drop the copied `--autocompact` / `CLAUDE_CODE_*` settings noted in the workflow frontmatter, or change the model.
+3. Once the required `regression-proof` check exists (issue #5642, PR #5649), wire its conclusion into the regression-test check in the prompt; until then a passing test is reported as unconfirmed.
+4. Pilot: compare the comments on about 20 PRs with maintainer judgment. This is a maintainer activity and is not automated.
