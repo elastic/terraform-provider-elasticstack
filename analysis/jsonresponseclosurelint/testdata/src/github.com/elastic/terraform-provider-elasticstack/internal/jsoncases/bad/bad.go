@@ -112,8 +112,19 @@ func breakInSwitchIsNotLoopExit(resp *stubapi.Response, xs []int) func() *stubap
 				if resp.JSON200 == nil {
 					break
 				}
+				return &resp.JSON200.Item // want `unguarded &resp.JSON200.Item`
 			}
-			return &resp.JSON200.Item // want `unguarded &resp.JSON200.Item`
+		}
+		return nil
+	}
+}
+
+func guardedOnlyInElseBranch(x *stubapi.Response) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		if x.JSON200 != nil {
+			_ = x
+		} else {
+			return &x.JSON200.Item // want `unguarded &x.JSON200.Item`
 		}
 		return nil
 	}

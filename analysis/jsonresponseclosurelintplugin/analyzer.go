@@ -28,6 +28,14 @@
 // (resp.JSON200.Items, *resp.JSON200), other typed bodies (JSON201, ...),
 // `||` guards, else-exit guards, and a guard in an outer closure that
 // precedes an inner closure capturing the response.
+//
+// Further limits: only `&<expr>.JSON200.<Field>` is matched, so deeper
+// addresses such as `&resp.JSON200.Item.Sub.X` and `&resp.JSON200.Items[0]`
+// are not flagged. `if resp.JSON200 != nil && cond { return &resp.JSON200.Item }`
+// IS flagged (a false positive on a common safe form, because only a plain
+// `!= nil` condition counts); prefer the early-return form or add a
+// //nolint:jsonresponseclosurelint with a reason. Reassigning the response
+// variable after the guard is not detected.
 package jsonresponseclosurelint
 
 import (

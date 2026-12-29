@@ -123,3 +123,43 @@ func otherTypedBody(resp *stubapi.Response) func() *stubapi.Item {
 func noClosure(resp *stubapi.Response) *stubapi.Item {
 	return &resp.JSON200.Item
 }
+
+func parenthesisedGuard(resp *stubapi.Response) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		if resp.JSON200 == nil {
+			return nil
+		}
+		return &resp.JSON200.Item
+	}
+}
+
+func guardInCaseClause(resp *stubapi.Response, n int) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		switch n {
+		case 1:
+			if resp.JSON200 == nil {
+				return nil
+			}
+			return &resp.JSON200.Item
+		}
+		return nil
+	}
+}
+
+func guardInCommClause(resp *stubapi.Response, ch chan int) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		select {
+		case <-ch:
+			if resp.JSON200 == nil {
+				return nil
+			}
+			return &resp.JSON200.Item
+		}
+	}
+}
+
+func nonPointerJSON200(resp *stubapi.ValueResponse) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		return &resp.JSON200.Item
+	}
+}

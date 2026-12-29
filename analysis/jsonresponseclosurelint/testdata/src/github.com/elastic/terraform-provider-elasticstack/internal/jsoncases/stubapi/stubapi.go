@@ -13,3 +13,8 @@ type Response struct {
 	JSON200 *Body
 	JSON201 *Body
 }
+
+// ValueResponse has a non-pointer JSON200 field; it can never be nil.
+type ValueResponse struct {
+	JSON200 Body
+}
