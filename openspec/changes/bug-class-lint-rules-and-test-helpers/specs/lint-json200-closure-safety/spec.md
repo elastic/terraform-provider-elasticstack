@@ -2,23 +2,25 @@
 
 ### Requirement: Unguarded JSON200 field address in a closure is flagged
 
-A custom linter `jsonresponseclosurelint` SHALL flag `&<expr>.JSON200.<Field>` under `internal/` when
-the innermost enclosing function literal has no earlier, dominating `if <expr>.JSON200 == nil` guard
-whose body exits (return, panic, process exit, or loop `continue`/`break` inside that function literal; `goto` is not
-accepted because it can jump past the exit). A guard SHALL dominate the dereference only when it is a
-statement of a block enclosing the dereference, earlier than the statement containing it, so that it
-lies on every path to the dereference; a guard inside an unrelated `if cond { ... }` branch SHALL NOT
-count.
-
-The linter's documented limits are that it SHALL NOT flag non-address dereferences (for example
-`resp.JSON200.Items` or `*resp.JSON200`), SHALL NOT check other typed bodies (`JSON201` and similar),
-and SHALL NOT flag a dereference wrapped in `if resp.JSON200 != nil { ... }`.
+A custom linter `jsonresponseclosurelint` SHALL flag an unguarded `&<expr>.JSON200.<Field>` in a function literal under `internal/`.
 
 #### Scenario: Unguarded closure is flagged
 
 - **GIVEN** `func() *T { return &resp.JSON200.Item }`
 - **WHEN** the linter runs
 - **THEN** it SHALL report a diagnostic at `&resp.JSON200.Item`
+
+#### Scenario: Nested closures are judged by the innermost function literal
+
+- **GIVEN** an outer retry closure containing an inner extract closure that has the exiting guard
+- **WHEN** the linter runs
+- **THEN** it SHALL NOT report the outer closure, and SHALL report an inner closure that lacks a guard
+
+### Requirement: A dominating exiting guard makes a site allowed
+
+The linter SHALL treat a site as guarded only when an earlier `if <expr>.JSON200 == nil` with the same `<expr>` text dominates it within the innermost function literal and its body exits.
+
+An exit is `return`, `panic(...)`, `os.Exit`, `log.Fatal*`, or loop `continue`/`break`. `goto` SHALL NOT count. A guard dominates only as an earlier statement of a block enclosing the dereference; a guard in an unrelated `if cond { ... }` branch SHALL NOT count.
 
 #### Scenario: Guard that exits is accepted
 
@@ -39,18 +41,38 @@ and SHALL NOT flag a dereference wrapped in `if resp.JSON200 != nil { ... }`.
 - **WHEN** the linter runs
 - **THEN** it SHALL report a diagnostic
 
+#### Scenario: goto is not an exit
+
+- **GIVEN** a guard whose nil branch ends in `goto`, followed by `return &resp.JSON200.Item`
+- **WHEN** the linter runs
+- **THEN** it SHALL report a diagnostic
+
+### Requirement: Documented limits are not flagged
+
+The linter SHALL NOT flag non-address dereferences (for example `resp.JSON200.Items` or `*resp.JSON200`), SHALL NOT check other typed bodies (`JSON201` and similar), and SHALL NOT flag a site inside the body of `if <expr>.JSON200 != nil { ... }`.
+
 #### Scenario: Documented limits are not flagged
 
-- **GIVEN** `resp.JSON200.Items`, `*resp.JSON200`, `&resp.JSON201.Item` or a dereference inside
+- **GIVEN** `resp.JSON200.Items`, `*resp.JSON200`, `&resp.JSON201.Item` or `&resp.JSON200.Item` inside
   `if resp.JSON200 != nil { ... }`
 - **WHEN** the linter runs
 - **THEN** it SHALL NOT report a diagnostic
 
-#### Scenario: Nested closures are judged by the innermost function literal
+### Requirement: Guard recognition is deliberately narrow
 
-- **GIVEN** an outer retry closure containing an inner extract closure that has the exiting guard
+The linter SHALL consider only the innermost function literal and SHALL ignore sites with no enclosing function literal. It SHALL NOT count a `||` condition, an `else`-exit form, or a guard in an outer closure that precedes an inner closure capturing the response.
+
+#### Scenario: Unsupported guard forms are flagged
+
+- **GIVEN** a guard written as `if resp.JSON200 == nil || x { return }`, as `if resp.JSON200 != nil {} else { return }`, or placed in an outer closure before an inner closure that dereferences
 - **WHEN** the linter runs
-- **THEN** it SHALL NOT report the outer closure, and SHALL report an inner closure that lacks a guard
+- **THEN** it SHALL report a diagnostic at the dereference
+
+#### Scenario: Site outside any function literal is out of scope
+
+- **GIVEN** `&resp.JSON200.Item` in a plain function body with no enclosing function literal
+- **WHEN** the linter runs
+- **THEN** it SHALL NOT report a diagnostic
 
 ### Requirement: Linter is independently registered and suppressible
 

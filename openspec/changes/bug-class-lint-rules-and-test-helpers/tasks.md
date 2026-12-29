@@ -8,29 +8,40 @@ start any time. (The former version-skip slice was dropped; see `proposal.md`.)
       the lint reports nothing on the tree (not a grep count: 4 guarded sites still match any grep).
       If #5653 is not merged, do not stop: land tasks 1.2-1.5 with the linter wired but not enabled
       (or rebase onto #5653's branch), and enable it in a follow-up commit or PR once it merges.
-- [ ] 1.2 Add the analyzer in `analysis/jsonresponseclosurelintplugin/` (plugin module root, with
-      `analysistest` fixtures) per design D1. Bad fixtures: unguarded closure; guard that only logs;
-      unguarded inner closure inside a guarded outer one; `goto` as the guard exit; guard inside an
-      unrelated `if cond { ... }` branch that does not dominate the dereference. Good fixtures:
-      exiting guard; nested outer retry closure with guarded inner; a site carrying
-      `//nolint:jsonresponseclosurelint // reason`. Document the non-address, `JSON201`/typed-body and
-      `if resp.JSON200 != nil { ... }` limits in a fixture comment.
+- [ ] 1.2 Add the analyzer in `analysis/jsonresponseclosurelintplugin/` (plugin module root) per
+      design D1. Following `acctestconfigdirlint`, the `analysistest` tests live in the root-module
+      wrapper: `analysis/jsonresponseclosurelint/analyzer_test.go` with fixtures under
+      `analysis/jsonresponseclosurelint/testdata/src/` (a fixture package inside the separate plugin
+      module would not be seen by root `./...`, and golangci-lint skips `testdata`). Stub `JSON200`
+      types are supplied by small stub packages in `testdata/src/` (hand-written response structs with
+      a `JSON200 *struct{ Item T }` field), as the existing wrapper does for `acctest` stubs. Run with
+      `go test ./analysis/jsonresponseclosurelint/...`. Bad fixtures: unguarded closure; guard that
+      only logs; unguarded inner closure inside a guarded outer one; `goto` as the guard exit; guard
+      inside an unrelated `if cond { ... }` branch; `||` guard; `else`-exit form; guard only in an
+      outer closure before an inner capturing closure. Good fixtures: exiting guard; nested outer
+      retry closure with guarded inner; `&resp.JSON200.Item` inside `if resp.JSON200 != nil { ... }`
+      (the analyzer special-cases this per D1); a site with no enclosing function literal. Document
+      the non-address and `JSON201`/typed-body limits in a fixture comment. Do not put
+      `//nolint:jsonresponseclosurelint` in these fixtures: `analysistest` does not apply golangci
+      suppression (nolint is tested only in task 1.5).
 - [ ] 1.3 Give that module its own `go.mod`, `plugin/plugin.go` registering `jsonresponseclosurelint`
       and `LICENSE`, plus a thin `analysis/jsonresponseclosurelint/export.go` re-exporting `impl.Analyzer`,
       following `acctestconfigdirlint`.
 - [ ] 1.4 Wire it: `.custom-gcl.yml` plugin entry, root `go.mod` require and replace, `.golangci.yaml`
-      `linters.settings.custom` (`type: module`), and `linters.enable` only once task 1.1 is satisfied.
+      `linters.settings.custom` (`type: module`, with a `description:` field as for
+      `acctestconfigdirlint`), and `linters.enable` only once task 1.1 is satisfied.
 - [ ] 1.5 Fixture-level check that `//nolint:jsonresponseclosurelint` works: build with
-      `make golangci-lint-custom` and run it over a small fixture package (kept under
-      `analysis/jsonresponseclosurelintplugin/`) containing one flagged line and one suppressed line
+      `make golangci-lint-custom` and run it over a small fixture package (kept outside
+      `testdata` so golangci-lint sees it, for example `analysis/jsonresponseclosurelintplugin/nolintcheck/`,
+      inside the plugin module so root `./...` does not build it) containing one flagged line and one suppressed line
       (`nolintlint` is enabled, so the suppression carries a reason); the flagged line is reported and
       the suppressed one is not, and `nolintlint` reports nothing. Then run `make check-lint` on
       `internal/` (enabled state only).
 
 ## S2. Attribute-lifecycle helper
 
-- [ ] 2.1 Add the helper in `internal/acctest` per design D2: it returns steps with per-step value
-      assertions (null for unset, `""` for empty, caller value for set, null for removed) plus
+- [ ] 2.1 Add the helper in `internal/acctest` per design D2: it takes optional `ConfigVariables` and `ProtoV6ProviderFactories` and returns steps with per-step
+      value assertions (each check wrapped to prefix the step name) (null for unset, `""` for empty, caller value for set, null for removed) plus
       `ExpectEmptyPlan`. Unit-test it without the Terraform CLI as a pure test over the returned
       `[]resource.TestStep`: assert there are four steps in order, that each has the expected
       `ConfigStateChecks`/`ConfigPlanChecks` and `ConfigDirectory`, and run the state checks directly
@@ -58,8 +69,9 @@ start any time. (The former version-skip slice was dropped; see `proposal.md`.)
       is skipped, and a case where an unlisted upgrader fails the test.
 - [ ] 3.4 If the test shows a non-conforming upgrader, fix it in the same PR only when the fix is
       trivial (a few lines, no schema or behavior change); otherwise open a follow-up issue per
-      upgrader, list it as an expected failure with the issue number in the test data, and keep the
-      PR scoped to the test. No unbounded scope.
+      upgrader and add it to the issue-scoped known-nonconforming allowlist (entry requires the issue
+      number; the test fails once the upgrader is fixed so the entry must be removed). Keep the PR
+      scoped to the test. No unbounded scope.
 
 ## Validation (every slice)
 

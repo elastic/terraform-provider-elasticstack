@@ -2,11 +2,9 @@
 
 ### Requirement: Shared helper drives unset, empty, set and removed steps
 
-`internal/acctest` SHALL provide a helper that, given a resource address, an attribute path and four
-`ConfigDirectory` configs supplied by the calling resource, returns four sequential test steps
-(unset, empty, set, removed). The attribute path SHALL be used to build a per-step state assertion on
-that attribute in the given resource. Each step SHALL assert an empty plan after apply and refresh in
-addition to its value assertion, and a failure SHALL name the step.
+`internal/acctest` SHALL provide a helper that, given a resource address, an attribute path and four `ConfigDirectory` configs from the caller, returns four sequential steps (unset, empty, set, removed).
+
+Each step SHALL carry a state assertion on that attribute, prefixed with the step name on failure, and an empty-plan check after apply and refresh.
 
 #### Scenario: Drift-free attribute passes
 
@@ -29,6 +27,16 @@ addition to its value assertion, and a failure SHALL name the step.
 - **WHEN** the steps' state checks run, whether in a unit test over the returned steps with a fake
   state or in an acceptance test
 - **THEN** the unset step SHALL fail and the message SHALL identify it
+
+### Requirement: Helper accepts provider wiring and variables
+
+The helper SHALL accept optional `ConfigVariables` and `ProtoV6ProviderFactories` inputs and set them on every returned step, so callers need not patch the steps afterwards.
+
+#### Scenario: Variables are applied to all steps
+
+- **GIVEN** a caller supplies `ConfigVariables` (for example `space_id`) and provider factories
+- **WHEN** the helper returns the steps
+- **THEN** each of the four steps SHALL carry them
 
 ### Requirement: Helper SHALL be scoped for computed attributes
 

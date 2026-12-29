@@ -30,3 +30,25 @@ asserted, and ordinary empty strings MAY be preserved.
 - **GIVEN** an upgrader that leaves a listed field as `""`
 - **WHEN** the test runs
 - **THEN** it SHALL fail naming the resource, version and field
+
+### Requirement: Known-nonconforming upgraders use an issue-scoped allowlist
+
+The test data SHALL provide an allowlist of known-nonconforming upgraders, where each entry SHALL carry a tracking issue number. The test SHALL fail if an allowlisted upgrader now conforms, so the entry is removed once the upgrader is fixed.
+
+#### Scenario: Allowlisted upgrader is tolerated
+
+- **GIVEN** a non-conforming upgrader with an allowlist entry naming an issue
+- **WHEN** the test runs
+- **THEN** it SHALL NOT fail for that upgrader
+
+#### Scenario: Entry without an issue is rejected
+
+- **GIVEN** an allowlist entry with no issue number
+- **WHEN** the test runs
+- **THEN** it SHALL fail
+
+#### Scenario: Fixed upgrader forces entry removal
+
+- **GIVEN** an allowlisted upgrader that now conforms
+- **WHEN** the test runs
+- **THEN** it SHALL fail and name the stale entry

@@ -3,7 +3,7 @@
 The repo's precedent for a custom lint is `acctestconfigdirlint`: analyzer in
 the plugin module root `analysis/acctestconfigdirlintplugin/analyzer.go` (own `go.mod`; its
 `plugin/plugin.go` calls `register.Plugin("acctestconfigdirlint", New)`), with `analysis/acctestconfigdirlint/export.go`
-as a thin root-module wrapper re-exporting `impl.Analyzer` for `analysistest`, a `replace` and `require` in the root `go.mod`, an entry
+as a thin root-module wrapper re-exporting `impl.Analyzer`, which also holds `analyzer_test.go` and `testdata/src` for `analysistest` (the plugin module is a separate go module, so root `./...` would not see tests there and golangci-lint skips `testdata`), a `replace` and `require` in the root `go.mod`, an entry
 in `.custom-gcl.yml` (which builds `bin/golangci-lint-custom` via `make golangci-lint-custom`), and
 `.golangci.yaml` entries under `linters.enable` and `linters.settings.custom` (`type: module`).
 
@@ -45,21 +45,26 @@ allowlist fallback.
 
 A guard is dominating when it lies on every path from the start of the function literal to the
 dereference: it is a statement of a block that encloses the dereference, earlier than the statement
-containing it. A guard inside an unrelated `if cond { ... }` branch (the dereference is outside that
-branch, or on a path that skips it) does not dominate and the site is flagged.
+containing it. A guard inside an unrelated `if cond { ... }` branch does not dominate and the site is
+flagged. Guard recognition is deliberately narrow: `||` conditions, `else`-exit forms
+(`if x != nil {} else { return }`) and a guard in an outer closure before an inner closure that
+captures the response are not counted (innermost function literal only), so such sites are flagged.
+A site with no enclosing function literal is out of scope, consistent with the rule's closure focus.
 
 Known limits (documented, not detected): only address-of field expressions `&<expr>.JSON200.<Field>`
 are checked, so non-address dereferences such as `resp.JSON200.Items` or `*resp.JSON200` are not
-flagged; other typed bodies (`JSON201`, `JSON404`, ...) are not checked; and a dereference wrapped in
-`if resp.JSON200 != nil { ... }` is not flagged because the wrapping `if` establishes the guard
-inside that branch. `nolintlint` is enabled in `.golangci.yaml`, so each
+flagged; other typed bodies (`JSON201`, `JSON404`, ...) are not checked; and a dereference inside the body of
+`if <expr>.JSON200 != nil { ... }` is not flagged. The analyzer special-cases this: a site lexically
+inside the then-body of such an `if` (a plain `!= nil` condition, same `<expr>` text, no `||`) is
+treated as guarded. `nolintlint` is enabled in `.golangci.yaml`, so each
 `//nolint:jsonresponseclosurelint` must carry a reason and name an active linter; the fixture-level
 check below exercises this.
 
 ### D2. Attribute lifecycle helper (S2)
 
 The helper lives in `internal/acctest` and takes the resource address, the attribute path
-(for example `description`), and four `ConfigDirectory` step configs. The calling resource's
+(for example `description`), four `ConfigDirectory` step configs, and optional `ConfigVariables`
+(for example `space_id`) and `ProtoV6ProviderFactories`, which it sets on every returned step. The calling resource's
 `acc_test.go` owns the Terraform for each state: `testdata/<TestName>/{unset,empty,set,removed}/` per
 `coding-standards.md`, referenced through `acctest.NamedTestCaseDirectory`. The helper does not
 generate HCL.
@@ -68,6 +73,9 @@ The framework already runs an implicit empty post-apply plan check, so empty pla
 Each step therefore also carries a per-step value assertion built from the attribute path, using
 `statecheck.ExpectKnownValue` on the resource address and path: unset -> null in state; empty -> `""`;
 set -> the caller-supplied value; removed (config reverts to unset after set) -> null in state. Each
+state check is wrapped in a custom `statecheck.StateCheck` that prefixes the step name to any error, so
+failures identify the step; the unit test in task 2.1 calls the wrapper with a fake
+`CheckStateRequest` and relies on that prefix. Each
 step also keeps `ExpectEmptyPlan` after apply and refresh. The `empty` step is valid only for
 attributes that accept `""`.
 
@@ -83,7 +91,9 @@ no Computed, no validators), which has an existing acceptance test file but no l
 Adoption adds a new acceptance test (`TestAccResourceSpace_DescriptionLifecycle`) and four fixture
 directories; it is not infrastructure-only. If the test exposes a real drift bug, fixing it is
 in scope for that PR only if small, otherwise it is filed as a follow-up and the failing step is
-recorded in the task. Other resources adopt later.
+recorded in the task. The set->removed step is the risky one: `update.go` sends a nil `description`
+and relies on the Kibana PUT dropping it, so a failure there becomes a follow-up issue unless the fix
+is small. Other resources adopt later.
 
 ### D3. State-upgrader conformance (S3)
 
@@ -97,7 +107,8 @@ First step: enumerate the upgraders (`grep -rE 'StateUpgraders|UpgradeState\('` 
 18 files today) and record per upgrader whether it declares `PriorSchema` or reads
 `req.State`/`req.RawState` and writes `resp.State` or `resp.DynamicValue`. The test discovers
 resources from the provider registration surface so new upgraders are covered automatically.
-Per-upgrader JSON field lists are explicit test data (resource, version, field names), not inferred from
+Upgraders found non-conforming and not trivially fixable go on an issue-scoped allowlist (each entry
+requires an issue number; the test fails once the upgrader conforms, forcing removal). Per-upgrader JSON field lists are explicit test data (resource, version, field names), not inferred from
 `types.String`, because correct upgraders keep ordinary empty strings. The harness runs each upgrader
 through its real contract: raw-state upgraders get `RawState` JSON, schema-aware ones get a typed
 `req.State` built from the prior schema; output is read from whichever of `resp.State` or
