@@ -24,6 +24,7 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -161,16 +162,7 @@ func isTestFile(p string) bool {
 	if strings.HasSuffix(p, "_test.go") {
 		return true
 	}
-	return slicesContains(strings.Split(p, "/"), "testdata")
-}
-
-func slicesContains(items []string, want string) bool {
-	for _, it := range items {
-		if it == want {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(strings.Split(p, "/"), "testdata")
 }
 
 // Select returns the Test functions that are added, or have a changed line in

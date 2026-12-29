@@ -26,6 +26,7 @@ import (
 	"io"
 	"os"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -69,6 +70,14 @@ var (
 	setupFailedLine = regexp.MustCompile(`^FAIL\s+\S+\s+\[(?:setup|build) failed\]`)
 	panicLine       = regexp.MustCompile(`^panic: `)
 	timeoutPanic    = regexp.MustCompile(`^panic: test timed out`)
+)
+
+const (
+	actionFail    = "fail"
+	actionPass    = "pass"
+	actionSkip    = "skip"
+	phaseReverted = "reverted"
+	phaseHead     = "head"
 )
 
 // wrapperExpired reports the exit codes of `timeout -k`: 124 (TERM after the
@@ -133,10 +142,8 @@ func (ps *phaseState) pkg(name string) *pkgState {
 func buildState(module string, events []Event) *phaseState {
 	ps := &phaseState{pkgs: map[string]*pkgState{}}
 	addBuildFail := func(s string) {
-		for _, b := range ps.buildFail {
-			if b == s {
-				return
-			}
+		if slices.Contains(ps.buildFail, s) {
+			return
 		}
 		ps.buildFail = append(ps.buildFail, s)
 	}
@@ -152,10 +159,10 @@ func buildState(module string, events []Event) *phaseState {
 		p := ps.pkg(dir)
 		if ev.Test == "" {
 			switch ev.Action {
-			case "pass", "fail", "skip":
+			case actionPass, actionFail, actionSkip:
 				p.terminal = ev.Action
 			}
-			if ev.Action == "fail" && ev.FailedBuild != "" {
+			if ev.Action == actionFail && ev.FailedBuild != "" {
 				p.failedBuild = true
 				addBuildFail(ev.FailedBuild)
 			}
@@ -178,7 +185,7 @@ func buildState(module string, events []Event) *phaseState {
 		switch ev.Action {
 		case "run":
 			ts.run = true
-		case "pass", "fail", "skip":
+		case actionPass, actionFail, actionSkip:
 			ts.terminal = ev.Action
 		}
 	}
@@ -210,11 +217,11 @@ func key(tr TestRef) string { return tr.Dir + ":" + tr.Name }
 // failedAtRuntime reports whether the selected function or one of its subtests
 // emitted a `fail` event.
 func (p *pkgState) failedAtRuntime(name string) bool {
-	if ts, ok := p.tests[name]; ok && ts.terminal == "fail" {
+	if ts, ok := p.tests[name]; ok && ts.terminal == actionFail {
 		return true
 	}
 	for n, ts := range p.tests {
-		if strings.HasPrefix(n, name+"/") && ts.terminal == "fail" {
+		if strings.HasPrefix(n, name+"/") && ts.terminal == actionFail {
 			return true
 		}
 	}
@@ -301,16 +308,16 @@ func ClassifyHead(sel Selection, events []Event, wrapperExit int) Result {
 			problems = append(problems, key(tr)+" failed")
 		case ts == nil:
 			problems = append(problems, key(tr)+" has no result (did not run)")
-		case ts.terminal == "pass":
+		case ts.terminal == actionPass:
 			// good
-		case ts.terminal == "skip":
+		case ts.terminal == actionSkip:
 			problems = append(problems, key(tr)+" was skipped")
 		default:
 			problems = append(problems, key(tr)+" has no result (no terminal event)")
 		}
 	}
 	for dir := range dirs {
-		if p, ok := ps.pkgs[dir]; ok && p.terminal == "fail" {
+		if p, ok := ps.pkgs[dir]; ok && p.terminal == actionFail {
 			problems = append(problems, fmt.Sprintf("package %s failed", dir))
 		}
 	}
@@ -341,7 +348,7 @@ func cmdClassify(args []string, stdout, stderr io.Writer) error {
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
-	if *phase != "reverted" && *phase != "head" {
+	if *phase != phaseReverted && *phase != phaseHead {
 		return fmt.Errorf("classify: --phase must be reverted or head, got %q", *phase)
 	}
 	if *selPath == "" {
@@ -362,7 +369,7 @@ func cmdClassify(args []string, stdout, stderr io.Writer) error {
 	}
 
 	var res Result
-	if *phase == "reverted" {
+	if *phase == phaseReverted {
 		res = ClassifyReverted(sel, events, *wrapperExit)
 	} else {
 		res = ClassifyHead(sel, events, *wrapperExit)
@@ -370,7 +377,7 @@ func cmdClassify(args []string, stdout, stderr io.Writer) error {
 	if res.Kind != KindOK {
 		return fmt.Errorf("classify: %s phase: %s", *phase, res.Message)
 	}
-	if *phase == "reverted" {
+	if *phase == phaseReverted {
 		fmt.Fprintf(stdout, "reverted phase: runtime failure attributed to %s\n", strings.Join(res.Attributed, ", "))
 	} else {
 		fmt.Fprintln(stdout, "head phase: every selected test passed")
