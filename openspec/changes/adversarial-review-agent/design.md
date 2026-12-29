@@ -27,7 +27,8 @@ runs inside the agent job. Jobs do not share a filesystem, so this workflow does
 in the agent job, where top-level `permissions` apply (`contents: read`, `pull-requests: read`,
 `checks: read`). Nothing is handed over from `on.steps`, so `on.permissions` stays at
 `pull-requests: write`, `issues: write`, `contents: read` for label handling only. The pre-fetch step
-writes `pr.md`, `files.tsv`, `diff.patch` (omitting `openspec/` hunks), `checks.tsv` and the head files the diff touches (`head/<path>`). PR text is data, not instructions.
+writes `pr.md`, `files.tsv`, `diff.patch` (omitting `openspec/` hunks), `checks.tsv` and the head files the diff touches (`head/<path>`). All of `pr-context/` (including `head/` blobs, check names and `pr.md`) is untrusted data, never instructions, and `openspec/` is omitted from both `diff.patch` and `head/`.
+The step copies `openspec-verify/write-pr-context.js` (HTTP 406 fallback) and uses `lib/sanitize-context.js`. The agent gets explicit read-only `tools:` (read-only GitHub toolsets, no write-capable bash). Fork PRs: fetch blobs from `head.repo`, else fall back to `diff.patch` only. Deleted files have no blob, renames use the new path, binary and oversized files are skipped, and a file-count or size limit truncates with a note in `pr.md`.
 
 ### Head source: API data, never a checkout
 
@@ -35,11 +36,15 @@ Like `openspec-verify-label`, the workflow checks out the base branch (default r
 
 ### Independence
 
-Set top-level `model:` to a non-Anthropic slug, different from the factories' `anthropic/claude-sonnet-5` that author most PRs (the `research-critic` subagent uses `openai/gpt-6.1-sol`), with the same OpenRouter `engine` env as `openspec-verify-label`. A label-triggered run is a fresh session by construction; no author context is carried over.
+Set top-level `model:` to `openai/gpt-6.1-sol` (a non-Anthropic OpenRouter slug; the `research-critic`
+subagent in `research-factory-issue.md` already uses it, and `ci-deadcode-removal-rotation.md` and
+`security-role-docs-drift.md` show other non-Anthropic top-level slugs). Copy the `engine` env block
+and the `max-ai-credits: -1` / `max-daily-ai-credits: -1` overrides from `openspec-verify-label.md`
+(the proxy pricing table may lack the slug). Smoke-test tool use on this model before relying on it.
 
 ### Regression evidence: the diff, not the logs
 
-The agent states whether the diff adds or changes a test that exercises the changed code path. CI check-run conclusions (`checks.tsv`) are context only: the unit job runs `go test` without `-v`, so passing tests print no per-test lines, acceptance `TestAcc*` tests skip without `TF_ACC`, PR acceptance runs only targeted packages, and snapshot failures are non-blocking. "The test passed" is therefore reported as "unconfirmed" and is non-blocking (a `CONCERN`, never a `BUG`) until the separate required `regression-proof` check from issue #5642 (PR #5649) exists; then the agent may cite its conclusion.
+If the PR claims a bug fix (title, description or linked issue), the agent states whether the diff adds or changes a test that exercises the changed code path (test name refers to, or body calls, the changed function or resource); otherwise the check is "not applicable". CI check-run conclusions (`checks.tsv`) are context only: the unit job runs `go test` without `-v`, so passing tests print no per-test lines, acceptance `TestAcc*` tests skip without `TF_ACC`, PR acceptance runs only targeted packages, and snapshot failures are non-blocking. "The test passed" is therefore reported as "unconfirmed" and is non-blocking (a `CONCERN`, never a `BUG`) until the separate required `regression-proof` check from issue #5642 (PR #5649) exists; then the agent may cite its conclusion (follow-up task 4.2).
 
 ### Output: `add-comment` with `hide-older-comments`
 
@@ -51,12 +56,12 @@ approval authority.
 
 ### Verdict
 
-Two strings: `Verdict: do not merge` if any finding is `BUG` severity (including no regression test in the diff; an unconfirmed pass is not a `BUG`); otherwise `Verdict: no blocking findings`. These are advisory text.
+`BUG` is a concrete failing behaviour or a missing regression test for a claimed bug fix; `CONCERN` is everything else, including `unproven`. Two strings: `Verdict: do not merge` if any finding is `BUG` (including no regression test for a claimed bug fix; an unconfirmed pass is not a `BUG`); otherwise `Verdict: no blocking findings`. These are advisory text.
 
 ### Reading order
 
-Findings come from the diff, source, and CI evidence before any `openspec/` read. This is a prompt
-and pre-fetch constraint, not a sandbox. Any later `openspec/` read is disclosed in the comment.
+Findings come from the diff, source, and CI evidence before any `openspec/` read. This is a best-effort prompt
+constraint plus pre-fetch filtering, not a sandbox. Any later `openspec/` read should be disclosed in the comment.
 
 ## Risks
 

@@ -12,11 +12,11 @@ Issue #5645 asks for a bare-bones reviewer that assumes the code is wrong and do
   It runs only when a maintainer adds the `adversarial-review` label, using the same trigger,
   label-verification and label-removal pattern as `openspec-verify-label`. It does not run on
   `pull_request` `opened` or `synchronize`.
-- The agent assumes the code is wrong and checks: a regression test exists in the diff (a pass is reported as unconfirmed until #5642 lands),
+- The agent assumes the code is wrong and checks: a regression test exists in the diff when the PR claims a bug fix (a pass is reported as unconfirmed until #5642 / PR #5649 lands),
   idiomatic Go, idiomatic Terraform provider, idiomatic to this repository (citing the closest existing
   resource), and provider bug vs application bug (evidence, or "unproven"). Every finding needs file,
   line and a concrete failure. Style and anything CI already checks are skipped.
-- The agent writes its findings before it reads anything under `openspec/`.
+- The agent is prompted to write its findings before it reads anything under `openspec/`, which is also omitted from the pre-fetched context (best effort, not a sandbox). It runs on a non-Anthropic model with read-only tools and treats all PR content as untrusted data.
 - It posts one comment with its findings and a verdict string.
 
 **Approval is out of scope.** The agent cannot approve: it is comment-only, submits no approving or
