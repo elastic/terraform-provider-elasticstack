@@ -16,6 +16,10 @@ Kibana's API docs say the field is available since 9.5.0, but it first shipped i
 
 The API does not return the field. Read leaves it as configured, like `force`.
 
+### Decision 4 — Skip the install when nothing it depends on changed
+
+Removing the attribute after an upgrade plans an in-place update. Fleet only checks the acknowledgement when the version changes, so re-installing the same version would do nothing useful. Update skips the install when `version`, `space_id`, `kibana_connection`, and the other install options match prior state. This also covers updates that only change `skip_destroy` or `timeouts`.
+
 ## Risks / Trade-offs
 
 - A configuration that leaves the attribute at `true` acknowledges every later breaking upgrade too. Users who want a prompt for each one should remove it after upgrading.
