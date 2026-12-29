@@ -30,7 +30,8 @@ import (
 // without touching the harness.
 func discoverUpgraders(ctx context.Context) []registeredUpgrader {
 	var out []registeredUpgrader
-	for _, newResource := range provider.NewFrameworkProvider("dev").Resources(ctx) {
+	// AccTestVersion includes experimental resources, as acceptance tests do.
+	for _, newResource := range provider.NewFrameworkProvider(provider.AccTestVersion).Resources(ctx) {
 		r := newResource()
 		withUpgrade, ok := r.(resource.ResourceWithUpgradeState)
 		if !ok {
@@ -182,6 +183,10 @@ var stateUpgraderCases = []upgraderCase{
 				"remote_indices": []any{map[string]any{"clusters": []any{"c"}, "names": []any{"i"}, "query": ""}},
 			}},
 		},
+		// RECORDED, NOT ASSERTED: `metadata`. SDKv2 stored it as an
+		// Optional+Computed JSON string, so a legacy "" is plausible, and this
+		// upgrader does not nullify it. UNVERIFIED possible bug (an unset "" that
+		// the Plugin Framework JSON type would reject): investigate separately.
 		fields: []jsonField{
 			{in: "elasticsearch.*.indices.*.query", out: "elasticsearch.indices.*.query"},
 			{in: "elasticsearch.*.remote_indices.*.query", out: "elasticsearch.remote_indices.*.query"},
@@ -212,7 +217,7 @@ var stateUpgraderCases = []upgraderCase{
 	{resource: "elasticstack_kibana_security_detection_rule", version: 1, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework; the upgrader only drops alerts_filter"},
 	{
 		resource: "elasticstack_kibana_slo", version: 0, input: map[string]any{"id": "x"},
-		noJSON: "legacy JSON fields not verified; SDKv2 filter queries are plain strings, so no \"\" to null case is asserted",
+		noJSON: "not asserted: no legacy JSON-string attribute was identified in the v0 SDKv2 schema (filter queries there are plain strings), but the v0 schema was not exhaustively diffed against the current one",
 	},
 	{resource: "elasticstack_kibana_slo", version: 1, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework"},
 	{resource: "elasticstack_kibana_dashboard", version: 0, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework; the upgrader restructures control panels and query"},

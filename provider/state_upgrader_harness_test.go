@@ -24,7 +24,6 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/stretchr/testify/assert"
@@ -143,5 +142,3 @@ func TestHarness_StaleCaseIsReported(t *testing.T) {
 	require.Len(t, problems, 1)
 	assert.Contains(t, problems[0], "stale")
 }
-
-var _ = tfsdk.State{}
