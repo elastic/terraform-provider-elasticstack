@@ -19,13 +19,17 @@ the KPI "share of fixes needing a follow-up fix" (issue #5642).
   tree does not build, fails the job.
 - Events that cannot change the outcome (unrelated labels, edits to neither body nor base) run under
   the job name `regression-proof (no-op)`, so they never replace the required check's result.
-- The only override is a maintainer-applied `skip-regression-proof` label.
+- `skip-regression-proof` is the only override that needs a maintainer (label application). A PR author
+  can still bypass the job by writing a non-`fix`/`breaking` `Customer impact:`; a non-blocking warning
+  flags PRs whose title or labels suggest a fix while impact is not `fix`.
 - A maintainer must add the check to branch protection and the merge queue (a repository setting).
   The implementing PR needs the label until the tools exist on base.
 
 ## Out of Scope
 
-- Flagging `Customer impact: none` PRs that change behavior; running across the version matrix.
+- Flagging `Customer impact: none` PRs that change behavior (beyond the non-blocking warning); running
+  across the version matrix. The author-controlled `Customer impact:` bypass is accepted: the KPI is a
+  signal, and human review remains the control.
 
 ## Capabilities
 

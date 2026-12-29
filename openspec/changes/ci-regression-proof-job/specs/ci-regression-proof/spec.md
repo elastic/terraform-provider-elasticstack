@@ -4,10 +4,17 @@
 
 The `regression-proof` job SHALL live in `.github/workflows/regression-proof.yml`, separate from `provider.yml`, triggered by `pull_request` types `opened`, `synchronize`, `reopened`, `edited`, `labeled`, `unlabeled`, and by `merge_group`. Maintainers SHALL configure the check `regression-proof` (only) as required for branches and the merge queue. A `merge_group` run SHALL succeed immediately as `regression-proof`.
 
+The job SHALL declare `permissions` `contents: read` and `pull-requests: read`. Under `pull_request` the base SHALL be `HEAD^1` and the head SHALL be the checked-out HEAD (the PR merge commit); the PR branch tip SHA SHALL NOT be used.
+
 #### Scenario: Merge group
 
 - **WHEN** a `merge_group` event runs
 - **THEN** `regression-proof` SHALL succeed immediately
+
+#### Scenario: Non-merge_group trigger
+
+- **WHEN** a `pull_request` event of type `opened`, `synchronize` or `reopened` runs
+- **THEN** the job SHALL NOT take the immediate-success `merge_group` path and SHALL evaluate the PR
 
 ### Requirement: Check naming
 
@@ -35,7 +42,12 @@ Real runs SHALL share a per-PR concurrency group with cancel-in-progress; no-op 
 
 ### Requirement: Applicability
 
-After reading the live labels, the job SHALL read `Customer impact` from the live PR body via `scripts/changelog pr-impact`, built from the base checkout before any other tool. Remaining steps SHALL run only for `fix` or `breaking`; for any other value, including missing or unparseable, they SHALL be skipped, no other tool built, and the job SHALL succeed. A body `edited` event SHALL re-evaluate.
+After reading the live labels, the job SHALL read `Customer impact` from the live PR body via `scripts/changelog pr-impact`, built from the base checkout before any other tool. Remaining steps SHALL run only for `fix` or `breaking`; for any other value, including missing or unparseable, they SHALL be skipped, no other tool built, and the job SHALL succeed. A body `edited` event SHALL re-evaluate. When the impact is not `fix` but the PR has a `bug` label or `fix` in its title, the job SHALL emit a non-blocking warning annotation and still succeed.
+
+#### Scenario: Fix-like PR with other impact
+
+- **GIVEN** a PR labeled `bug` whose body says `Customer impact: none`
+- **THEN** the job SHALL succeed with a warning and run nothing else
 
 #### Scenario: Impact edited
 
@@ -44,7 +56,7 @@ After reading the live labels, the job SHALL read `Customer impact` from the liv
 
 ### Requirement: Skip label override
 
-The job SHALL read the PR labels from the live PR via the API, not from the event payload. If `skip-regression-proof` is present, it SHALL skip all remaining steps without starting a stack and succeed. This label is the only override; no PR-body marker or other bypass SHALL be honored.
+The job SHALL read the PR labels from the live PR via the API, not from the event payload. If `skip-regression-proof` is present, it SHALL skip all remaining steps without starting a stack and succeed. This label is the only override that needs a maintainer; no PR-body marker SHALL be honored. The author-controlled `Customer impact:` line remains an accepted bypass (see Applicability).
 
 #### Scenario: Label removed, old run re-run
 
@@ -54,7 +66,7 @@ The job SHALL read the PR labels from the live PR via the API, not from the even
 
 ### Requirement: Tool integrity
 
-The job SHALL build `scripts/regression-proof` and `scripts/changelog` from a checkout of the base commit before any revert and run those binaries for every later step. This prevents skew from the revert; it is not a security control. If the tools do not exist on base, the job SHALL fail with the `skip-regression-proof` remedy.
+The job SHALL build `scripts/regression-proof` and `scripts/changelog` from a checkout of the base commit into a directory outside the workspace (such as `$RUNNER_TEMP`), so `git clean -fd` cannot delete them, before any revert and run those binaries for every later step. This prevents skew from the revert; it is not a security control. If the tools do not exist on base, the job SHALL fail with the `skip-regression-proof` remedy.
 
 #### Scenario: Fix changes the tool
 
@@ -91,7 +103,7 @@ If no function is selected, including when the only test change is a `testdata/`
 
 ### Requirement: Revert and restore
 
-The job SHALL record the head SHA and list changes with `git diff --name-status --no-renames -z <base>..<head>`. Test files (`*_test.go`, paths with a `testdata/` segment) SHALL stay at head. All other paths, including `internal/acctest`, `go.mod`, `go.sum` and generated code, SHALL be reverted: `git checkout <base> -- <path>` for `M` and `D`, file removal for `A`. Afterwards, and before teardown, the head tree SHALL be restored with `git reset --hard <head>` and `git clean -fd`.
+The job SHALL record the head (the checked-out HEAD) and list changes with `git diff --name-status --no-renames -z <base>..<head>`, base being `HEAD^1`. Test files (`*_test.go`, paths with a `testdata/` segment) SHALL stay at head. All other paths, including `internal/acctest`, `go.mod`, `go.sum` and generated code, SHALL be reverted: `git checkout <base> -- <path>` for `M` and `D`, file removal for `A`. Afterwards, and before teardown, the head tree SHALL be restored with `git reset --hard <head>` and `git clean -fd`.
 
 #### Scenario: Modified, added and deleted files
 
@@ -100,12 +112,24 @@ The job SHALL record the head SHA and list changes with `git diff --name-status 
 
 ### Requirement: Test execution
 
-Each phase SHALL run unit functions first with `go test -json -run <regex> -timeout 5m`, without a stack or `TF_ACC`, then acceptance functions with `TF_ACC=1`, `-timeout 15m` and stack readiness verified first, classifying both outputs together.
+The pinned Terraform CLI install SHALL run unconditionally. Each phase SHALL run unit functions first with `go test -json -run <regex> -timeout 5m`, without a stack or `TF_ACC`, then acceptance functions with `TF_ACC=1`, `-timeout 15m`, `-p 1` (packages run sequentially and share the one stack) and stack readiness verified first, classifying both outputs together. `-timeout` is per package binary and excludes compile time, so the job SHALL bound the whole test phase with a wrapper `timeout` and SHALL fail when the number of selected packages exceeds a configured cap, naming `skip-regression-proof` as the remedy.
 
 #### Scenario: Unit-only selection
 
 - **WHEN** only non-`TestAcc` functions are selected
-- **THEN** `make docker-fleet` SHALL NOT run
+- **THEN** the pinned Terraform CLI install SHALL still run
+- **AND** `latest-ga` and `make docker-fleet` SHALL NOT run
+
+#### Scenario: Too many packages
+
+- **WHEN** the selected packages exceed the cap
+- **THEN** the job SHALL fail naming the label
+
+#### Scenario: Stack readiness
+
+- **GIVEN** a selected `TestAcc*` function
+- **WHEN** the stack is started
+- **THEN** the job SHALL verify the stack is ready before running acceptance tests and fail otherwise
 
 ### Requirement: Failure classification
 
@@ -118,7 +142,7 @@ The job SHALL classify `go test -json` events, not text. A build failure is any 
 
 ### Requirement: Panic attribution
 
-When a package `fail` has no `FailedBuild` and no `fail` for a selected test, each selected test in that package with a `run` event but no `pass`, `skip` or `fail` event, or with `panic:` in its output, SHALL be attributed a runtime failure. `panic: test timed out` SHALL NOT count.
+When a package `fail` has no `FailedBuild` and no `fail` for a selected test, each selected test in that package with `panic:` in its output SHALL be attributed a runtime failure, and each selected test with a `run` event but no `pass`, `skip` or `fail` event SHALL be attributed only if a `panic:` line (excluding `panic: test timed out`) appears in that package's output. A killed process (OOM, SIGKILL) with no `panic:` line is not proof: the job SHALL fail as an infrastructure error (inconclusive). `panic: test timed out` SHALL NOT count.
 
 #### Scenario: Goroutine panic counts as runtime failure
 
@@ -129,6 +153,11 @@ When a package `fail` has no `FailedBuild` and no `fail` for a selected test, ea
 
 - **GIVEN** several selected parallel tests with `run` and no terminal event when the package `fail` arrives
 - **THEN** each SHALL be attributed a runtime failure
+
+#### Scenario: Killed process
+
+- **GIVEN** a selected test with `run` and no terminal event, and a package `fail` with no `panic:` line (OOM or SIGKILL)
+- **THEN** it SHALL NOT be attributed a runtime failure and the job SHALL fail as an infrastructure error, not as a proof
 
 #### Scenario: Timeout
 
@@ -157,6 +186,11 @@ After a satisfied reverted phase the job SHALL restore the head tree and re-run 
 ### Requirement: Stack lifecycle and runner
 
 Only when a `TestAcc*` function is selected, the job SHALL start one stack with `make docker-fleet` at the latest non-SNAPSHOT version in `.github/versions/acceptance-test-matrix.json`, read via `version-matrix latest-ga`, without `needs: load-matrix`. It SHALL run on `ubuntu-latest`, fail if the flags require another runner, a fleet pre-pull or forced synthetics, use `timeout-minutes: 60` and not set `RERUN_FAILS`.
+
+#### Scenario: Stack flags mismatch
+
+- **GIVEN** `latest-ga` flags requiring a non-ubuntu runner, a fleet pre-pull or synthetics
+- **THEN** the job SHALL fail with a message naming the flag, before starting the stack
 
 #### Scenario: Teardown after failure
 
