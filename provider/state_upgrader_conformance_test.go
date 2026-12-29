@@ -217,7 +217,8 @@ var stateUpgraderCases = []upgraderCase{
 	{resource: "elasticstack_kibana_security_detection_rule", version: 1, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework; the upgrader only drops alerts_filter"},
 	{
 		resource: "elasticstack_kibana_slo", version: 0, input: map[string]any{"id": "x"},
-		noJSON: "not asserted: no legacy JSON-string attribute was identified in the v0 SDKv2 schema (filter queries there are plain strings), but the v0 schema was not exhaustively diffed against the current one",
+		noJSON: "not asserted: no legacy JSON-string attribute was identified in the v0 SDKv2 schema " +
+			"(filter queries there are plain strings), but the v0 schema was not exhaustively diffed against the current one",
 	},
 	{resource: "elasticstack_kibana_slo", version: 1, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework"},
 	{resource: "elasticstack_kibana_dashboard", version: 0, input: map[string]any{"id": "x"}, noJSON: "prior state is already Plugin Framework; the upgrader restructures control panels and query"},
