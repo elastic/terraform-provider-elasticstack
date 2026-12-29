@@ -24,3 +24,14 @@ Nothing runs until someone applies that label. The workflow is only meant for PR
 Repository admins may need to adjust **GitHub Actions** settings so workflows can open or update pull requests and push to PR branches; exact needs depend on your org. If pushes from the bot do not trigger your usual CI, see [Triggering CI](https://github.github.io/gh-aw/reference/triggering-ci/) in the GitHub Agentic Workflows docs.
 
 For how OpenSpec changes and specs fit into everyday contribution work, see [`openspec-requirements.md`](./openspec-requirements.md). For the prepare → implement → verify loop that `verify-openspec` sits inside, see [`openspec-workflows.md`](./openspec-workflows.md).
+
+## What the `adversarial-review` workflow does
+
+When you add the pull request label **`adversarial-review`**, a second bot reviews the PR on the assumption that the code is wrong. It does not take the OpenSpec change as ground truth, runs on a non-Anthropic model, and **only comments**: it cannot approve, block, push or archive, and `verify-openspec` is unaffected.
+
+- **Checks**: a regression test exists in the diff (only when the PR describes itself as a fix; a passing test is reported as unconfirmed, never as a blocker, until a `regression-proof` check exists), idiomatic Go, idiomatic Terraform provider, idiomatic to this repository (citing the closest existing resource), and provider bug vs application bug (evidence, or `unproven`). Style and anything CI already checks are skipped.
+- **Output**: one comment listing findings (`BUG` or `CONCERN`, each with file, line and a concrete failure) that ends with `Verdict: do not merge` (any `BUG`) or `Verdict: no blocking findings`. A rerun collapses the earlier comment.
+- **Trigger**: only the label. The label is removed when the run starts, so each application is one run. A maintainer must create the `adversarial-review` label once.
+- **Reading order**: the agent is asked to write its findings before reading anything under `openspec/`, which is left out of the context it is given. This is a prompt constraint, not a sandbox, and any later `openspec/` read is disclosed in the comment.
+
+Source: [`.github/workflows/adversarial-review.md`](../../.github/workflows/adversarial-review.md); generated workflow (do not edit by hand): [`.github/workflows/adversarial-review.lock.yml`](../../.github/workflows/adversarial-review.lock.yml). Requirements: [`openspec/changes/adversarial-review-agent/`](../../openspec/changes/adversarial-review-agent/) until archived.
