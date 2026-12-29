@@ -83,8 +83,19 @@ func TestClassifyReverted(t *testing.T) {
 			sel: selOf("skip:TestSkipped"), want: KindNoFailure,
 		},
 		{
-			name: "missing events", fixtures: nil,
-			sel: selOf("fail:TestFails"), want: KindNoFailure,
+			name: "zero events for a non-empty selection is inconclusive", fixtures: nil,
+			sel: selOf("fail:TestFails"), want: KindInconclusive,
+			msgContains: []string{"no go test events", "skip-regression-proof"},
+		},
+		{
+			name: "package fail with FailedBuild and no build-fail event", fixtures: []string{"failedbuild_only"},
+			sel: selOf("fbonly:TestX"), want: KindBuildFailure,
+			msgContains: []string{"does not build", "fbonly"},
+		},
+		{
+			name: "selected package with events but no terminal event and no in-flight test", fixtures: []string{"no_terminal"},
+			sel: selOf("noterm:TestX"), want: KindInconclusive,
+			msgContains: []string{"noterm has no final result", "skip-regression-proof"},
 		},
 		{
 			name: "spawned goroutine panic", fixtures: []string{"goroutine_panic"},
@@ -221,6 +232,20 @@ func TestClassifyHead(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestClassifyReverted_failedSubtestWithoutParentResult(t *testing.T) {
+	t.Parallel()
+	pkg := scratchModule + "/sub"
+	events := []Event{
+		{Action: "run", Package: pkg, Test: "TestP"},
+		{Action: "run", Package: pkg, Test: "TestP/case"},
+		{Action: "fail", Package: pkg, Test: "TestP/case"},
+		{Action: "fail", Package: pkg},
+	}
+	res := ClassifyReverted(selOf("sub:TestP"), events, 0)
+	assert.Equal(t, KindOK, res.Kind, res.Message)
+	assert.Equal(t, []string{"sub:TestP"}, res.Attributed)
 }
 
 func TestParseEvents_setupFailureLinesCountAsBuildFailure(t *testing.T) {

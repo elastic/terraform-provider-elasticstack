@@ -67,6 +67,17 @@ func Restore(repo, head string) error {
 	return nil
 }
 
+// requireDisposableCheckout refuses to run a destructive subcommand (it
+// overwrites tracked files or runs `git reset --hard` and `git clean -fd`)
+// unless GITHUB_ACTIONS=true (set by the runner) or --force was given.
+func requireDisposableCheckout(cmd string, force bool) error {
+	if force || os.Getenv("GITHUB_ACTIONS") == "true" {
+		return nil
+	}
+	return fmt.Errorf("%s: refusing to modify the working tree outside GitHub Actions; "+
+		"this command discards local changes. Run it in a disposable checkout and pass --force", cmd)
+}
+
 func joinRepo(repo, rel string) string {
 	return strings.TrimRight(repo, "/") + "/" + rel
 }
@@ -77,7 +88,11 @@ func cmdRevert(args []string, stdout, stderr io.Writer) error {
 	repo := fs.String("repo", ".", "git repository directory")
 	base := fs.String("base", "", "base commit (required)")
 	head := fs.String("head", "HEAD", "head commit")
+	force := fs.Bool("force", false, "allow running outside GitHub Actions (destructive: use a disposable checkout)")
 	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if err := requireDisposableCheckout("revert", *force); err != nil {
 		return err
 	}
 	if strings.TrimSpace(*base) == "" {
@@ -97,9 +112,16 @@ func cmdRestore(args []string, stdout, stderr io.Writer) error {
 	fs := flag.NewFlagSet("restore", flag.ContinueOnError)
 	fs.SetOutput(stderr)
 	repo := fs.String("repo", ".", "git repository directory")
-	head := fs.String("head", "HEAD", "head commit to restore")
+	head := fs.String("head", "", "head commit to restore (required)")
+	force := fs.Bool("force", false, "allow running outside GitHub Actions (destructive: use a disposable checkout)")
 	if err := fs.Parse(args); err != nil {
 		return err
+	}
+	if err := requireDisposableCheckout("restore", *force); err != nil {
+		return err
+	}
+	if strings.TrimSpace(*head) == "" {
+		return errors.New("restore: --head is required")
 	}
 	if err := Restore(*repo, *head); err != nil {
 		return fmt.Errorf("restore: %w", err)

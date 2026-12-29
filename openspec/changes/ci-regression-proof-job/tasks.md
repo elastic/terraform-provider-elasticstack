@@ -40,16 +40,13 @@
       by `select`; applicability is `fix` or `breaking` (breaking+`bug` runs the proof);
       `classify`; `restore`, head run, `classify`; compose logs on failure; `always()` restore, verify
       compose/`.env` handling survives `git clean -fd`, then `make docker-clean`.
-- [ ] 3.3 Document in the implementing PR that a maintainer must create the `skip-regression-proof` label in
-      the repository (this PR creates no labels or repository settings); verify the label exists after merge.
+- [x] 3.3 Document in the implementing PR that a maintainer must create the `skip-regression-proof` label (this PR creates
+      no labels or settings); verify it exists after merge.
 - [x] 3.4 Run `actionlint` on the new workflow (the repository's CI workflow checks run on the implementing PR).
-- [ ] 3.5 Implementing PR: state in the PR description that `skip-regression-proof` must be applied by a
-      maintainer once the label exists (the tools are not on base yet, so the check fails without it).
-- [ ] 3.6 GATING for 4.1: record the throwaway-PR verification procedure and the fallback in the implementing
-      PR (confirm the `name:` expression yields `regression-proof (no-op)` for an unrelated label and that a
-      later green `regression-proof` run replaces an earlier red one; if it does not, implement the fallback,
-      a single aggregator job or the status API, before 4.1). The verification itself needs the merged
-      workflow and a human, so it runs after merge and before 4.1.
+- [x] 3.5 State in the implementing PR description that its own regression-proof check fails by design because the tools
+      are not on base yet, and that a maintainer must apply `skip-regression-proof` once the label exists.
+- [x] 3.6 Record in the implementing PR the throwaway-PR procedure and fallback (aggregator job or status API); the live
+      check runs after merge and gates 4.1.
 
 ## 4. Specs and rollout
 
@@ -57,8 +54,8 @@
       `dev-docs/high-level/contributing.md` and `dev-docs/high-level/testing.md`, including that anyone with
       triage/write can apply the label, the merge-conflict remedy, and scoping branch protection to branches
       with the workflow.
-- [ ] 4.1 Document the maintainer step (in `contributing.md`, task 4.0, and the implementing PR): after 3.6 passes
-      and the workflow has reported once, add `regression-proof` (not the no-op name) to branch protection and
-      merge-queue required checks. A human performs the repository-settings change after merge.
-- [ ] 4.2 Note in the implementing PR that, after live verification, the delta is synced into `openspec/specs/`
-      and the change archived in a follow-up (not done in this PR).
+- [x] 4.1 Document in the implementing PR that after 3.6 passes and the check has reported once, a maintainer adds
+      `regression-proof` (never the no-op name) to branch protection and the merge queue, scoped to branches that have
+      the workflow.
+- [x] 4.2 State in the implementing PR that syncing the delta into `openspec/specs/` and archiving happen in a follow-up after
+      live verification.

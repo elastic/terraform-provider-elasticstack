@@ -1,0 +1,2 @@
+{"Time":"2026-12-29T12:45:30.582437-05:00","Action":"start","Package":"example.com/scratch/fbonly"}
+{"Time":"2026-12-29T12:45:30.582662-05:00","Action":"fail","Package":"example.com/scratch/fbonly","Elapsed":0,"FailedBuild":"example.com/scratch/fbonly [example.com/scratch/fbonly.test]"}

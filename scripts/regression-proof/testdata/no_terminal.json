@@ -1,0 +1,2 @@
+{"Time":"2026-12-29T12:46:17.069843-05:00","Action":"start","Package":"example.com/scratch/noterm"}
+{"Time":"2026-12-29T12:46:18.342158-05:00","Action":"output","Package":"example.com/scratch/noterm","Output":"some package output\n"}

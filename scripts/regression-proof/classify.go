@@ -239,6 +239,12 @@ func ClassifyReverted(sel Selection, events []Event, wrapperExit int) Result {
 			strings.Join(ps.buildFail, ", "), LabelRemedy)}
 	}
 
+	if len(events) == 0 && len(sel.Tests) > 0 {
+		return Result{Kind: KindInconclusive, Message: fmt.Sprintf(
+			"inconclusive reverted run: no go test events were produced for %d selected test(s) (go test did not start or its output was lost). %s",
+			len(sel.Tests), LabelRemedy)}
+	}
+
 	var attributed, inconclusive []string
 	if wrapperExpired(wrapperExit) {
 		inconclusive = append(inconclusive, fmt.Sprintf("the phase wrapper timeout expired (exit %d)", wrapperExit))

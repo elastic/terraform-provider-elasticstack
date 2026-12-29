@@ -42,6 +42,7 @@ func revertFixture(t *testing.T) (r *gitRepo, base, head string) {
 		"my dir/naïve file.go":     "package x // base\n",
 		"old dir/renamed.go":       "package x // renamed base\n",
 		"star/[glob]*.go":          "package x // base glob\n",
+		"star/g_x_test.go":         "package x // base test\n",
 		"internal/unchanged.go":    "package internal // untouched\n",
 	})
 	base = r.commit("base")
@@ -59,6 +60,7 @@ func revertFixture(t *testing.T) (r *gitRepo, base, head string) {
 		"my dir/naïve file.go":     "package x // head\n",
 		"new dir/renamed.go":       "package x // renamed base\n",
 		"star/[glob]*.go":          "package x // head glob\n",
+		"star/g_x_test.go":         "package x // head test\n",
 	})
 	r.remove("internal/old.go", "old dir/renamed.go")
 	head = r.commit("head")
@@ -95,6 +97,7 @@ func TestRevert_restoresNonTestFilesToBase(t *testing.T) {
 	assert.Equal(t, "package gen // base\n", read("gen/api.gen.go"), "generated code is reverted")
 	assert.Equal(t, "package x // base\n", read("my dir/naïve file.go"), "odd names are reverted")
 	assert.Equal(t, "package x // base glob\n", read("star/[glob]*.go"), "glob characters are literal")
+	assert.Equal(t, "package x // head test\n", read("star/g_x_test.go"), "a glob-matching sibling test file stays at head")
 }
 
 func TestRestore_resetsTreeToHead(t *testing.T) {
@@ -130,6 +133,7 @@ func TestRestore_restoredTreeEqualsHeadTree(t *testing.T) {
 }
 
 func TestRevertRestoreCommands(t *testing.T) {
+	t.Setenv("GITHUB_ACTIONS", "true")
 	r, base, head := revertFixture(t)
 	var stdout, stderr strings.Builder
 	require.NoError(t, run([]string{"revert", "--repo", r.dir, "--base", base, "--head", head}, &stdout, &stderr))
@@ -155,4 +159,36 @@ func TestIsTestFile(t *testing.T) {
 	} {
 		assert.Equal(t, want, isTestFile(p), p)
 	}
+}
+
+func TestDestructiveCommandsRefuseOutsideGitHubActions(t *testing.T) {
+	t.Setenv("GITHUB_ACTIONS", "")
+	r, base, head := revertFixture(t)
+	before := r.git("status", "--porcelain")
+
+	err := run([]string{"revert", "--repo", r.dir, "--base", base, "--head", head}, io.Discard, io.Discard)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "--force")
+	err = run([]string{"restore", "--repo", r.dir, "--head", head}, io.Discard, io.Discard)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "--force")
+	assert.Equal(t, before, r.git("status", "--porcelain"), "refusal leaves the tree untouched")
+	read, _ := r.read("internal/create.go")
+	assert.Equal(t, "package internal // head\n", read)
+
+	// Any value other than "true" still refuses.
+	t.Setenv("GITHUB_ACTIONS", "false")
+	require.Error(t, run([]string{"revert", "--repo", r.dir, "--base", base, "--head", head}, io.Discard, io.Discard))
+
+	// --force opts in outside Actions.
+	require.NoError(t, run([]string{"revert", "--force", "--repo", r.dir, "--base", base, "--head", head}, io.Discard, io.Discard))
+	require.NoError(t, run([]string{"restore", "--force", "--repo", r.dir, "--head", head}, io.Discard, io.Discard))
+}
+
+func TestRestoreRequiresExplicitHead(t *testing.T) {
+	t.Setenv("GITHUB_ACTIONS", "true")
+	r, _, _ := revertFixture(t)
+	err := run([]string{"restore", "--repo", r.dir}, io.Discard, io.Discard)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "--head")
 }
