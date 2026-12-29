@@ -58,8 +58,9 @@ start any time. (The former version-skip slice was dropped; see `proposal.md`.)
       .description: was null, but now \"lifecycle description\"" because `update.go` sends a nil
       description and the Kibana PUT keeps the stored value. Fixing it needs a behavior decision
       (send `""` and reconcile `""` versus null on read, which must not break
-      `TestAccResourceSpace_ClearEmptyFields`), so per design D2 it is a follow-up and the new test
-      runs the first three steps only; the `removed/` fixture is kept for when it is fixed.
+      `TestAccResourceSpace_ClearEmptyFields`), so it is a follow-up. All four steps run: the
+      fourth step sets `ExpectError` for "inconsistent result after apply" to pin this KNOWN BUG,
+      and the test must be flipped (drop the `ExpectError`) when the provider is fixed.
 - [x] 2.3 Add a short "Attribute lifecycle coverage" note to `dev-docs/high-level/testing.md`,
       including the Optional-only versus computed scoping.
 
@@ -80,8 +81,12 @@ start any time. (The former version-skip slice was dropped; see `proposal.md`.)
       upgrader and add it to the issue-scoped known-nonconforming allowlist (entry requires the issue
       number; the test fails once the upgrader is fixed so the entry must be removed). Keep the PR
       scoped to the test. No unbounded scope. Result: every listed upgrader conforms, so the allowlist
-      ships empty. Upgraders whose legacy JSON fields were not verified (for example `kibana_security_role`
-      `metadata`, SLO v0) are recorded in the table with a reason rather than asserted.
+      ships empty. Two upgraders are recorded in the table with a reason rather than asserted:
+      `kibana_security_role` `metadata` (SDKv2 stored it as an Optional+Computed JSON string, a legacy
+      `""` is plausible and the upgrader does not nullify it: an UNVERIFIED possible bug to investigate
+      separately; production upgrader behavior is unchanged here) and SLO v0 (no legacy JSON-string
+      attribute was identified in the v0 schema, but the v0 schema was not exhaustively diffed against
+      the current one).
 
 ## Validation (every slice)
 

@@ -56,7 +56,12 @@ are checked, so non-address dereferences such as `resp.JSON200.Items` or `*resp.
 flagged; other typed bodies (`JSON201`, `JSON404`, ...) are not checked; and a dereference inside the body of
 `if <expr>.JSON200 != nil { ... }` is not flagged. The analyzer special-cases this: a site lexically
 inside the then-body of such an `if` (a plain `!= nil` condition, same `<expr>` text, no `||`) is
-treated as guarded. `nolintlint` is enabled in `.golangci.yaml`, so each
+treated as guarded. Further limits found in review: deeper addresses such as
+`&resp.JSON200.Item.Sub.X` and `&resp.JSON200.Items[0]` are not flagged (only
+`&<expr>.JSON200.<Field>` is matched); `if resp.JSON200 != nil && cond { return &resp.JSON200.Item }`
+IS flagged, a false positive on a common safe form (use the early-return form, or
+`//nolint:jsonresponseclosurelint` with a reason); and reassigning the response variable after the
+guard is not detected. `nolintlint` is enabled in `.golangci.yaml`, so each
 `//nolint:jsonresponseclosurelint` must carry a reason and name an active linter; the fixture-level
 check below exercises this.
 
