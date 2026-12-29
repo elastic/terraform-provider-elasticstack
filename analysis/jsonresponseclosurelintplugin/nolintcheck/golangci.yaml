@@ -1,0 +1,17 @@
+# Used only by the nolint check in analysis/jsonresponseclosurelintplugin/nolintcheck.
+# Run from the repository root after `make golangci-lint-custom`:
+#   (cd analysis/jsonresponseclosurelintplugin && ../../bin/golangci-lint-custom run \
+#     --config nolintcheck/golangci.yaml ./nolintcheck/...)
+# Expected: exactly one jsonresponseclosurelint report (the `flagged` function)
+# and no nolintlint report.
+version: "2"
+linters:
+  default: none
+  enable:
+    - nolintlint
+    - jsonresponseclosurelint
+  settings:
+    custom:
+      jsonresponseclosurelint:
+        type: module
+        description: Flag an unguarded &resp.JSON200.<Field> inside a function literal.

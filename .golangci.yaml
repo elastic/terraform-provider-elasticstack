@@ -39,6 +39,10 @@ linters:
       - linters:
           - goconst
         path: _test\.go$
+      # jsonresponseclosurelint is scoped to non-generated code under internal/.
+      - linters:
+          - jsonresponseclosurelint
+        path-except: ^internal/
   settings:
     lll:
       line-length: 200
@@ -48,6 +52,9 @@ linters:
       acctestconfigdirlint:
         type: module
         description: Enforce directory-backed fixture usage in acceptance test steps.
+      jsonresponseclosurelint:
+        type: module
+        description: Flag an unguarded &resp.JSON200.<Field> inside a function literal.
 formatters:
   exclusions:
     generated: lax
