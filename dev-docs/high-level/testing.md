@@ -80,6 +80,17 @@ source .env  # worktree only
 TF_ACC=1 go test ./internal/acctest -run '^TestAccExamples_planOnly$' -count=1
 ```
 
+### Regression proof for fixes
+
+The `regression-proof` workflow (see [`contributing.md`](./contributing.md#regression-proof-for-fixes)) runs for PRs with `Customer impact: fix` or `breaking` and is built from `scripts/regression-proof`:
+
+- `select` maps the changed lines of the PR's `_test.go` files (`git diff -U0` between base and head) to top-level `Test*` functions with `go/parser`; helper, constant and package-level `var` hunks never select a neighbouring test. `TestMain` is ignored, `TestAcc*` functions are acceptance tests and the rest are unit tests. At most 6 unit and 3 acceptance packages are accepted.
+- `revert` restores every changed path except `_test.go` files and `testdata/` paths to base (so `internal/acctest`, `go.mod`, `go.sum` and generated code are reverted); `restore` resets to head with `git reset --hard` and `git clean -fd`.
+- `classify` reads `go test -json` events keyed by package plus test name. The reverted phase needs a runtime failure and no build failure and no inconclusive result (killed process, timeout, wrapper expiry); the head phase needs a `pass` for every selected function.
+- Unit functions run first without a stack (`-timeout 5m`), then acceptance functions (`TF_ACC=1`, `-p 1`, `-timeout 15m`) against one stack at the latest non-SNAPSHOT version in `.github/versions/acceptance-test-matrix.json` (`scripts/version-matrix latest-ga`); each phase runs under `timeout -k 30s 20m`.
+
+To try the selection locally against a branch: `go run ./scripts/regression-proof select --base "$(git merge-base origin/main HEAD)" --head HEAD`.
+
 ### Acceptance test coverage expectations
 
 See "Testing" in [`coding-standards.md`](./coding-standards.md).

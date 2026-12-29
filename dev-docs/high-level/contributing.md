@@ -66,6 +66,15 @@ See [`documentation.md`](./documentation.md).
 
 When you run `make docs-generate`, the command uses the Terraform CLI version pinned in the repository root `.terraform-version` file via `tfplugindocs`. If docs generation behavior changes because Terraform needs to be updated, update `.terraform-version` rather than relying on a locally installed Terraform version.
 
+## Regression proof for fixes
+
+PRs whose body says `Customer impact: fix` or `breaking` must prove that a new or changed `Test*` function fails at runtime without the fix and passes with it. The `regression-proof` check (`.github/workflows/regression-proof.yml`, separate from `provider.yml` and `Provider Gate`) does this: it reverts the PR's non-test changes to base, runs only the `Test*` functions the PR adds or changes (unit and `TestAcc*`), requires a real runtime failure (not a build failure, skip, timeout or killed process), then restores head and requires every selected function to pass. See [`testing.md`](./testing.md#regression-proof-for-fixes) for how selection and classification work.
+
+- **Write a test that fails without your fix.** A PR that changes no `Test*` function fails the check, including one that only edits a `testdata/` fixture or a helper.
+- **`skip-regression-proof` label.** The only override. Anyone with triage or write access, including the PR author, can apply it; it is read live from the PR, so removing it re-runs the proof. Use it when a proof is not possible (a fixture-only fix, a fix specific to another stack version, a reverted `go.mod` that does not build). Human review remains the control: the author-controlled `Customer impact:` line also decides whether the check applies, and a non-blocking warning flags PRs whose title or labels suggest a fix while the impact is something else.
+- **Merge conflicts.** A PR with merge conflicts does not start the `pull_request` run; resolve the conflicts and push.
+- **Maintainers: branch protection.** Add `regression-proof` (never `regression-proof (no-op)`) to the required checks of protected branches and the merge queue once it has reported, scoped to branches that contain the workflow. Release and backport branches without `regression-proof.yml` never report the check and would block forever.
+
 ## Repo structure
 
 See [`repo-structure.md`](./repo-structure.md).
