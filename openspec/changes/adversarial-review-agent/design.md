@@ -28,7 +28,7 @@ in the agent job, where top-level `permissions` apply (`contents: read`, `pull-r
 `checks: read`). Nothing is handed over from `on.steps`, so `on.permissions` stays at
 `pull-requests: write`, `issues: write`, `contents: read` for label handling only. The pre-fetch step
 writes `pr.md`, `files.tsv`, `diff.patch` (omitting `openspec/` hunks), `checks.tsv` and the head files the diff touches (`head/<path>`). All of `pr-context/` (including `head/` blobs, check names and `pr.md`) is untrusted data, never instructions, and `openspec/` is omitted from both `diff.patch` and `head/`.
-The step copies `openspec-verify/write-pr-context.js` (HTTP 406 fallback) and uses `lib/sanitize-context.js`. The agent gets explicit read-only `tools:` (read-only GitHub toolsets, no write-capable bash). Fork PRs: fetch blobs from `head.repo`, else fall back to `diff.patch` only. Deleted files have no blob, renames use the new path, binary and oversized files are skipped, and a file-count or size limit truncates with a note in `pr.md`.
+The script is a rewrite, not a copy, of `openspec-verify/write-pr-context.js`: that script lacks the `head/` blob fetch, `openspec/` filtering, fork handling and size limits, and its `EMIT.md` instructs `submit_pull_request_review` and `push_to_pull_request_branch`, which contradicts the comment-only contract (REQ-011). The new script keeps the HTTP 406 fallback idea and `lib/sanitize-context.js`, and its emit text mentions only `add-comment` and `noop`. The agent gets explicit read-only `tools:`: GitHub toolsets `repos` and `pull_requests`, and bash limited to the `safeoutputs` CLI via `cli-proxy` (as in `openspec-verify-label.md`). The network allowlist is `defaults` and `openrouter.ai`. Fork PRs: fetch blobs from `head.repo`, else fall back to `diff.patch` only. Deleted files have no blob, renames use the new path, binary and oversized files are skipped, and a limit truncates with a note in `pr.md`. Default limits: 100 files, 1 MiB total, 200 KiB per file, documented in the script.
 
 ### Head source: API data, never a checkout
 
@@ -40,23 +40,23 @@ Set top-level `model:` to `openai/gpt-6.1-sol` (a non-Anthropic OpenRouter slug;
 subagent in `research-factory-issue.md` already uses it, and `ci-deadcode-removal-rotation.md` and
 `security-role-docs-drift.md` show other non-Anthropic top-level slugs). Copy the `engine` env block
 and the `max-ai-credits: -1` / `max-daily-ai-credits: -1` overrides from `openspec-verify-label.md`
-(the proxy pricing table may lack the slug). Smoke-test tool use on this model before relying on it.
+(the proxy pricing table may lack the slug). The `max-ai-credits: -1` override applies only to the agent job; the threat-detection job keeps the credits guard and inherits the main model, so it would be rejected as unpriced. Set `GH_AW_MODEL_DETECTION_CLAUDE` to a priced model, or add a `models.providers` cost entry, as `ci-deadcode-removal-rotation.md` does. The copied engine args and env (`--autocompact 250k`, `CLAUDE_CODE_MAX_CONTEXT_TOKENS`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`) were tuned for an Anthropic 1M-window slug; at implementation either retune them for `openai/gpt-6.1-sol` or record that they are unchanged. Tool use on this model is smoke-tested after merge (task 4.1), because `pull_request_target` runs only from the default branch.
 
 ### Regression evidence: the diff, not the logs
 
-If the PR claims a bug fix (title, description or linked issue), the agent states whether the diff adds or changes a test that exercises the changed code path (test name refers to, or body calls, the changed function or resource); otherwise the check is "not applicable". CI check-run conclusions (`checks.tsv`) are context only: the unit job runs `go test` without `-v`, so passing tests print no per-test lines, acceptance `TestAcc*` tests skip without `TF_ACC`, PR acceptance runs only targeted packages, and snapshot failures are non-blocking. "The test passed" is therefore reported as "unconfirmed" and is non-blocking (a `CONCERN`, never a `BUG`) until the separate required `regression-proof` check from issue #5642 (PR #5649) exists; then the agent may cite its conclusion (follow-up task 4.2).
+If the PR title or description describes the change as a fix (the only issue-related data in `pr.md`; linked issue content is not fetched), the agent states whether the diff adds or changes a test that exercises the changed code path (test name refers to, or body calls, the changed function or resource); otherwise the check is "not applicable". CI check-run conclusions (`checks.tsv`) are context only: the unit job runs `go test` without `-v`, so passing tests print no per-test lines, acceptance `TestAcc*` tests skip without `TF_ACC`, PR acceptance runs only targeted packages, and snapshot failures are non-blocking. "The test passed" is therefore reported as "unconfirmed" and is non-blocking (a `CONCERN`, never a `BUG`) until the separate required `regression-proof` check from issue #5642 (PR #5649) exists; then the agent may cite its conclusion (follow-up task 4.2). The trigger is author-controlled: an author can avoid the check by not describing the change as a fix. This is an accepted risk, as in #5642.
 
 ### Output: `add-comment` with `hide-older-comments`
 
 `add-comment` always creates a comment. `issue-classifier.md` sets `hide-older-comments: true` so
 earlier runs collapse. This workflow uses `add-comment` (`max: 1`, `target: triggering`,
 `hide-older-comments: true`). A marker-aware upsert job like `update-research-comment` is rejected as
-more code for a comment-only pilot. A plain comment, not a review object, avoids looking like
+more code for a comment-only pilot. The safe outputs are `add-comment` and `noop`; gh-aw auto-adds `missing_data`, `missing_tool` and `create_report_incomplete_issue`, which are disabled in frontmatter if gh-aw supports it, otherwise accepted as non-comment-writing. A plain comment, not a review object, avoids looking like
 approval authority.
 
 ### Verdict
 
-`BUG` is a concrete failing behaviour or a missing regression test for a claimed bug fix; `CONCERN` is everything else, including `unproven`. Two strings: `Verdict: do not merge` if any finding is `BUG` (including no regression test for a claimed bug fix; an unconfirmed pass is not a `BUG`); otherwise `Verdict: no blocking findings`. These are advisory text.
+`BUG` is a concrete failing behaviour or a missing regression test for a claimed bug fix; `CONCERN` is everything else, including `unproven`; an `unproven` finding names the claim it could not prove and the evidence that would settle it. Two strings: `Verdict: do not merge` if any finding is `BUG` (including no regression test for a claimed bug fix; an unconfirmed pass is not a `BUG`); otherwise `Verdict: no blocking findings`. These are advisory text. With no findings the agent still posts a comment containing `Verdict: no blocking findings`, not `noop`. `hide-older-comments` may collapse an earlier `Verdict: do not merge` comment on rerun; this is acceptable because the newest run reflects the current head.
 
 ### Reading order
 
