@@ -300,6 +300,7 @@ func tftypesToAny(v tftypes.Value) any {
 // object is reported as a nil value, because an upgrader writing raw JSON may
 // express null by omitting the key; callers must first check the path against
 // the schema with pathInSchema so that a mistyped key cannot pass as null.
+// An unknown value met before the end of the path is carried through to the result.
 // found is false when an intermediate path does not exist.
 func lookup(root any, path string) (vals []any, found bool) {
 	cur := []any{root}
@@ -326,6 +327,10 @@ func lookup(root any, path string) (vals []any, found bool) {
 					continue
 				}
 				next = append(next, node...)
+			case unknownValue:
+				// An unknown branch must reach the caller, not vanish from a wildcard
+				// fan-out, so partially unknown output cannot pass as null.
+				next = append(next, node)
 			}
 		}
 		if len(next) == 0 {

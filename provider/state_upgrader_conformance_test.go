@@ -215,6 +215,7 @@ var stateUpgraderCases = []upgraderCase{
 		fields: []jsonField{
 			same("vars_json"),
 			{in: "input.*.vars_json", out: "inputs.*.vars"},
+			{in: "input.*.streams_json", out: "inputs.*.streams"},
 		},
 	},
 	{resource: "elasticstack_fleet_integration_policy", version: 1, noJSON: "PriorSchema upgrader; typed prior state is already Plugin Framework JSON types"},

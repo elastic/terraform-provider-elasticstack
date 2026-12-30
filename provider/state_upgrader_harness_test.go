@@ -211,3 +211,17 @@ func TestHarness_RawUpgraderMayOmitKeyForNull(t *testing.T) {
 	reg := []registeredUpgrader{{"fake_raw", 0, up, fakeSchema}}
 	assert.Empty(t, checkUpgraders(context.Background(), reg, []upgraderCase{rawCase}, nil))
 }
+
+// A wildcard fan-out must not drop an unknown branch: one null and one unknown
+// entry under inputs.*.vars has to surface the unknown value.
+func TestHarness_LookupKeepsUnknownBranchesInWildcard(t *testing.T) {
+	root := map[string]any{"inputs": map[string]any{
+		"a": map[string]any{"vars": nil},
+		"b": unknownValue{},
+	}}
+	vals, found := lookup(root, "inputs.*.vars")
+	require.True(t, found)
+	require.Len(t, vals, 2)
+	assert.Contains(t, vals, any(nil))
+	assert.Contains(t, vals, any(unknownValue{}))
+}
