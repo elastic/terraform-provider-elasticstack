@@ -277,7 +277,7 @@ func isTerminatingCall(pass *analysis.Pass, e ast.Expr) bool {
 		case "log":
 			return strings.HasPrefix(name, "Fatal") || strings.HasPrefix(name, "Panic")
 		case "testing":
-			return name == "FailNow" || name == "SkipNow" || strings.HasPrefix(name, "Fatal") || strings.HasPrefix(name, "Skip")
+			return name == "FailNow" || name == "SkipNow" || strings.HasPrefix(name, "Fatal") || name == "Skip" || name == "Skipf"
 		}
 	}
 	return false
