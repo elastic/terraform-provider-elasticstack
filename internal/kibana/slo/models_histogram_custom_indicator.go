@@ -41,106 +41,95 @@ type tfHistogramRange struct {
 	To          types.Float64 `tfsdk:"to"`
 }
 
-func (m tfModel) histogramCustomIndicatorToAPI() (bool, kbapi.SLOsSloWithSummaryResponse_Indicator, diag.Diagnostics) {
+func (m tfModel) histogramCustomIndicatorToAPI() (bool, kbapi.KibanaHTTPAPIsSLOIndicator, diag.Diagnostics) {
 	var diags diag.Diagnostics
 	if len(m.HistogramCustomIndicator) != 1 {
-		return false, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return false, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 
 	ind := m.HistogramCustomIndicator[0]
 	if len(ind.Good) != 1 || len(ind.Total) != 1 {
 		diags.AddError("Invalid configuration", "histogram_custom_indicator.good and .total must each have exactly 1 item")
-		return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 
-	histIndicator := kbapi.SLOsIndicatorPropertiesHistogram{
-		Type: indicatorAddressToType["histogram_custom_indicator"],
-		Params: struct {
-			DataViewId *string `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-			Filter     *string `json:"filter,omitempty"`
-			Good       struct {
-				Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsGoodAggregation `json:"aggregation"`
-				Field       string                                                      `json:"field"`
-				Filter      *string                                                     `json:"filter,omitempty"`
-				From        *float64                                                    `json:"from,omitempty"`
-				To          *float64                                                    `json:"to,omitempty"`
-			} `json:"good"`
-			Index          string `json:"index"`
-			TimestampField string `json:"timestampField"`
-			Total          struct {
-				Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsTotalAggregation `json:"aggregation"`
-				Field       string                                                       `json:"field"`
-				Filter      *string                                                      `json:"filter,omitempty"`
-				From        *float64                                                     `json:"from,omitempty"`
-				To          *float64                                                     `json:"to,omitempty"`
-			} `json:"total"`
-		}{
-			Index:          ind.Index.ValueString(),
-			DataViewId:     typeutils.ValueStringPointer(ind.DataViewID),
-			Filter:         typeutils.ValueStringPointer(ind.Filter),
-			TimestampField: ind.TimestampField.ValueString(),
-			Good: struct {
-				Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsGoodAggregation `json:"aggregation"`
-				Field       string                                                      `json:"field"`
-				Filter      *string                                                     `json:"filter,omitempty"`
-				From        *float64                                                    `json:"from,omitempty"`
-				To          *float64                                                    `json:"to,omitempty"`
-			}{
-				Field:       ind.Good[0].Field.ValueString(),
-				Aggregation: kbapi.SLOsIndicatorPropertiesHistogramParamsGoodAggregation(ind.Good[0].Aggregation.ValueString()),
-				Filter:      typeutils.ValueStringPointer(ind.Good[0].Filter),
-				From:        typeutils.Float64PointerValue(ind.Good[0].From),
-				To:          typeutils.Float64PointerValue(ind.Good[0].To),
-			},
-			Total: struct {
-				Aggregation kbapi.SLOsIndicatorPropertiesHistogramParamsTotalAggregation `json:"aggregation"`
-				Field       string                                                       `json:"field"`
-				Filter      *string                                                      `json:"filter,omitempty"`
-				From        *float64                                                     `json:"from,omitempty"`
-				To          *float64                                                     `json:"to,omitempty"`
-			}{
-				Field:       ind.Total[0].Field.ValueString(),
-				Aggregation: kbapi.SLOsIndicatorPropertiesHistogramParamsTotalAggregation(ind.Total[0].Aggregation.ValueString()),
-				Filter:      typeutils.ValueStringPointer(ind.Total[0].Filter),
-				From:        typeutils.Float64PointerValue(ind.Total[0].From),
-				To:          typeutils.Float64PointerValue(ind.Total[0].To),
-			},
-		},
+	var histIndicator kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram
+	histIndicator.Type = kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogramType(indicatorAddressToType["histogram_custom_indicator"])
+	p := &histIndicator.Params
+	p.Index = ind.Index.ValueString()
+	p.DataViewId = typeutils.ValueStringPointer(ind.DataViewID)
+	p.TimestampField = ind.TimestampField.ValueString()
+	if typeutils.IsKnown(ind.Filter) {
+		f := unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram_Params_Filter](&diags, "histogram_custom_indicator.filter", ind.Filter.ValueString())
+		p.Filter = &f
+	}
+	p.Good = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram_Params_Good](&diags, "histogram_custom_indicator.good", histogramRangeToJSON(ind.Good[0]))
+	p.Total = unionOrDiag[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram_Params_Total](&diags, "histogram_custom_indicator.total", histogramRangeToJSON(ind.Total[0]))
+	if diags.HasError() {
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 
-	var result kbapi.SLOsSloWithSummaryResponse_Indicator
-	if err := result.FromSLOsIndicatorPropertiesHistogram(histIndicator); err != nil {
+	var result kbapi.KibanaHTTPAPIsSLOIndicator
+	if err := result.FromKibanaHTTPAPIsSLOIndicatorPropertiesHistogram(histIndicator); err != nil {
 		diags.AddError("Failed to build Histogram indicator", err.Error())
-		return true, kbapi.SLOsSloWithSummaryResponse_Indicator{}, diags
+		return true, kbapi.KibanaHTTPAPIsSLOIndicator{}, diags
 	}
 	return true, result, diags
 }
 
-func (m *tfModel) populateFromHistogramCustomIndicator(apiIndicator kbapi.SLOsIndicatorPropertiesHistogram) diag.Diagnostics {
+// histogramRangeJSON is the wire shape shared by both arms (value_count and range) of the
+// histogram good/total union.
+type histogramRangeJSON struct {
+	Aggregation string   `json:"aggregation"`
+	Field       string   `json:"field"`
+	Filter      *string  `json:"filter,omitempty"`
+	From        *float64 `json:"from,omitempty"`
+	To          *float64 `json:"to,omitempty"`
+}
+
+func histogramRangeToJSON(r tfHistogramRange) histogramRangeJSON {
+	return histogramRangeJSON{
+		Aggregation: r.Aggregation.ValueString(),
+		Field:       r.Field.ValueString(),
+		Filter:      typeutils.ValueStringPointer(r.Filter),
+		From:        typeutils.Float64PointerValue(r.From),
+		To:          typeutils.Float64PointerValue(r.To),
+	}
+}
+
+func histogramRangeFromJSON(r histogramRangeJSON) tfHistogramRange {
+	return tfHistogramRange{
+		Field:       types.StringValue(r.Field),
+		Aggregation: types.StringValue(r.Aggregation),
+		Filter:      types.StringPointerValue(r.Filter),
+		From:        types.Float64PointerValue(r.From),
+		To:          types.Float64PointerValue(r.To),
+	}
+}
+
+func (m *tfModel) populateFromHistogramCustomIndicator(apiIndicator kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesHistogram) diag.Diagnostics {
 	diags := diag.Diagnostics{}
 
 	p := apiIndicator.Params
-	ind := tfHistogramCustomIndicator{
+
+	var good, total histogramRangeJSON
+	if err := unionToValue(p.Good, &good); err != nil {
+		diags.AddError("Unexpected API response", "histogram indicator good: "+nestedFilterDecodeError(err))
+	}
+	if err := unionToValue(p.Total, &total); err != nil {
+		diags.AddError("Unexpected API response", "histogram indicator total: "+nestedFilterDecodeError(err))
+	}
+	if diags.HasError() {
+		return diags
+	}
+
+	m.HistogramCustomIndicator = []tfHistogramCustomIndicator{{
 		Index:          types.StringValue(p.Index),
 		TimestampField: types.StringValue(p.TimestampField),
-		Filter:         types.StringPointerValue(p.Filter),
-		Good: []tfHistogramRange{{
-			Field:       types.StringValue(p.Good.Field),
-			Aggregation: types.StringValue(string(p.Good.Aggregation)),
-			Filter:      types.StringPointerValue(p.Good.Filter),
-			From:        types.Float64PointerValue(p.Good.From),
-			To:          types.Float64PointerValue(p.Good.To),
-		}},
-		Total: []tfHistogramRange{{
-			Field:       types.StringValue(p.Total.Field),
-			Aggregation: types.StringValue(string(p.Total.Aggregation)),
-			Filter:      types.StringPointerValue(p.Total.Filter),
-			From:        types.Float64PointerValue(p.Total.From),
-			To:          types.Float64PointerValue(p.Total.To),
-		}},
-
-		DataViewID: typeutils.StringishPointerValue(p.DataViewId)}
-
-	m.HistogramCustomIndicator = []tfHistogramCustomIndicator{ind}
+		Filter:         optUnionStringOrDiag(&diags, "histogram_custom_indicator.filter", p.Filter),
+		Good:           []tfHistogramRange{histogramRangeFromJSON(good)},
+		Total:          []tfHistogramRange{histogramRangeFromJSON(total)},
+		DataViewID:     typeutils.StringishPointerValue(p.DataViewId),
+	}}
 	return diags
 }

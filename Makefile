@@ -32,7 +32,7 @@ $(foreach v,$(_ENV_GUARD_VARS),$(eval $(call _env_guard_restore,$v)))
 .DEFAULT_GOAL = help
 SHELL := /bin/bash
 
-VERSION ?= 0.16.6
+VERSION ?= 0.18.1
 
 NAME = elasticstack
 BINARY = terraform-provider-${NAME}
@@ -157,8 +157,12 @@ targeted-testacc-dry-run: ## Print the JSON shard plan for the current branch di
 hook-test: ## Run hook JavaScript unit tests
 	@ node --test .agents/hooks/*.test.mjs
 
+.PHONY: kbapi-transform-test
+kbapi-transform-test: ## Run unit tests for the kbapi OpenAPI schema transforms
+	@ make -C generated/kbapi test
+
 .PHONY: test
-test: workflow-test hook-test ## Run unit tests and JS tests
+test: workflow-test hook-test kbapi-transform-test ## Run unit tests and JS tests
 	go test -v -short $(TEST) $(TESTARGS) -timeout=5m -parallel=4 -count=1
 
 CURL_BASE_OPTS = -sS --retry 5 --retry-all-errors -u $(ELASTICSEARCH_USERNAME):$(ELASTICSEARCH_PASSWORD) -H "Content-Type: application/json"
@@ -271,8 +275,8 @@ install: build ## Install built provider into the local terraform cache
 	mkdir -p ~/.terraform.d/plugins/registry.terraform.io/elastic/${NAME}/${VERSION}/${MARCH}
 	mv ${BINARY} ~/.terraform.d/plugins/registry.terraform.io/elastic/${NAME}/${VERSION}/${MARCH}
 
-GOLANGCI_LINT_VERSION := v2.15.0
-GORELEASER_VERSION := v2.18.3
+GOLANGCI_LINT_VERSION := v2.16.0
+GORELEASER_VERSION := v2.20.7
 
 $(GOBIN)/golangci-lint: Makefile | $(GOBIN)
 	curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/main/install.sh | sh -s -- -b $(GOBIN) $(GOLANGCI_LINT_VERSION)
@@ -388,6 +392,9 @@ release: tools check-sign-release check-publish-release ## Build, sign, and uplo
 check-sign-release:
 ifndef GPG_FINGERPRINT_SECRET
 	$(error GPG_FINGERPRINT_SECRET is undefined, but required for signing the release)
+endif
+ifndef GPG_PASSPHRASE_SECRET
+	$(error GPG_PASSPHRASE_SECRET is undefined, but required for signing the release)
 endif
 
 

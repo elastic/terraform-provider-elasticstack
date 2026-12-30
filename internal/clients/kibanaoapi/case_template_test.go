@@ -49,7 +49,9 @@ func newCaseTemplateTestClient(t *testing.T, status int, body string, seen *[]st
 
 func TestCaseTemplateRouting(t *testing.T) {
 	ctx := context.Background()
-	req := kbapi.CasesTemplateWriteRequest{Owner: kbapi.CasesOwnerCases, Definition: "name: t\n"}
+	def := &kbapi.CasesTemplateWriteRequest_Definition{}
+	require.NoError(t, def.FromCasesTemplateWriteRequestDefinition0("name: t\n"))
+	req := kbapi.CasesTemplateWriteRequest{Owner: kbapi.CasesOwnerCases, Definition: def}
 
 	t.Run("create/read/update use default-space routes", func(t *testing.T) {
 		var seen []string

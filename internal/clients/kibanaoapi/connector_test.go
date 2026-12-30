@@ -120,6 +120,44 @@ func Test_connectorResponseToModel(t *testing.T) {
 			expectedError: nil,
 		},
 		{
+			name:    "should preserve webhook OAuth2 client credentials config fields",
+			spaceID: "default",
+			response: &kibanaoapi.ConnectorResponse{
+				ID:              "oauth-id",
+				ConnectorTypeID: ".webhook",
+				Name:            "oauth-connector",
+				Config: func() *map[string]*any {
+					url := any("https://api.example.com/v1/alerts")
+					method := any("post")
+					hasAuth := any(true)
+					authType := any("webhook-oauth2-client-credentials")
+					accessTokenURL := any("https://auth.example.com/oauth/token")
+					clientID := any("example-client-id")
+					scope := any("example-scope")
+					m := map[string]*any{
+						"url":            &url,
+						"method":         &method,
+						"hasAuth":        &hasAuth,
+						"authType":       &authType,
+						"accessTokenUrl": &accessTokenURL,
+						"clientId":       &clientID,
+						"scope":          &scope,
+					}
+					return &m
+				}(),
+			},
+			expectedModel: &models.KibanaActionConnector{
+				ConnectorID:     "oauth-id",
+				SpaceID:         "default",
+				Name:            "oauth-connector",
+				ConnectorTypeID: ".webhook",
+				ConfigJSON: `{"accessTokenUrl":"https://auth.example.com/oauth/token",` +
+					`"authType":"webhook-oauth2-client-credentials","clientId":"example-client-id",` +
+					`"hasAuth":true,"method":"post","scope":"example-scope","url":"https://api.example.com/v1/alerts"}`,
+			},
+			expectedError: nil,
+		},
+		{
 			name:    "should handle non-default spaceId",
 			spaceID: "custom-space",
 			response: &kibanaoapi.ConnectorResponse{

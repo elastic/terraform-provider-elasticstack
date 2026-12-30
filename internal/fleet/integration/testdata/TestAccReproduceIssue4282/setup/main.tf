@@ -10,7 +10,10 @@ resource "elasticstack_kibana_space" "test_space" {
 
 resource "elasticstack_kibana_security_role" "test_role" {
   name = var.role_name
-  elasticsearch {}
+  # Kibana 9.5+ omits its version from /api/status without the monitor privilege.
+  elasticsearch {
+    cluster = ["monitor"]
+  }
 
   kibana {
     base = []

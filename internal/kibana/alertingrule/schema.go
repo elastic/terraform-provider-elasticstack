@@ -150,8 +150,13 @@ func getSchema(_ context.Context) schema.Schema {
 			"scheduled_task_id": schema.StringAttribute{
 				Description: "ID of the scheduled task that will execute the alert.",
 				Computed:    true,
+				// Kibana creates (or removes) the underlying task when a rule is
+				// enabled (or disabled), so USFU alone would plan a stale value and
+				// fail with "inconsistent result after apply". The trailing
+				// modifier resets the plan to unknown when enabled changes.
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
+					scheduledTaskIDSetUnknownIfEnabledChanged(),
 				},
 			},
 			"alert_delay": schema.Int64Attribute{

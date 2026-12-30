@@ -22,6 +22,7 @@ import (
 	"fmt"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
+	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/elastic/terraform-provider-elasticstack/internal/entitycore"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -64,7 +65,12 @@ func createDetectionRule(
 	}
 
 	// Set the ID based on the created rule
-	id, d := extractID(response.JSON200)
+	rule, d := diagutil.UnwrapJSON200(response.JSON200, "security detection rule")
+	diags.Append(d...)
+	if diags.HasError() {
+		return entitycore.KibanaWriteResult[Data]{}, diags
+	}
+	id, d := extractID(rule)
 	diags.Append(d...)
 	if diags.HasError() {
 		return entitycore.KibanaWriteResult[Data]{}, diags
