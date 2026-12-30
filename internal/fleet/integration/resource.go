@@ -33,6 +33,8 @@ var (
 	MinVersionSkipDataStreamRollover = MinVersionIgnoreMappingUpdateErrors
 	// MinVersionAllowOutdatedVersion is the minimum version that supports the allow_outdated_version parameter
 	MinVersionAllowOutdatedVersion = version.Must(version.NewVersion("9.6.0"))
+	// MinVersionAcknowledgeBreakingChanges is the minimum version that supports the acknowledge_breaking_changes parameter
+	MinVersionAcknowledgeBreakingChanges = version.Must(version.NewVersion("9.5.7"))
 	// MinVersionSpaceAwareIntegration is the minimum version that supports space-aware kibana_assets endpoints
 	MinVersionSpaceAwareIntegration = version.Must(version.NewVersion("9.1.0"))
 )

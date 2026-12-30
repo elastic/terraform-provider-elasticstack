@@ -526,6 +526,147 @@ func TestAccResourceDataViewFieldAttrs(t *testing.T) {
 	})
 }
 
+// TestAccResourceDataViewFieldAttrsUnplannedCount covers Kibana adding popularity counts for
+// fields the configuration does not manage: an update must not fail with "inconsistent result
+// after apply" (a new element appearing in state), and later plans must stay empty.
+func TestAccResourceDataViewFieldAttrsUnplannedCount(t *testing.T) {
+	versionutils.SkipIfUnsupported(t, minFullDataviewSupport, versionutils.FlavorAny)
+
+	indexName := "fa-unplanned-" + sdkacctest.RandStringFromCharSet(6, sdkacctest.CharSetAlphaNum)
+	vars := config.Variables{
+		"index_name": config.StringVariable(indexName),
+	}
+	// Counts Kibana records for fields the configuration does not manage.
+	injectUnmanagedCounts := func(s *terraform.State) error {
+		for _, field := range []string{"@timestamp", "host.name"} {
+			if err := testAccInjectFieldCount(t, s, field, 7); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() { acctest.PreCheck(t) },
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+				Check:                    testAccCheckFieldAttrsCustomLabel("host.hostname", "Host"),
+			},
+			{
+				// Kibana now holds a count-only entry for a field that is not in the config.
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+				Check:                    injectUnmanagedCounts,
+			},
+			{
+				// Update with the unmanaged count present: must apply cleanly and keep the
+				// unmanaged field out of state.
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          vars,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckFieldAttrsCustomLabel("host.hostname", "Hostname"),
+					testAccCheckFieldAttrsCustomLabelServerSide(t, "host.hostname", "Hostname"),
+					testAccCheckFieldAttrsCustomLabel("rt.status", "Status"),
+					testAccCheckFieldAttrsCustomLabelServerSide(t, "rt.status", "Status"),
+					testAccCheckFieldAttrsAbsent("@timestamp"),
+					testAccCheckFieldAttrsAbsent("host.name"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("update"),
+				ConfigVariables:          vars,
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       false,
+			},
+			{
+				// An empty entry declares the field as managed with no label or count of its own.
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("empty_entry"),
+				ConfigVariables:          vars,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckFieldAttrsCustomLabel("host.hostname", "Hostname"),
+					resource.TestCheckNoResourceAttr(testAccFieldAttrsDataViewAddress, "data_view.field_attrs.@timestamp.count"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("empty_entry"),
+				ConfigVariables:          vars,
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       false,
+			},
+		},
+	})
+}
+
+// TestAccResourceDataViewFieldAttrsEmptyMap covers a configuration that passes empty (non-null)
+// field_attrs and runtime_field_map, as a module does when nothing is configured for a view.
+// Popularity counts Kibana records must not produce plan changes or apply errors.
+func TestAccResourceDataViewFieldAttrsEmptyMap(t *testing.T) {
+	versionutils.SkipIfUnsupported(t, minFullDataviewSupport, versionutils.FlavorAny)
+
+	indexName := "fa-empty-" + sdkacctest.RandStringFromCharSet(6, sdkacctest.CharSetAlphaNum)
+	vars := config.Variables{
+		"index_name": config.StringVariable(indexName),
+	}
+	injectCounts := func(s *terraform.State) error {
+		for _, field := range []string{"@timestamp", "host.name", "_index"} {
+			if err := testAccInjectFieldCount(t, s, field, 3); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() { acctest.PreCheck(t) },
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+				Check:                    injectCounts,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("create"),
+				ConfigVariables:          vars,
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       false,
+			},
+			{
+				// An unrelated update must still apply cleanly with counts on the server.
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("rename"),
+				ConfigVariables:          vars,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckFieldAttrsAbsent("@timestamp"),
+					testAccCheckFieldAttrsAbsent("host.name"),
+					testAccCheckFieldAttrsAbsent("_index"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("rename"),
+				ConfigVariables:          vars,
+				PlanOnly:                 true,
+				ExpectNonEmptyPlan:       false,
+			},
+		},
+	})
+}
+
 func TestAccResourceDataViewDurationFieldFormat(t *testing.T) {
 	versionutils.SkipIfUnsupported(t, minFullDataviewSupport, versionutils.FlavorAny)
 

@@ -20,6 +20,7 @@ package dataview
 import (
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/require"
 )
@@ -176,4 +177,37 @@ func TestBuildFieldAttrsMetadataDelta(t *testing.T) {
 			require.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestAddRuntimeFieldAttrs(t *testing.T) {
+	t.Parallel()
+
+	runtime := map[string]attr.Value{"rt.status": types.StringValue("x"), "rt.other": types.StringValue("x")}
+	planFA := map[string]fieldAttrModel{
+		"rt.status": {CustomLabel: types.StringValue("Status"), Count: types.Int64Null()},
+		"rt.other":  {CustomLabel: types.StringNull(), Count: types.Int64Null()},
+		"host.name": {CustomLabel: types.StringValue("Host"), Count: types.Int64Null()},
+	}
+
+	t.Run("re-posts unchanged labelled runtime fields only", func(t *testing.T) {
+		t.Parallel()
+		delta := map[string]any{}
+		addRuntimeFieldAttrs(delta, planFA, runtime)
+		require.Equal(t, map[string]any{"rt.status": map[string]any{apiKeyCustomLabel: "Status"}}, delta)
+	})
+
+	t.Run("keeps an entry already in the delta", func(t *testing.T) {
+		t.Parallel()
+		existing := map[string]any{apiKeyCustomLabel: "Changed"}
+		delta := map[string]any{"rt.status": existing}
+		addRuntimeFieldAttrs(delta, planFA, runtime)
+		require.Equal(t, map[string]any{"rt.status": existing}, delta)
+	})
+
+	t.Run("no runtime fields leaves delta untouched", func(t *testing.T) {
+		t.Parallel()
+		delta := map[string]any{}
+		addRuntimeFieldAttrs(delta, planFA, nil)
+		require.Empty(t, delta)
+	})
 }

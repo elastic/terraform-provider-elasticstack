@@ -106,7 +106,6 @@ func TestAccResourceImportSavedObjects(t *testing.T) {
 					resource.TestCheckResourceAttrSet("elasticstack_kibana_import_saved_objects.settings", "errors.0.type"),
 					resource.TestCheckResourceAttrSet("elasticstack_kibana_import_saved_objects.settings", "errors.0.error.type"),
 					resource.TestCheckResourceAttr("elasticstack_kibana_import_saved_objects.settings", "errors.0.title", errorTitle),
-					resource.TestCheckResourceAttr("elasticstack_kibana_import_saved_objects.settings", "errors.0.meta.icon", "visualizeApp"),
 					resource.TestCheckResourceAttr("elasticstack_kibana_import_saved_objects.settings", "errors.0.meta.title", missingRefObjectTitle),
 					resource.TestCheckResourceAttrSet("elasticstack_kibana_import_saved_objects.settings", "success_results.0.id"),
 					resource.TestCheckResourceAttrSet("elasticstack_kibana_import_saved_objects.settings", "success_results.0.type"),

@@ -68,7 +68,11 @@ func CreateConnector(ctx context.Context, client *Client, connector models.Kiban
 	if diags := diagutil.HandleStatusResponse(resp.StatusCode(), resp.Body, http.StatusOK); diags.HasError() {
 		return "", diags
 	}
-	return resp.JSON200.Id, nil
+	created, diags := diagutil.UnwrapJSON200(resp.JSON200, "connector")
+	if diags.HasError() {
+		return "", diags
+	}
+	return created.Id, nil
 }
 
 func UpdateConnector(ctx context.Context, client *Client, connector models.KibanaActionConnector) (string, fwdiag.Diagnostics) {
@@ -85,7 +89,11 @@ func UpdateConnector(ctx context.Context, client *Client, connector models.Kiban
 	if diags := diagutil.HandleStatusResponse(resp.StatusCode(), resp.Body, http.StatusOK); diags.HasError() {
 		return "", diags
 	}
-	return resp.JSON200.Id, nil
+	created, diags := diagutil.UnwrapJSON200(resp.JSON200, "connector")
+	if diags.HasError() {
+		return "", diags
+	}
+	return created.Id, nil
 }
 
 func GetConnector(ctx context.Context, client *Client, connectorID, spaceID string) (*models.KibanaActionConnector, fwdiag.Diagnostics) {
@@ -124,8 +132,13 @@ func SearchConnectors(ctx context.Context, client *Client, connectorName, spaceI
 		return nil, diags
 	}
 
+	connectors, diags := diagutil.UnwrapJSON200(resp.JSON200, "connector list")
+	if diags.HasError() {
+		return nil, diags
+	}
+
 	foundConnectors := []*models.KibanaActionConnector{}
-	for _, connector := range *resp.JSON200 {
+	for _, connector := range *connectors {
 		if connector.Name != connectorName {
 			continue
 		}

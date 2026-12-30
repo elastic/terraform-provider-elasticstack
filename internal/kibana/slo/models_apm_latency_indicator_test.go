@@ -49,14 +49,14 @@ func TestApmLatencyIndicator_ToAPI(t *testing.T) {
 		require.True(t, ok)
 		require.False(t, diags.HasError())
 
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmLatency()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmLatency()
 		require.NoError(t, err)
-		assert.Equal(t, indicatorAddressToType["apm_latency_indicator"], apiInd.Type)
+		assert.Equal(t, indicatorAddressToType["apm_latency_indicator"], string(apiInd.Type))
 		assert.InDelta(t, 500.0, apiInd.Params.Threshold, 1e-3)
-		assert.Equal(t, "svc", apiInd.Params.Service)
+		assert.Equal(t, "svc", unionString(apiInd.Params.Service))
 		assert.Equal(t, "apm-*", apiInd.Params.Index)
 		require.NotNil(t, apiInd.Params.Filter)
-		assert.Equal(t, "status:200", *apiInd.Params.Filter)
+		assert.Equal(t, "status:200", unionString(*apiInd.Params.Filter))
 	})
 
 	t.Run("omits filter when null", func(t *testing.T) {
@@ -73,7 +73,7 @@ func TestApmLatencyIndicator_ToAPI(t *testing.T) {
 		ok, ind, diags := m.apmLatencyIndicatorToAPI()
 		require.True(t, ok)
 		require.False(t, diags.HasError())
-		apiInd, err := ind.AsSLOsIndicatorPropertiesApmLatency()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesApmLatency()
 		require.NoError(t, err)
 		assert.Nil(t, apiInd.Params.Filter)
 	})
@@ -82,25 +82,14 @@ func TestApmLatencyIndicator_ToAPI(t *testing.T) {
 func TestApmLatencyIndicator_PopulateFromAPI(t *testing.T) {
 	t.Run("maps all fields including threshold", func(t *testing.T) {
 		filter := testTimesliceSumFilter
-		api := kbapi.SLOsIndicatorPropertiesApmLatency{
-			Params: struct {
-				Environment     string  `json:"environment"`
-				Filter          *string `json:"filter,omitempty"`
-				Index           string  `json:"index"`
-				Service         string  `json:"service"`
-				Threshold       float64 `json:"threshold"`
-				TransactionName string  `json:"transactionName"`
-				TransactionType string  `json:"transactionType"`
-			}{
-				Service:         "svc",
-				Environment:     "prod",
-				TransactionType: "request",
-				TransactionName: "GET /",
-				Index:           "apm-*",
-				Threshold:       500,
-				Filter:          &filter,
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency
+		api.Params.Service = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_Service](t, "svc")
+		api.Params.Environment = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_Environment](t, "prod")
+		api.Params.TransactionType = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_TransactionType](t, "request")
+		api.Params.TransactionName = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_TransactionName](t, "GET /")
+		api.Params.Index = "apm-*"
+		api.Params.Threshold = 500
+		api.Params.Filter = ptrUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_Filter](t, filter)
 
 		var m tfModel
 		diags := m.populateFromApmLatencyIndicator(api)
@@ -115,25 +104,13 @@ func TestApmLatencyIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("sets filter to null when not present", func(t *testing.T) {
-		api := kbapi.SLOsIndicatorPropertiesApmLatency{
-			Params: struct {
-				Environment     string  `json:"environment"`
-				Filter          *string `json:"filter,omitempty"`
-				Index           string  `json:"index"`
-				Service         string  `json:"service"`
-				Threshold       float64 `json:"threshold"`
-				TransactionName string  `json:"transactionName"`
-				TransactionType string  `json:"transactionType"`
-			}{
-				Service:         "svc",
-				Environment:     "prod",
-				TransactionType: "request",
-				TransactionName: "GET /",
-				Index:           "apm-*",
-				Threshold:       500,
-				Filter:          nil,
-			},
-		}
+		var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency
+		api.Params.Service = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_Service](t, "svc")
+		api.Params.Environment = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_Environment](t, "prod")
+		api.Params.TransactionType = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_TransactionType](t, "request")
+		api.Params.TransactionName = mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesApmLatency_Params_TransactionName](t, "GET /")
+		api.Params.Index = "apm-*"
+		api.Params.Threshold = 500
 
 		var m tfModel
 		diags := m.populateFromApmLatencyIndicator(api)
