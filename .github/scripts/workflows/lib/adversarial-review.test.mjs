@@ -177,22 +177,24 @@ test("adversarial-review prompt separates trusted EMIT.md from untrusted pr-cont
 	assert.match(prompt, /Cite `head\/` line numbers/);
 });
 
-// REQ-006 .. REQ-010, REQ-013 (prompt, repo-native skills, and EMIT.md)
+// REQ-006 .. REQ-010, REQ-013 (prompt, canonical standards docs, and EMIT.md)
 
 const emit = createRequire(import.meta.url)("../adversarial-review/write-pr-context.js").buildEmitInstructions();
 
-test("adversarial-review uses repo-native skills and removes vendored HashiCorp skills", () => {
+test("adversarial-review uses canonical standards docs and removes static provider skills", () => {
 	const root = path.resolve(__dirname, "../../../..");
-	for (const name of ["elastic-provider-resources", "elastic-provider-tests"]) {
-		const skillPath = path.join(root, ".agents/skills", name, "SKILL.md");
-		assert.ok(existsSync(skillPath), `expected repo-native skill ${name}`);
-		const skill = readFileSync(skillPath, "utf8");
-		assert.match(skill, new RegExp(`^---\\nname: ${name}\\n`), name);
-		assert.ok(prompt.includes(`.agents/skills/${name}/SKILL.md`), name);
+	for (const docPath of ["dev-docs/high-level/coding-standards.md", "dev-docs/high-level/testing.md"]) {
+		assert.ok(existsSync(path.join(root, docPath)), `expected canonical doc ${docPath}`);
+		assert.ok(prompt.includes(docPath), docPath);
 	}
-	for (const oldName of ["provider-resources", "provider-test-patterns"]) {
-		assert.ok(!existsSync(path.join(root, ".agents/skills", oldName)), `vendored skill ${oldName} should not exist`);
-		assert.doesNotMatch(prompt, new RegExp(`.agents/skills/${oldName}/`));
+	for (const removedSkill of [
+		"provider-resources",
+		"provider-test-patterns",
+		"elastic-provider-resources",
+		"elastic-provider-tests",
+	]) {
+		assert.ok(!existsSync(path.join(root, ".agents/skills", removedSkill)), `skill ${removedSkill} should not exist`);
+		assert.doesNotMatch(prompt, new RegExp(`.agents/skills/${removedSkill}/`));
 	}
 	assert.doesNotMatch(prompt, /untrusted external|hashicorp-skills|https?:\/\//);
 	assert.doesNotMatch(frontmatter, /hashicorp-skills|fetch-hashicorp/i);
@@ -202,7 +204,9 @@ test("adversarial-review uses repo-native skills and removes vendored HashiCorp 
 
 test("adversarial-review prompt covers the four Terraform Provider specialist areas", () => {
 	assert.match(prompt, /Terraform Plugin Framework and Elastic provider failure modes/);
-	assert.match(prompt, /`dev-docs\/high-level\/coding-standards\.md` and the closest existing resource/);
+	assert.match(prompt, /Read `dev-docs\/high-level\/coding-standards\.md`/);
+	assert.match(prompt, /`dev-docs\/high-level\/testing\.md`/);
+	assert.match(prompt, /closest existing resource in\s+the base checkout/);
 	assert.match(prompt, /\*\*Plan\/state drift and lifecycle:\*\*/);
 	assert.match(prompt, /\*\*Schema modeling and immutability:\*\*/);
 	assert.match(prompt, /\*\*Stack version, Serverless, and write safety:\*\*/);

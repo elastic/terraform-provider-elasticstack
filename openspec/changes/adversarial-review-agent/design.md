@@ -8,8 +8,9 @@ comment-only GitHub Actions (`gh-aw`) pilot before graduating the specialist pro
 ## Goals / Non-Goals
 
 **Goals:** a label-triggered, read-only Terraform Provider specialist reviewer with empirically
-grounded checks, self-refutation, repo-native skills, separated trusted emit instructions, and a
-single comment ending in a verdict string.
+grounded checks, self-refutation, canonical repository standards docs (`coding-standards.md` and
+`testing.md`), separated trusted emit instructions, and a single comment ending in a verdict
+string.
 
 **Non-Goals:** approving, blocking, or archiving; any change to `verify-openspec` or the
 auto-approve job; duplicating the `regression-proof` CI check; the ~20-PR comparison pilot (a
@@ -75,10 +76,9 @@ in `pr.md`. Default limits: 100 files, 1 MiB total, 200 KiB per file, documented
 ### Head source: API data, never a checkout
 
 Like `openspec-verify-label`, the workflow checks out the base branch (default ref, `fetch-depth: 0`,
-`persist-credentials: false`); it never checks out head code under `pull_request_target`. The prompt
-explicitly explains that the repository checkout is the **base** branch without this PR: the agent
-uses `head/` and `diff.patch` for changed files and the checkout only for unchanged callers, nearby
-resources, and repo docs/skills. Finding line numbers cite `head/` (or `diff.patch` hunk lines when
+`persist-credentials: false`); it never checks out head code under `pull_request_target`. The prompt explicitly explains that the repository checkout is the **base** branch without this PR:
+the agent uses `head/` and `diff.patch` for changed files and the checkout only for unchanged
+callers, nearby resources, and repo docs. Finding line numbers cite `head/` (or `diff.patch` hunk lines when
 a file is deleted or absent from `head/`).
 
 ### Independence
@@ -119,18 +119,16 @@ validators, plan modifiers, and `entitycore` helpers, and drop anything unproven
 pre-existing issues, CI status, explicitly waived rules (`//nolint`), anything enabled in
 `.golangci.yaml`, summaries, praise, and "please verify" comments.
 
-### Repo-native skills (replaces vendored HashiCorp skills)
+### Canonical repository standards (no vendored or duplicate static skills)
 
 The earlier vendored `hashicorp/agent-skills` copies (`provider-resources`,
 `provider-test-patterns`) diverged from this repository's `entitycore`, `testdata/`, and
-`coding-standards.md` conventions and required `UPSTREAM.md` precedence workarounds. They are
-replaced by two repo-native skills under `.agents/skills/`:
-
-- `.agents/skills/elastic-provider-resources/SKILL.md`
-- `.agents/skills/elastic-provider-tests/SKILL.md`
-
-Both live in the default-branch checkout (trusted repository content), require no runtime fetch or
-extra network domain, and align directly with `dev-docs/high-level/coding-standards.md`.
+`coding-standards.md` conventions and required `UPSTREAM.md` precedence workarounds. Rather than
+duplicating provider and testing rules into separate static `.agents/skills/` files, the provider
+invariants live directly in `dev-docs/high-level/coding-standards.md` (alongside
+`dev-docs/high-level/testing.md`, already referenced by `AGENTS.md`). The reviewer reads those docs
+from the default-branch checkout (trusted repository content) with no runtime fetch, no extra
+network domain, and a single source of truth shared by humans, coding agents, and Libra.
 
 ### Output: `add-comment` with `hide-older-comments`
 
@@ -152,7 +150,7 @@ or unusable `pr-context`).
 
 The pre-fetch step omits `openspec/` hunks from `diff.patch` and skips `head/openspec/` blobs
 (listing changed paths only in `files.tsv`), so findings come from the diff, head files, and repo
-code/skills rather than treating an OpenSpec change as ground truth.
+code/docs rather than treating an OpenSpec change as ground truth.
 
 ## Risks
 

@@ -17,11 +17,11 @@ the spec.
 - Run a focused, empirically grounded **Terraform Provider specialist** prompt auditing four failure
   modes: (1) plan/state drift and lifecycle, (2) schema modeling and immutability, (3) Stack
   version, Serverless, and write safety, and (4) provider test fidelity beyond `regression-proof`
-  CI. The agent loads two repo-native skills (`.agents/skills/elastic-provider-resources/SKILL.md`
-  and `.agents/skills/elastic-provider-tests/SKILL.md`), compares with
-  `dev-docs/high-level/coding-standards.md` and the closest existing resource, and self-refutes
-  candidate findings before posting. Pre-existing issues, CI status, waived rules (`//nolint`),
-  `.golangci.yaml` checks, summaries, praise, and "please verify" comments are skipped.
+  CI. The agent reads the canonical repo docs (`dev-docs/high-level/coding-standards.md` and, when
+  tests change, `dev-docs/high-level/testing.md`—the same single source of truth referenced by
+  `AGENTS.md`), compares with the closest existing resource, and self-refutes candidate findings
+  before posting. Pre-existing issues, CI status, waived rules (`//nolint`), `.golangci.yaml`
+  checks, summaries, praise, and "please verify" comments are skipped.
 - Pre-fetch PR context into `/tmp/gh-aw/agent/pr-context/` (omitting `openspec/` from `diff.patch`
   and `head/`) and write trusted posting instructions to `/tmp/gh-aw/agent/EMIT.md` outside
   `pr-context/`, using an `Edit`-based recipe for `/tmp/gh-aw/agent/comment.md` (no `cat` heredoc,
@@ -50,6 +50,6 @@ None. `ci-aw-openspec-verification` is unchanged.
   `adversarial-review` label created by a maintainer.
 - Pre-fetch and label scripts under `.github/scripts/workflows/adversarial-review/` and contract
   tests under `.github/scripts/workflows/lib/adversarial-review.test.mjs`.
-- Two repo-native skills under `.agents/skills/elastic-provider-resources/` and
-  `.agents/skills/elastic-provider-tests/` (replacing vendored HashiCorp skills).
+- Updated canonical provider standards in `dev-docs/high-level/coding-standards.md` (with no
+  vendored HashiCorp skills or duplicate static skills under `.agents/skills/`).
 - Documentation in `dev-docs/high-level/code-review.md`.

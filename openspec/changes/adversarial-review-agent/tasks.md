@@ -32,17 +32,17 @@
       `ci-deadcode-removal-rotation.md`). Record the engine args/env decision in a frontmatter
       comment (REQ-012).
 - [x] 1.6 `gh aw compile adversarial-review` and commit the `.lock.yml` (REQ-001).
-- [x] 1.7 Replace the vendored HashiCorp skills (`provider-resources`, `provider-test-patterns`)
-      with repo-native `.agents/skills/elastic-provider-resources/SKILL.md` and
-      `.agents/skills/elastic-provider-tests/SKILL.md` (REQ-013).
+- [x] 1.7 Remove the vendored HashiCorp skills (`provider-resources`, `provider-test-patterns`) and
+      consolidate provider and testing invariants into `dev-docs/high-level/coding-standards.md`
+      (alongside `dev-docs/high-level/testing.md`) as the single source of truth (REQ-013).
 
 ## 2. Prompt and output
 
 - [x] 2.1 Write the Terraform Provider specialist prompt referencing `/tmp/gh-aw/agent/EMIT.md`,
-      explaining base checkout vs `head/`, covering the 4 specialist failure-mode areas, loading the
-      two repo-native skills, requiring self-refutation, skipping pre-existing/CI/`//nolint`/`.golangci.yaml`/noise,
-      and ending the authored body with the verdict string (REQ-004, REQ-006, REQ-008, REQ-009,
-      REQ-010, REQ-011).
+      explaining base checkout vs `head/`, covering the 4 specialist failure-mode areas, reading
+      `dev-docs/high-level/coding-standards.md` (and `testing.md`), requiring self-refutation,
+      skipping pre-existing/CI/`//nolint`/`.golangci.yaml`/noise, and ending the authored body with
+      the verdict string (REQ-004, REQ-006, REQ-008, REQ-009, REQ-010, REQ-011).
 - [x] 2.2 Align `BUG` and `CONCERN` (max 3) severity definitions in both the prompt and `EMIT.md`,
       with no provider-vs-application classification and no redundant fix-PR regression-test check
       (REQ-006, REQ-007, REQ-008).
@@ -51,9 +51,9 @@
       rule including the zero-findings comment (REQ-010, REQ-011).
 - [x] 2.4 Add lock contract tests in `.github/scripts/workflows/lib/adversarial-review.test.mjs`
       asserting trigger, `check_membership` gate, concurrency, read-only tools/permissions/network,
-      safe-outputs allowlist, `verify-openspec` untouched, model/detection pricing, repo-native
-      skills (and absence of vendored HashiCorp skills), specialist prompt contract, and `EMIT.md`
-      `Edit`-based recipe (REQ-002..REQ-013).
+      safe-outputs allowlist, `verify-openspec` untouched, model/detection pricing, canonical
+      standards docs (and absence of static provider skills), specialist prompt contract, and
+      `EMIT.md` `Edit`-based recipe (REQ-002..REQ-013).
 - [x] 2.5 Make the pre-fetch step re-read the head and base SHAs after collecting and retry once,
       then fail with no partial context, with a unit test simulating a push between API calls
       (REQ-003).
@@ -61,8 +61,8 @@
 ## 3. Docs and validation
 
 - [x] 3.1 Update `dev-docs/high-level/code-review.md` with the Terraform Provider specialist focus,
-      repo-native skills, comment-only pilot toward Libra, and removal of the vendored HashiCorp
-      skill update section.
+      canonical standards docs, comment-only pilot toward Libra, and removal of the vendored
+      HashiCorp skill update section.
 - [x] 3.2 Run `make check-openspec` / `OPENSPEC_TELEMETRY=0 openspec validate adversarial-review-agent --type change --strict`.
 
 ## 4. Follow-ups

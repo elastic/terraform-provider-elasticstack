@@ -123,8 +123,8 @@ documented in the script.
 ### Requirement: Terraform Provider specialist prompt and finding format (REQ-006)
 
 The prompt SHALL read `/tmp/gh-aw/agent/EMIT.md` first, distinguish the base checkout from `head/`,
-audit four Terraform Plugin Framework and Elastic provider failure modes using the repo-native
-skills (REQ-013) and `coding-standards.md`, require self-refutation before posting, skip
+audit four Terraform Plugin Framework and Elastic provider failure modes using the canonical
+repository standards docs (REQ-013), require self-refutation before posting, skip
 pre-existing/CI/`//nolint`/`.golangci.yaml`/noise, and format each finding as one short paragraph
 with `file:line`. It SHALL NOT ask for provider-vs-application attribution.
 
@@ -140,7 +140,7 @@ with `file:line`. It SHALL NOT ask for provider-vs-application attribution.
 - **WHEN** it is inspected
 - **THEN** it SHALL explain that the repository checkout is the base branch without this PR and line citations refer to `head/` (or `diff.patch` hunk lines when absent)
 - **AND** it SHALL cover plan/state drift and lifecycle, schema modeling and immutability, Stack version/Serverless/write safety, and provider test fidelity beyond `regression-proof` CI
-- **AND** it SHALL name `.agents/skills/elastic-provider-resources/SKILL.md`, `.agents/skills/elastic-provider-tests/SKILL.md`, and `dev-docs/high-level/coding-standards.md`
+- **AND** it SHALL name `dev-docs/high-level/coding-standards.md` and `dev-docs/high-level/testing.md`
 - **AND** it SHALL skip pre-existing issues, CI status, `//nolint`, `.golangci.yaml`, summaries, praise, and "please verify" comments
 
 #### Scenario: No provider-vs-application classification
@@ -165,15 +165,15 @@ definitions consistently.
 ### Requirement: Provider test fidelity beyond `regression-proof` CI (REQ-008)
 
 The reviewer SHALL audit provider test fidelity rather than duplicating the separate
-`regression-proof` CI check. When tests change, the prompt SHALL load
-`.agents/skills/elastic-provider-tests/SKILL.md` and target provider-specific test-fidelity gaps
-without requiring a fix-PR regression-test check.
+`regression-proof` CI check. When tests change, the prompt SHALL reference
+`dev-docs/high-level/testing.md` alongside `dev-docs/high-level/coding-standards.md` and target
+provider-specific test-fidelity gaps without requiring a fix-PR regression-test check.
 
 #### Scenario: Provider test-fidelity checks without redundant regression-test check
 
 - **GIVEN** the workflow prompt and `EMIT.md`
 - **WHEN** their text is inspected
-- **THEN** the prompt SHALL flag unit-only mocks for real Stack consistency bugs, missing `versionutils.CheckIfVersionIsUnsupported` gating or silent skips, missing import tests for state-preservation fallbacks, unit tests bypassing `ModifyPlan`/`entitycore`, missing `ExpectResourceAction`/older-provider `ExpectEmptyPlan`, empty-plan-only assertions, allowlist-mirror tests, and brittle `ExpectError` regexes
+- **THEN** the prompt SHALL flag unit-only mocks on real Stack consistency fixes, missing `versionutils` gating or silent skips in default keyless CI, missing import steps for state-preservation fallbacks, unit tests bypassing `ModifyPlan` or `entitycore`, missing `ExpectResourceAction` or older-provider `ExpectEmptyPlan` upgrade checks, assertions omitting concrete state/server values, allowlist-mirror tests, and whitespace-brittle `ExpectError` regexes
 - **AND** neither the prompt nor `EMIT.md` SHALL require reporting a missing-regression-test `BUG` or "unconfirmed" test pass
 
 ### Requirement: OpenSpec independence (REQ-009)
@@ -253,23 +253,23 @@ args and env SHALL be retuned for the model or recorded as unchanged.
 - **WHEN** it is inspected
 - **THEN** `GH_AW_MODEL_DETECTION_CLAUDE` SHALL be set (the threat-detection job keeps the credits guard) and the model SHALL have a `models.providers` cost entry or be a model the proxy prices, as in `ci-deadcode-removal-rotation.md`
 
-### Requirement: Repo-native provider skills (REQ-013)
+### Requirement: Canonical repository standards without vendored skills (REQ-013)
 
-The repository SHALL maintain two repo-native skills under `.agents/skills/`:
-`elastic-provider-resources/SKILL.md` and `elastic-provider-tests/SKILL.md`, with matching YAML
-`name:` frontmatter. The vendored HashiCorp `provider-resources` and `provider-test-patterns`
-skills SHALL NOT be present. The workflow SHALL NOT fetch skills at run time, and the prompt SHALL
-load both skills from the repository checkout.
+The reviewer SHALL use `dev-docs/high-level/coding-standards.md` and
+`dev-docs/high-level/testing.md` from the base repository checkout as the single source of truth
+for provider and testing standards. The vendored HashiCorp `provider-resources` and
+`provider-test-patterns` skills (and duplicate static `elastic-provider-*` skills) SHALL NOT be
+present under `.agents/skills/`. The workflow SHALL NOT fetch skills at run time.
 
-#### Scenario: Repo-native skills exist and vendored HashiCorp skills are removed
+#### Scenario: Canonical standards docs exist and static provider skills are absent
 
 - **GIVEN** the repository
-- **WHEN** `.agents/skills/` is inspected
-- **THEN** `.agents/skills/elastic-provider-resources/SKILL.md` and `.agents/skills/elastic-provider-tests/SKILL.md` SHALL exist with matching `name:` YAML frontmatter
-- **AND** `.agents/skills/provider-resources` and `.agents/skills/provider-test-patterns` SHALL NOT exist
+- **WHEN** `dev-docs/high-level/` and `.agents/skills/` are inspected
+- **THEN** `dev-docs/high-level/coding-standards.md` and `dev-docs/high-level/testing.md` SHALL exist
+- **AND** `.agents/skills/provider-resources`, `.agents/skills/provider-test-patterns`, `.agents/skills/elastic-provider-resources`, and `.agents/skills/elastic-provider-tests` SHALL NOT exist
 
 #### Scenario: No runtime fetch
 
 - **GIVEN** the workflow source and its compiled lock
 - **WHEN** they are inspected
-- **THEN** no step SHALL fetch external skills at run time and the agent SHALL read the repo-native skills only from the repository checkout
+- **THEN** no step SHALL fetch external skills at run time and the agent SHALL read provider standards only from the repository checkout
