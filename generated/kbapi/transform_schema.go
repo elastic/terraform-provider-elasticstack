@@ -600,13 +600,10 @@ var transformers = []TransformFunc{
 	fixPutSecurityRoleName,
 	fixGetSpacesParams,
 	fixSpaceResponseSchemas,
-	fixVisualizationIdParam,
 	fixSecurityExceptionListItems,
-	removeDuplicateOneOfRefs,
 	transformRemoveAnyOfWhenOneOfPresent,
 	fixDashboardPanelItemRefs,
 	fixVisByValueConfig,
-	transformRemoveAllOfObjectDefaults,
 	transformCollapseStringEnumAnyOf,
 	transformUnwrapSingleBranchAnyOf,
 	transformUnwrapAllOfContainingUnion,
@@ -615,8 +612,9 @@ var transformers = []TransformFunc{
 	fixSyntheticsMonitorParams,
 	fixAlertingRuleBody,
 	fixCasesTemplateTagsQueryParameter,
+	fixCasesAttachmentTypeFilterParameter,
 	fixSloFloatFormats,
-	fixSloResponseArtifacts,
+	fixSloSettingsPreventInitialBackfillOptional,
 	transformRemoveExamples,
 	transformRemoveUnusedComponents,
 	transformOmitEmptyNullable,
@@ -1099,33 +1097,6 @@ func fixSpaceResponseSchemas(schema *Schema) {
 	put.Set("responses.200.content.application/json.schema", spaceRef)
 }
 
-// fixVisualizationIdParam injects the missing {id} path parameter for
-// /api/visualizations/{id} redirect stubs in the upstream Kibana OpenAPI export.
-func fixVisualizationIdParam(schema *Schema) {
-	path := schema.GetPath("/api/visualizations/{id}")
-	if path == nil {
-		return
-	}
-	idParam := Map{
-		"in":       "path",
-		"name":     "id",
-		"required": true,
-		"schema":   Map{"type": "string"},
-	}
-	for _, method := range []string{"get", "put", "post", "patch", "delete"} {
-		endpoint := path.GetEndpoint(method)
-		if endpoint == nil {
-			continue
-		}
-		if params, ok := endpoint.GetSlice("parameters"); ok {
-			params = append(params, idParam)
-			endpoint.Set("parameters", params)
-		} else {
-			endpoint.Set("parameters", Slice{idParam})
-		}
-	}
-}
-
 // fixDashboardPanelItemRefs extracts reusable dashboard panel/filter components from
 // the upstream Kibana spec. Upstream already emits the panel-type union as oneOf
 // with a type discriminator; this transform only lifts those nested schemas so
@@ -1163,6 +1134,13 @@ func fixDashboardPanelItemRefs(schema *Schema) {
 //  2. flattens visApiConfig.anyOf to those leaves
 //  3. renames leaves to *ByValuePanel (the names the provider already uses)
 //  4. inlines that leaf union as vis config.anyOf.0 (so VisConfig0 keeps As* helpers)
+//
+// Do not remove without re-probing: with this transform disabled, regenerating against
+// github_ref 544dfcf103869a13be24bcd4292821abcf4c024d changes about 11.9k generated lines
+// (3,572 added, 8,366 removed per `git diff --numstat`) and `go build ./...` fails
+// (35 errors with -gcflags=-e; the default output stops at 10 and "too many errors").
+// For example VisByValueConfig0 loses its As*ByValuePanel helpers, which
+// internal/kibana/dashboard/lenscommon/detect.go calls.
 func fixVisByValueConfig(schema *Schema) {
 	const (
 		visByValueKey = "schemas.Kibana_HTTP_APIs_kbn-dashboard-panel-type-vis.properties.config.anyOf.0"
@@ -1257,6 +1235,12 @@ func collectLeafSchemaRefs(schema *Schema, ref string) []string {
 	node, ok := schema.Components.GetMap("schemas." + name)
 	if !ok {
 		return []string{ref}
+	}
+	// Follow pure alias schemas ({$ref: ...} with only annotations such as title
+	// or description) to the schema they point at, so presentation properties are
+	// merged into the real chart schema rather than the alias.
+	if target, _ := node["$ref"].(string); target != "" && !node.Has("anyOf") && !node.Has("oneOf") && !node.Has("properties") {
+		return collectLeafSchemaRefs(schema, target)
 	}
 	for _, key := range []string{"anyOf", "oneOf"} {
 		items, ok := node.GetSlice(key)
@@ -1354,6 +1338,10 @@ func cloneSchemaValue(v any) any {
 // schema. Kibana wraps URL-only drilldowns in a one-item anyOf of allOf
 // members; oapi-codegen then emits a union item (`*_Drilldowns_Item`) instead
 // of the previous inline struct with Url/Label/Trigger/Type fields.
+//
+// Still required under `schema-merging-behavior: v3`: without it the provider's
+// drilldown consumers (SLO and synthetics panels) no longer compile. Removing it
+// means adopting the generated union type in those packages.
 func transformUnwrapSingleBranchAnyOf(schema *Schema) {
 	schema.Components.Iterate(func(key string, node Map) {
 		if !strings.HasSuffix(key, "drilldowns.items") {
@@ -1381,6 +1369,12 @@ func transformUnwrapSingleBranchAnyOf(schema *Schema) {
 // unions in allOf to add color/collapse_by; oapi-codegen then keeps only the
 // extra object and drops the union, so generated items lose field/operation and
 // the provider's *_Item types disappear.
+//
+// Still required under `schema-merging-behavior: v3`: without it generation fails
+// with `duplicate typename 'KibanaHTTPAPIsClassicFieldDefinitionConfig0'`, and
+// restricting it to the `$ref`-sibling schemas that cause that collision changes
+// the generated Lens `vis*NoESQL` types (merged color/collapse fields, different
+// discriminator cases) and breaks the lensxy tests.
 func transformUnwrapAllOfContainingUnion(schema *Schema) {
 	schema.Components.Iterate(func(_ string, node Map) {
 		allOf, ok := node.GetSlice("allOf")
@@ -1408,33 +1402,6 @@ func transformUnwrapAllOfContainingUnion(schema *Schema) {
 		}
 		delete(node, "allOf")
 		node.Set(unionKey, union)
-	})
-}
-
-// transformRemoveAllOfObjectDefaults strips object-valued `default` keys from
-// allOf members. oapi-codegen refuses to merge allOf schemas when more than one
-// default is present ("merging two sets of defaults is undefined"), which Kibana
-// now emits on dashboard drilldown configs (object default plus per-property defaults).
-func transformRemoveAllOfObjectDefaults(schema *Schema) {
-	schema.Components.Iterate(func(_ string, node Map) {
-		allOf, ok := node.GetSlice("allOf")
-		if !ok {
-			return
-		}
-		for _, item := range allOf {
-			itemMap, ok := asSchemaMap(item)
-			if !ok {
-				continue
-			}
-			def, exists := itemMap["default"]
-			if !exists {
-				continue
-			}
-			switch def.(type) {
-			case Map, map[string]any:
-				delete(itemMap, "default")
-			}
-		}
 	})
 }
 
@@ -1508,50 +1475,6 @@ func fixSecurityExceptionListItems(schema *Schema) {
 
 	postExceptionListItem := exceptionListItems.MustGetEndpoint("post")
 	postExceptionListItem.CreateRef(schema, "Security_Exceptions_API_CreateExceptionListItem", "requestBody.content.application/json.schema")
-}
-
-func removeDuplicateOneOfRefs(schema *Schema) {
-	componentSchemas := schema.Components.MustGetMap("schemas")
-	componentSchemas.Iterate(removeDuplicateOneOfRefsFromNode)
-}
-
-// https://github.com/elastic/kibana/issues/244264
-func removeDuplicateOneOfRefsFromNode(key string, node Map) {
-	maybeOneOf, hasOneOf := node.GetSlice("oneOf")
-	if hasOneOf {
-		// Check for duplicate $ref entries
-		seenRefs := map[string]bool{}
-		newOneOf := Slice{}
-		for _, item := range maybeOneOf {
-			itemMap, ok := item.(Map)
-			if !ok {
-				newOneOf = append(newOneOf, item)
-				continue
-			}
-			refValue, hasRef := itemMap["$ref"]
-			if hasRef {
-				refStr, ok := refValue.(string)
-				if !ok {
-					newOneOf = append(newOneOf, item)
-					continue
-				}
-				if _, seen := seenRefs[refStr]; seen {
-					// Duplicate found, skip it
-					continue
-				}
-				seenRefs[refStr] = true
-			}
-			newOneOf = append(newOneOf, item)
-		}
-		node["oneOf"] = newOneOf
-	}
-
-	properties, hasProperties := node.GetMap("properties")
-	if !hasProperties {
-		return
-	}
-
-	properties.Iterate(removeDuplicateOneOfRefsFromNode)
 }
 
 // transformFleetPaths fixes the fleet paths.
@@ -1735,6 +1658,16 @@ func removeAnyOfWhenOneOfPresent(key string, node Map) {
 	}
 }
 
+// transformRemoveAnyOfWhenOneOfPresent drops anyOf from any schema that also has oneOf.
+//
+// Do not remove without re-probing: with this transform disabled, regenerating against
+// github_ref 544dfcf103869a13be24bcd4292821abcf4c024d still builds, but reshapes
+// KibanaHTTPAPIsEsQueryCreateRuleBodyAlerting.Params.* (the EsQuery, EsqlQuery, Index,
+// SearchConfiguration and TimeField members become numbered AnyOf*/OneOf* types; about 1.75k
+// generated lines change). internal/kibana/alertingrule/validate.go builds its es-query params
+// validator from &kbapi.KibanaHTTPAPIsEsQueryCreateRuleBodyAlerting{}, so the provider depends on
+// the shape this transform produces. Revisit if the upstream spec stops emitting anyOf alongside
+// oneOf for these params.
 func transformRemoveAnyOfWhenOneOfPresent(schema *Schema) {
 	componentSchemas := schema.Components.MustGetMap("schemas")
 	componentSchemas.Iterate(removeAnyOfWhenOneOfPresent)
@@ -1745,6 +1678,20 @@ func transformRemoveAnyOfWhenOneOfPresent(schema *Schema) {
 // same Go type name to the Cases template tags query parameter and schema.
 func fixCasesTemplateTagsQueryParameter(schema *Schema) {
 	schema.Components.Set("parameters.Cases_template_tags.x-go-name", "CasesTemplateTagsQueryParameter")
+}
+
+// fixCasesAttachmentTypeFilterParameter replaces the inline string/array oneOf
+// of the Cases attachment type query parameter with component schema refs.
+// oapi-codegen cannot name inline primitive union members and emits undefined
+// N0/N1 types for them.
+func fixCasesAttachmentTypeFilterParameter(schema *Schema) {
+	if _, ok := schema.Components.Get("parameters.Cases_attachment_type_filter"); !ok {
+		return
+	}
+	schema.Components.Set("parameters.Cases_attachment_type_filter.schema.oneOf", Slice{
+		Map{"$ref": "#/components/schemas/Cases_string"},
+		Map{"$ref": "#/components/schemas/Cases_string_array"},
+	})
 }
 
 func transformRemoveExamples(schema *Schema) {
@@ -1816,46 +1763,60 @@ func fixAlertingRuleBody(schema *Schema) {
 	postEndpoint.CreateRef(schema, "Alerting_Rule_API_Body_Union", "requestBody.content.application/json.schema")
 }
 
-// fixSloFloatFormats adds format: double to all floating-point fields in SLO
-// schemas that the Terraform provider surfaces as Float64 attributes. Without
-// an explicit format the Kibana spec uses "type: number" which oapi-codegen
-// maps to float32, causing silent precision loss when users write values such
-// as 0.999 (see https://github.com/elastic/terraform-provider-elasticstack/issues/2396).
-// format: double instructs oapi-codegen to emit float64 instead, preserving
-// full IEEE-754 double precision throughout the read/write cycle.
-func fixSloFloatFormats(schema *Schema) {
-	// Objective target and timeslice target (the fields reported in issue #2396)
-	schema.Components.Set("schemas.SLOs_objective.properties.target.format", "double")
-	schema.Components.Set("schemas.SLOs_objective.properties.timesliceTarget.format", "double")
-
-	// Histogram range indicator good/total from & to
-	const histGoodFrom = "schemas.SLOs_indicator_properties_histogram.properties.params.properties.good.properties.from.format"
-	const histGoodTo = "schemas.SLOs_indicator_properties_histogram.properties.params.properties.good.properties.to.format"
-	const histTotalFrom = "schemas.SLOs_indicator_properties_histogram.properties.params.properties.total.properties.from.format"
-	const histTotalTo = "schemas.SLOs_indicator_properties_histogram.properties.params.properties.total.properties.to.format"
-	schema.Components.Set(histGoodFrom, "double")
-	schema.Components.Set(histGoodTo, "double")
-	schema.Components.Set(histTotalFrom, "double")
-	schema.Components.Set(histTotalTo, "double")
-
-	// APM latency threshold (milliseconds)
-	schema.Components.Set("schemas.SLOs_indicator_properties_apm_latency.properties.params.properties.threshold.format", "double")
-
-	// Timeslice metric threshold and percentile
-	schema.Components.Set("schemas.SLOs_indicator_properties_timeslice_metric.properties.params.properties.metric.properties.threshold.format", "double")
-	schema.Components.Set("schemas.SLOs_timeslice_metric_percentile_metric.properties.percentile.format", "double")
+// fixSloSettingsPreventInitialBackfillOptional drops preventInitialBackfill from the required
+// properties of the SLO settings schema. Stacks older than 8.15 do not return it, and as a
+// required field it would decode as a known false instead of being absent, which the provider
+// would then send back on update.
+func fixSloSettingsPreventInitialBackfillOptional(schema *Schema) {
+	settings, ok := schema.Components.GetMap("schemas.Kibana_HTTP_APIs_SLOSettings")
+	if !ok {
+		return
+	}
+	required, ok := settings.GetSlice("required")
+	if !ok {
+		return
+	}
+	kept := make(Slice, 0, len(required))
+	for _, name := range required {
+		if name != "preventInitialBackfill" {
+			kept = append(kept, name)
+		}
+	}
+	settings.Set("required", kept)
 }
 
-// fixSloResponseArtifacts adds the `artifacts` property to the SLO response
-// schema. Kibana's published OpenAPI omits it from SLOs_slo_with_summary_response
-// even though the GET endpoint returns it (it is documented on the create/update
-// request schemas). Adding it here lets oapi-codegen populate JSON200.Artifacts
-// directly, removing the need for the resource layer to re-decode the body.
-func fixSloResponseArtifacts(schema *Schema) {
-	schema.Components.Set(
-		"schemas.SLOs_slo_with_summary_response.properties.artifacts",
-		Map{"$ref": "#/components/schemas/SLOs_artifacts"},
-	)
+// sloFloatSchemaPrefixes lists the SLO component schemas whose numeric fields
+// are user-provided floating point values (objective targets, thresholds,
+// percentiles, histogram ranges).
+var sloFloatSchemaPrefixes = []string{
+	"Kibana_HTTP_APIs_SLOObjective",
+	"Kibana_HTTP_APIs_SLOIndicatorProperties",
+	"Kibana_HTTP_APIs_SLOTimesliceMetric",
+}
+
+// fixSloFloatFormats marks every untyped `number` in the SLO request-side
+// schemas as `double`. Without a format oapi-codegen emits float32, which loses
+// precision on values such as 0.999 (issue #2396).
+func fixSloFloatFormats(schema *Schema) {
+	schemas, ok := schema.Components["schemas"].(Map)
+	if !ok {
+		return
+	}
+
+	for name, def := range schemas {
+		if !slices.ContainsFunc(sloFloatSchemaPrefixes, func(prefix string) bool { return strings.HasPrefix(name, prefix) }) {
+			continue
+		}
+		node, ok := def.(Map)
+		if !ok {
+			continue
+		}
+		node.Iterate(func(_ string, n Map) {
+			if n["type"] == "number" && !n.Has("format") {
+				n["format"] = "double"
+			}
+		})
+	}
 }
 
 func fixSyntheticsMonitorModels(schema *Schema) {

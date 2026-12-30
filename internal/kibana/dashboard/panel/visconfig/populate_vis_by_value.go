@@ -102,7 +102,7 @@ func seedLensChartPriorIntoBlocks(tfPanel *models.PanelModel, dest *models.LensB
 		} else {
 			dest.RegionMapConfig = nil
 		}
-	case string(kbapi.LegacyMetric):
+	case string(kbapi.KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelTypeLegacyMetric):
 		if prior != nil && prior.LegacyMetricConfig != nil {
 			cpy := *prior.LegacyMetricConfig
 			dest.LegacyMetricConfig = &cpy

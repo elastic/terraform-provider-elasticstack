@@ -56,17 +56,41 @@ func resolveFieldAttrsDataView(s *terraform.State) (*kibanaoapi.Client, string, 
 // helper cannot drift from the space-aware path / payload shape used at runtime.
 func testAccInjectHostHostnameFieldCount(t *testing.T, s *terraform.State) error {
 	t.Helper()
+	return testAccInjectFieldCount(t, s, "host.hostname", 5)
+}
+
+// testAccInjectFieldCount writes a server-side popularity count for the given field, which may be
+// one the Terraform configuration does not manage.
+func testAccInjectFieldCount(t *testing.T, s *terraform.State, field string, count int) error {
+	t.Helper()
 	client, spaceID, viewID, err := resolveFieldAttrsDataView(s)
 	if err != nil {
 		return err
 	}
 	diags := kibanaoapi.UpdateFieldMetadata(context.Background(), client, spaceID, viewID, map[string]any{
-		"host.hostname": map[string]any{"count": 5},
+		field: map[string]any{"count": count},
 	})
 	if diags.HasError() {
-		return fmt.Errorf("inject host.hostname count: %v", diags)
+		return fmt.Errorf("inject %s count: %v", field, diags)
 	}
 	return nil
+}
+
+// testAccCheckFieldAttrsAbsent asserts the field has no entry in field_attrs state.
+func testAccCheckFieldAttrsAbsent(fieldKey string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs := s.RootModule().Resources[testAccFieldAttrsDataViewAddress]
+		if rs == nil {
+			return fmt.Errorf("%s not found in state", testAccFieldAttrsDataViewAddress)
+		}
+		prefix := "data_view.field_attrs." + fieldKey + "."
+		for k := range rs.Primary.Attributes {
+			if strings.HasPrefix(k, prefix) {
+				return fmt.Errorf("unexpected field_attrs entry for %q in state: %s", fieldKey, k)
+			}
+		}
+		return nil
+	}
 }
 
 // testAccCheckFieldAttrsCount matches the flattened state key for a dynamic map entry whose

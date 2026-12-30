@@ -25,7 +25,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -135,6 +140,117 @@ func TestThrottleSetUnknownIfActionsFrequencyConfigured_descriptions(t *testing.
 	t.Parallel()
 	ctx := context.Background()
 	m := throttleSetUnknownIfActionsFrequencyConfigured()
+	assert.NotEmpty(t, m.Description(ctx))
+	assert.NotEmpty(t, m.MarkdownDescription(ctx))
+}
+
+func TestEnabledChanged(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name         string
+		plan, state  types.Bool
+		wantResetted bool
+	}{
+		{"false to false", types.BoolValue(false), types.BoolValue(false), false},
+		{"true to true", types.BoolValue(true), types.BoolValue(true), false},
+		{"false to true", types.BoolValue(true), types.BoolValue(false), true},
+		{"true to false", types.BoolValue(false), types.BoolValue(true), true},
+		{"unknown plan", types.BoolUnknown(), types.BoolValue(true), true},
+		{"unknown plan, unknown state", types.BoolUnknown(), types.BoolUnknown(), true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			assert.Equal(t, tt.wantResetted, enabledChanged(tt.plan, tt.state))
+		})
+	}
+}
+
+func TestScheduledTaskIDSetUnknownIfEnabledChanged_adapter(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	sch := schema.Schema{Attributes: map[string]schema.Attribute{
+		attrEnabled:         schema.BoolAttribute{Optional: true, Computed: true},
+		"scheduled_task_id": schema.StringAttribute{Computed: true},
+	}}
+	objType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{
+		attrEnabled: tftypes.Bool, "scheduled_task_id": tftypes.String,
+	}}
+	raw := func(enabled, taskID tftypes.Value) tftypes.Value {
+		return tftypes.NewValue(objType, map[string]tftypes.Value{attrEnabled: enabled, "scheduled_task_id": taskID})
+	}
+	b := func(v bool) tftypes.Value { return tftypes.NewValue(tftypes.Bool, v) }
+	nullB := tftypes.NewValue(tftypes.Bool, nil)
+	unkB := tftypes.NewValue(tftypes.Bool, tftypes.UnknownValue)
+	id := tftypes.NewValue(tftypes.String, "task-1")
+	nullS := tftypes.NewValue(tftypes.String, nil)
+
+	tests := []struct {
+		name                string
+		config, plan, state tftypes.Value
+		planTaskID          types.String
+		wantUnknown         bool
+	}{
+		{
+			// Config omits enabled; plan and state are both true. A modifier that
+			// read config instead of plan would see null != true and reset.
+			name:       "config omitted, plan and state true stays known",
+			config:     raw(nullB, nullS),
+			plan:       raw(b(true), id),
+			state:      raw(b(true), id),
+			planTaskID: types.StringValue("task-1"),
+		},
+		{
+			name:        "disabled to enabled becomes unknown",
+			config:      raw(b(true), nullS),
+			plan:        raw(b(true), nullS),
+			state:       raw(b(false), nullS),
+			planTaskID:  types.StringNull(),
+			wantUnknown: true,
+		},
+		{
+			name:        "enabled to disabled becomes unknown",
+			config:      raw(b(false), nullS),
+			plan:        raw(b(false), id),
+			state:       raw(b(true), id),
+			planTaskID:  types.StringValue("task-1"),
+			wantUnknown: true,
+		},
+		{
+			name:        "unknown planned enabled becomes unknown",
+			config:      raw(unkB, nullS),
+			plan:        raw(unkB, id),
+			state:       raw(b(true), id),
+			planTaskID:  types.StringValue("task-1"),
+			wantUnknown: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			req := planmodifier.StringRequest{
+				Path:      path.Root("scheduled_task_id"),
+				Config:    tfsdk.Config{Schema: sch, Raw: tt.config},
+				Plan:      tfsdk.Plan{Schema: sch, Raw: tt.plan},
+				State:     tfsdk.State{Schema: sch, Raw: tt.state},
+				PlanValue: tt.planTaskID,
+			}
+			resp := &planmodifier.StringResponse{PlanValue: tt.planTaskID}
+			scheduledTaskIDSetUnknownIfEnabledChanged().PlanModifyString(ctx, req, resp)
+			require.False(t, resp.Diagnostics.HasError(), resp.Diagnostics)
+			assert.Equal(t, tt.wantUnknown, resp.PlanValue.IsUnknown())
+			if !tt.wantUnknown {
+				assert.Equal(t, tt.planTaskID, resp.PlanValue)
+			}
+		})
+	}
+}
+
+func TestScheduledTaskIDSetUnknownIfEnabledChanged_descriptions(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	m := scheduledTaskIDSetUnknownIfEnabledChanged()
 	assert.NotEmpty(t, m.Description(ctx))
 	assert.NotEmpty(t, m.MarkdownDescription(ctx))
 }

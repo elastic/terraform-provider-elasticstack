@@ -37,7 +37,12 @@ func GetAgentPolicy(ctx context.Context, client *Client, id string, spaceID stri
 		return nil, diagutil.FrameworkDiagFromError(err)
 	}
 
-	return kibanaoapi.HandleGetTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.KibanaHTTPAPIsAgentPolicyResponse { return &resp.JSON200.Item })
+	return kibanaoapi.HandleGetTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.KibanaHTTPAPIsAgentPolicyResponse {
+		if resp.JSON200 == nil {
+			return nil
+		}
+		return &resp.JSON200.Item
+	})
 }
 
 const agentPolicyByNamePerPage float32 = 100
@@ -134,7 +139,12 @@ func CreateAgentPolicy(
 			return nil, 0, diagutil.FrameworkDiagFromError(err)
 		}
 
-		result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.KibanaHTTPAPIsAgentPolicyResponse { return &resp.JSON200.Item })
+		result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.KibanaHTTPAPIsAgentPolicyResponse {
+			if resp.JSON200 == nil {
+				return nil
+			}
+			return &resp.JSON200.Item
+		})
 		return result, resp.StatusCode(), diags
 	})
 }
@@ -153,7 +163,12 @@ func UpdateAgentPolicy(
 			return nil, 0, diagutil.FrameworkDiagFromError(err)
 		}
 
-		result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.KibanaHTTPAPIsAgentPolicyResponse { return &resp.JSON200.Item })
+		result, diags := kibanaoapi.HandleMutateTypedResponse(resp.StatusCode(), resp.Body, func() *kbapi.KibanaHTTPAPIsAgentPolicyResponse {
+			if resp.JSON200 == nil {
+				return nil
+			}
+			return &resp.JSON200.Item
+		})
 		return result, resp.StatusCode(), diags
 	})
 }

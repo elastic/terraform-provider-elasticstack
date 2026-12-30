@@ -35,7 +35,12 @@ func GetMaintenanceWindow(ctx context.Context, client *Client, spaceID string, m
 	}
 
 	return HandleGetTypedResponse(resp.StatusCode(), resp.Body,
-		func() *kbapi.GetMaintenanceWindowIdResponse { return resp })
+		func() *kbapi.GetMaintenanceWindowIdResponse {
+			if resp.JSON200 == nil {
+				return nil
+			}
+			return resp
+		})
 }
 
 // CreateMaintenanceWindow creates a new maintenance window.
@@ -46,7 +51,12 @@ func CreateMaintenanceWindow(ctx context.Context, client *Client, spaceID string
 	}
 
 	return HandleMutateTypedResponse(resp.StatusCode(), resp.Body,
-		func() *kbapi.PostMaintenanceWindowResponse { return resp })
+		func() *kbapi.PostMaintenanceWindowResponse {
+			if resp.JSON200 == nil {
+				return nil
+			}
+			return resp
+		})
 }
 
 // UpdateMaintenanceWindow updates an existing maintenance window.

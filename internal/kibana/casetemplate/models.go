@@ -98,12 +98,20 @@ func tagsToList(tags *kbapi.CasesTemplateTags) types.List {
 	return typeutils.StringsToListMust(*tags)
 }
 
+// yamlDefinition wraps a YAML string in the generated string-or-object union.
+// Marshalling a string cannot fail, so the error is discarded.
+func yamlDefinition(yaml string) *kbapi.CasesTemplateWriteRequest_Definition {
+	def := &kbapi.CasesTemplateWriteRequest_Definition{}
+	_ = def.FromCasesTemplateWriteRequestDefinition0(yaml)
+	return def
+}
+
 // toAPIModel builds the create and full-replace update body. Null attributes
 // are omitted, which the API treats as clearing the stored value on update.
 func (m templateModel) toAPIModel() kbapi.CasesTemplateWriteRequest {
 	req := kbapi.CasesTemplateWriteRequest{
 		Owner:       kbapi.CasesOwner(m.Owner.ValueString()),
-		Definition:  m.DefinitionYAML.ValueString(),
+		Definition:  yamlDefinition(m.DefinitionYAML.ValueString()),
 		Name:        typeutils.ValueStringPointer(m.Name),
 		Description: typeutils.ValueStringPointer(m.Description),
 		IsEnabled:   typeutils.OptionalBool(m.IsEnabled),

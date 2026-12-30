@@ -323,6 +323,97 @@ func TestAccResourceDashboardXYChart_layers(t *testing.T) {
 					resource.TestCheckResourceAttrSet("elasticstack_kibana_dashboard.test", "panels.0.vis_config.by_value.xy_chart_config.layers.0.data_layer.y.0.config_json"),
 				),
 			},
+			{
+				// Kibana 9.5.7+/9.6.0 drop breakdown `color` when `collapse_by` is set; a re-plan must stay clean.
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				PlanOnly: true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_color_update"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				Check: checks.TestCheckResourceAttrJSONSubset(
+					"elasticstack_kibana_dashboard.test",
+					"panels.0.vis_config.by_value.xy_chart_config.layers.0.data_layer.breakdown_by_json",
+					`{"collapse_by":"avg","color":{"mapping":[{"color":{"type":"color_code","value":"#6092C0"},"values":["host-b"]}]}}`,
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_color_update"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				PlanOnly: true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_color_removed"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(
+						"elasticstack_kibana_dashboard.test",
+						"panels.0.vis_config.by_value.xy_chart_config.layers.0.data_layer.breakdown_by_json",
+						`{"collapse_by":"avg","column":"host.name","format":{"type":"number"}}`,
+					),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_color_removed"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				PlanOnly: true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_color_empty_mapping"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				Check: checks.TestCheckResourceAttrJSONSubset(
+					"elasticstack_kibana_dashboard.test",
+					"panels.0.vis_config.by_value.xy_chart_config.layers.0.data_layer.breakdown_by_json",
+					`{"collapse_by":"avg","color":{"mode":"categorical","palette":"default","mapping":[]}}`,
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_color_empty_mapping"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				PlanOnly: true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_dsl_terms"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				Check: checks.TestCheckResourceAttrJSONSubset(
+					"elasticstack_kibana_dashboard.test",
+					"panels.0.vis_config.by_value.xy_chart_config.layers.0.data_layer.breakdown_by_json",
+					`{"operation":"terms","fields":["host.name"],"collapse_by":"avg","color":{"mode":"categorical","palette":"kibana_palette","mapping":[]}}`,
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("layers_dsl_terms"),
+				ConfigVariables: config.Variables{
+					"dashboard_title": config.StringVariable(dashboardTitle),
+				},
+				PlanOnly: true,
+			},
 		},
 	})
 }

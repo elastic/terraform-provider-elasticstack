@@ -46,8 +46,6 @@ website/vendor
 /terraform-provider-elasticstack
 dist
 certs
-.ci/.gpg_*
-.ci/.github_*
 .terraform.lock.hcl
 
 # Custom linter performance measurement artifacts.

@@ -796,7 +796,22 @@ func TestAccResourceElasticDefendIntegrationPolicy_policyIDReplace(t *testing.T)
 				ImportStateVerify: true,
 				// description is Optional-only (unmanaged): import starts with a blank
 				// model (all-null), so it stays null even when Kibana has a value.
-				ImportStateVerifyIgnore: []string{"force", "description"},
+				//
+				// The fixture only configures policy.windows. Kibana stores mac and
+				// linux too, and import has no prior state to keep them null, so it
+				// populates them (REQ-020); ImportStateCheck asserts that.
+				ImportStateVerifyIgnore: []string{"force", "description", "policy.mac", "policy.linux"},
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					if len(states) != 1 {
+						return fmt.Errorf("expected 1 imported state, got %d", len(states))
+					}
+					for _, os := range []string{"mac", "linux"} {
+						if states[0].Attributes["policy."+os+".malware.mode"] == "" {
+							return fmt.Errorf("expected policy.%s to be populated after import", os)
+						}
+					}
+					return nil
+				},
 			},
 			{
 				ProtoV6ProviderFactories: acctest.Providers,

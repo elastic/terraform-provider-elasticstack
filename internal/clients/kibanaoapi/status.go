@@ -61,7 +61,9 @@ func GetKibanaStatus(ctx context.Context, client *kbapi.ClientWithResponses) (ve
 		return "", "", fwdiag.Diagnostics{
 			fwdiag.NewErrorDiagnostic(
 				"Failed to get version from Kibana status",
-				"The 'version.number' field was absent or empty in the Kibana status response.",
+				"The 'version.number' field was absent or empty in the Kibana status response. "+
+					"Kibana 9.5.0 and later omit it when the user lacks the Elasticsearch 'monitor' cluster privilege. "+
+					"Grant that privilege to the user or API key configured for Kibana.",
 			),
 		}
 	}

@@ -78,7 +78,15 @@ func (r *elasticDefendIntegrationPolicyResource) Update(ctx context.Context, req
 		return
 	}
 
-	updateReq, diags := buildFinalizeRequest(ctx, &planModel, priorAdvanced, ps)
+	// Fetch the stored policy so OS blocks the configuration leaves out are sent
+	// back as Kibana holds them.
+	storedPolicy, d := fetchStoredPolicyData(ctx, fleetClient, policyID, spaceID)
+	resp.Diagnostics.Append(d...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	updateReq, diags := buildFinalizeRequest(ctx, &planModel, priorAdvanced, storedPolicy, ps)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return

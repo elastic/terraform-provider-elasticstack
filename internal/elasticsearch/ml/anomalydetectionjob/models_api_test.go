@@ -92,6 +92,37 @@ func TestUpdateAPIModel_BuildFromPlan_partialBodyWhenDescriptionChanges(t *testi
 	require.Nil(t, u.AnalysisLimits)
 }
 
+func TestUpdateAPIModel_BuildFromPlan_removedDescriptionSendsEmptyString(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	prior := baselineTFModelForBuildFromPlan(ctx, t)
+
+	plan := prior
+	plan.Description = types.StringNull()
+
+	var u UpdateAPIModel
+	hasChanges, diags := u.BuildFromPlan(ctx, &plan, &prior)
+	require.False(t, diags.HasError(), "%v", diags)
+	require.True(t, hasChanges)
+	require.NotNil(t, u.Description)
+	require.Empty(t, *u.Description)
+}
+
+func TestUpdateAPIModel_BuildFromPlan_unknownDescriptionIsOmitted(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	prior := baselineTFModelForBuildFromPlan(ctx, t)
+
+	plan := prior
+	plan.Description = types.StringUnknown()
+
+	var u UpdateAPIModel
+	hasChanges, diags := u.BuildFromPlan(ctx, &plan, &prior)
+	require.False(t, diags.HasError(), "%v", diags)
+	require.False(t, hasChanges)
+	require.Nil(t, u.Description)
+}
+
 func TestUpdateAPIModel_BuildFromPlan_emptyCustomSettingsSendsEmptyObject(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
