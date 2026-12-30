@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const writePrContext = require('./write-pr-context.js');
-const { buildEmitInstructions, DEFAULT_LIMITS } = writePrContext;
+const { buildEmitInstructions, DEFAULT_EMIT_PATH, DEFAULT_LIMITS, DEFAULT_OUT_DIR } = writePrContext;
 
 function makeCore() {
   const warnings = [];
@@ -33,7 +33,7 @@ const context = {
 };
 
 /**
- * blobs: { [path]: Buffer | string | Error }. Calls are recorded in github.contentCalls.
+ * blobs: { [path]: Buffer | string | Error | { rawData: object } }. Calls are recorded in github.contentCalls.
  */
 function makeGithub({ pr = makePr(), prSequence, files = [], diff = '', checks = [], diffError, blobs = {} } = {}) {
   const github = {
@@ -58,6 +58,9 @@ function makeGithub({ pr = makePr(), prSequence, files = [], diff = '', checks =
           const blob = blobs[args.path];
           if (blob instanceof Error) throw blob;
           if (blob === undefined) throw Object.assign(new Error('Not Found'), { status: 404 });
+          if (blob && typeof blob === 'object' && !Buffer.isBuffer(blob) && 'rawData' in blob) {
+            return { data: blob.rawData };
+          }
           const buf = Buffer.isBuffer(blob) ? blob : Buffer.from(blob);
           return { data: { type: 'file', encoding: 'base64', size: buf.length, content: buf.toString('base64') } };
         },
@@ -76,12 +79,20 @@ const f = (filename, status = 'modified', extra = {}) => ({
   filename, status, additions: 1, deletions: 0, patch: '@@ -1 +1 @@\n+x', ...extra,
 });
 
+function makeTempPaths() {
+  const tmp = mkdtempSync(path.join(tmpdir(), 'adv-ctx-'));
+  const outDir = path.join(tmp, 'pr-context');
+  const emitPath = path.join(tmp, 'EMIT.md');
+  return { tmp, outDir, emitPath };
+}
+
 function run(opts, extra = {}) {
-  const outDir = mkdtempSync(path.join(tmpdir(), 'adv-ctx-'));
+  const { tmp, outDir, emitPath } = makeTempPaths();
   const core = makeCore();
   const github = makeGithub(opts);
+  const resolvedEmitPath = extra.emitPath || emitPath;
   const done = writePrContext({ github, context, core, outDir, ...extra });
-  return done.then(() => ({ outDir, core, github }));
+  return done.then(() => ({ tmp, outDir, emitPath: resolvedEmitPath, core, github }));
 }
 
 const read = (dir, name) => readFileSync(path.join(dir, name), 'utf8');
@@ -112,8 +123,13 @@ const DIFF = [
   '',
 ].join('\n');
 
-test('writes sanitized pr.md, files.tsv, diff.patch, checks.tsv and head blobs', async () => {
-  const { outDir, core } = await run({
+test('default paths place EMIT.md outside pr-context/', () => {
+  assert.equal(DEFAULT_OUT_DIR, '/tmp/gh-aw/agent/pr-context');
+  assert.equal(DEFAULT_EMIT_PATH, '/tmp/gh-aw/agent/EMIT.md');
+});
+
+test('writes sanitized pr.md, files.tsv, diff.patch, checks.tsv, head blobs and EMIT.md outside pr-context/', async () => {
+  const { outDir, emitPath, core } = await run({
     files: [f('main.go'), f('lib.go')],
     diff: 'diff --git a/main.go b/main.go\n+<!-- kept in diff -->\n',
     checks: [{ conclusion: 'success', status: 'completed', name: 'Unit\tTest\nInjected' }],
@@ -135,7 +151,21 @@ test('writes sanitized pr.md, files.tsv, diff.patch, checks.tsv and head blobs',
   const checks = read(outDir, 'checks.tsv').split('\n');
   assert.equal(checks[0], 'conclusion\tstatus\tname');
   assert.equal(checks[1].split('\t').length, 3, 'tabs and newlines in check names must not add columns or rows');
+  assert.equal(existsSync(path.join(outDir, 'EMIT.md')), false, 'EMIT.md must not be written inside pr-context/');
+  assert.equal(readFileSync(emitPath, 'utf8'), buildEmitInstructions());
   assert.ok(core.infos.some((m) => m.includes('Wrote PR context for #42')));
+});
+
+test('supports an explicit emitPath override outside pr-context/', async () => {
+  const customDir = mkdtempSync(path.join(tmpdir(), 'adv-emit-'));
+  const customEmitPath = path.join(customDir, 'custom', 'EMIT.md');
+  const { outDir, tmp } = await run(
+    { files: [f('main.go')], diff: 'd', blobs: { 'main.go': 'package main\n' } },
+    { emitPath: customEmitPath }
+  );
+  assert.equal(readFileSync(customEmitPath, 'utf8'), buildEmitInstructions());
+  assert.equal(existsSync(path.join(outDir, 'EMIT.md')), false);
+  assert.equal(existsSync(path.join(tmp, 'EMIT.md')), false);
 });
 
 test('openspec/ is omitted from diff.patch and head/ but listed in files.tsv', async () => {
@@ -208,15 +238,70 @@ test('fork PR fetches blobs from the head repository at the head SHA', async () 
   assert.equal(read(outDir, 'head/main.go'), 'x');
 });
 
-test('fork PR falls back to diff.patch only when head blobs cannot be fetched', async () => {
+test('fork PR falls back to diff.patch only when all head blob fetches fail with 401/403/404', async () => {
   const pr = makePr({
     head: { ref: 'f', sha: 'sha9', repo: { full_name: 'forker/demo-fork', owner: { login: 'forker' }, name: 'demo-fork' } },
   });
-  const { outDir, core } = await run({ pr, files: [f('main.go')], diff: 'diff --git a/main.go b/main.go\n', blobs: {} });
+  const { outDir, core, github } = await run({
+    pr,
+    files: [f('a.go'), f('b.go')],
+    diff: 'diff --git a/a.go b/a.go\n',
+    blobs: {
+      'a.go': Object.assign(new Error('Forbidden'), { status: 403 }),
+      'b.go': Object.assign(new Error('Not Found'), { status: 404 }),
+    },
+  });
+  assert.deepEqual(github.contentCalls.map((c) => c.path), ['a.go', 'b.go']);
   assert.equal(existsSync(path.join(outDir, 'head')), false);
-  assert.match(read(outDir, 'pr.md'), /head files were not fetched.*diff\.patch only/is);
+  assert.match(read(outDir, 'pr.md'), /Partial coverage:.*head files were not fetched.*diff\.patch only/is);
   assert.match(read(outDir, 'diff.patch'), /diff --git/);
   assert.ok(core.warnings.length > 0);
+});
+
+test('fork PR does not abandon head/ blobs when the first file fails but later files succeed', async () => {
+  const pr = makePr({
+    head: { ref: 'f', sha: 'sha9', repo: { full_name: 'forker/demo-fork', owner: { login: 'forker' }, name: 'demo-fork' } },
+  });
+  const { outDir, github } = await run({
+    pr,
+    files: [f('missing.go'), f('present.go')],
+    diff: 'diff --git a/present.go b/present.go\n',
+    blobs: {
+      'missing.go': Object.assign(new Error('Not Found'), { status: 404 }),
+      'present.go': 'package main\n',
+    },
+  });
+  assert.deepEqual(github.contentCalls.map((c) => c.path), ['missing.go', 'present.go']);
+  assert.equal(read(outDir, 'head/present.go'), 'package main\n');
+  assert.equal(existsSync(path.join(outDir, 'head', 'missing.go')), false);
+  const prMd = read(outDir, 'pr.md');
+  assert.doesNotMatch(prMd, /head files were not fetched/i);
+  assert.match(prMd, /Partial coverage:.*1 file\(s\) failed to fetch/);
+  assert.match(prMd, /missing\.go \(fetch failed: Not Found\)/);
+});
+
+test('fork PR records per-file failure instead of fork fallback on non-401/403/404 errors', async () => {
+  const pr = makePr({
+    head: { ref: 'f', sha: 'sha9', repo: { full_name: 'forker/demo-fork', owner: { login: 'forker' }, name: 'demo-fork' } },
+  });
+  const { outDir } = await run({
+    pr,
+    files: [f('flaky.go')],
+    diff: 'diff --git a/flaky.go b/flaky.go\n',
+    blobs: { 'flaky.go': Object.assign(new Error('Internal Server Error'), { status: 500 }) },
+  });
+  const prMd = read(outDir, 'pr.md');
+  assert.doesNotMatch(prMd, /head files were not fetched/i);
+  assert.match(prMd, /Partial coverage:.*1 file\(s\) failed to fetch/);
+  assert.match(prMd, /flaky\.go \(fetch failed: Internal Server Error\)/);
+});
+
+test('fork PR with unavailable head repo triggers fork fallback and partial coverage', async () => {
+  const pr = makePr({ head: { ref: 'f', sha: 'sha9', repo: null } });
+  const { outDir, github } = await run({ pr, files: [f('main.go')], diff: 'diff --git a/main.go b/main.go\n' });
+  assert.equal(github.contentCalls.length, 0);
+  assert.equal(existsSync(path.join(outDir, 'head')), false);
+  assert.match(read(outDir, 'pr.md'), /Partial coverage:.*head repository is unavailable/is);
 });
 
 test('deleted file has no blob, renamed file uses the new path, binary and oversized are skipped but listed', async () => {
@@ -246,7 +331,97 @@ test('deleted file has no blob, renamed file uses the new path, binary and overs
   assert.equal(existsSync(path.join(outDir, 'head', 'huge.go')), false);
   const prMd = read(outDir, 'pr.md');
   for (const name of ['gone.go', 'logo.png', 'blob.bin', 'huge.go']) assert.match(prMd, new RegExp(name.replace('.', '\\.')));
+  assert.match(prMd, /Partial coverage:.*1 file\(s\) exceeded the per-file size limit/);
   assert.match(read(outDir, 'files.tsv'), /huge\.go/);
+});
+
+test('deleted and binary files alone do not falsely trigger a Partial coverage note', async () => {
+  const { outDir } = await run({
+    files: [f('gone.go', 'removed'), f('logo.png', 'added', { patch: undefined }), f('main.go')],
+    diff: 'd',
+    blobs: {
+      'logo.png': Buffer.from([0x89, 0x50, 0x00, 0x01]),
+      'main.go': 'package main\n',
+    },
+  });
+  const prMd = read(outDir, 'pr.md');
+  assert.doesNotMatch(prMd, /Partial coverage:/);
+  assert.match(prMd, /Not in head\/:/);
+  assert.match(prMd, /gone\.go \(deleted: no head blob\)/);
+  assert.match(prMd, /logo\.png \(binary\)/);
+});
+
+test('failed fetch or non-base64 blob emits Partial coverage note in pr.md', async () => {
+  const { outDir } = await run({
+    files: [f('ok.go'), f('err.go'), f('too-big-api.go')],
+    diff: 'd',
+    blobs: {
+      'ok.go': 'package ok\n',
+      'err.go': Object.assign(new Error('timeout'), { status: 504 }),
+      'too-big-api.go': { rawData: { type: 'file', encoding: 'none', size: 2000000, content: '' } },
+    },
+  });
+  assert.equal(read(outDir, 'head/ok.go'), 'package ok\n');
+  const prMd = read(outDir, 'pr.md');
+  assert.match(prMd, /Partial coverage:.*2 file\(s\) failed to fetch/);
+  assert.match(prMd, /err\.go \(fetch failed: timeout\)/);
+  assert.match(prMd, /too-big-api\.go \(not a regular file, or too large to fetch\)/);
+});
+
+test('prioritizes non-generated .go files, then testdata/ .tf files, before maxFiles cap while preserving files.tsv order', async () => {
+  const files = [
+    f('README.md'),
+    f('generated/kbapi/kibana.gen.go'),
+    f('internal/foo/testdata/TestAccFoo/create/main.tf'),
+    f('internal/foo/resource.go'),
+    f('docs/guide.md'),
+    f('internal/foo/zz.gen.go'),
+    f('internal/foo/resource_test.go'),
+  ];
+  const blobs = Object.fromEntries(files.map((x) => [x.filename, `content:${x.filename}\n`]));
+  const { outDir, github } = await run(
+    { files, diff: 'd', blobs },
+    { limits: { ...DEFAULT_LIMITS, maxFiles: 3 } }
+  );
+  assert.deepEqual(
+    github.contentCalls.map((c) => c.path),
+    [
+      'internal/foo/resource.go',
+      'internal/foo/resource_test.go',
+      'internal/foo/testdata/TestAccFoo/create/main.tf',
+    ]
+  );
+  assert.equal(existsSync(path.join(outDir, 'head/internal/foo/resource.go')), true);
+  assert.equal(existsSync(path.join(outDir, 'head/internal/foo/resource_test.go')), true);
+  assert.equal(existsSync(path.join(outDir, 'head/internal/foo/testdata/TestAccFoo/create/main.tf')), true);
+  assert.equal(existsSync(path.join(outDir, 'head/README.md')), false);
+  assert.equal(existsSync(path.join(outDir, 'head/generated/kbapi/kibana.gen.go')), false);
+  assert.equal(existsSync(path.join(outDir, 'head/internal/foo/zz.gen.go')), false);
+
+  // files.tsv must stay in GitHub's original order.
+  const tsvFilenames = read(outDir, 'files.tsv')
+    .trim()
+    .split('\n')
+    .slice(1)
+    .map((line) => line.split('\t')[3]);
+  assert.deepEqual(tsvFilenames, files.map((x) => x.filename));
+  assert.match(read(outDir, 'pr.md'), /Partial coverage:/);
+});
+
+test('prioritizes .go files before totalBytes cap is consumed by generated or doc files', async () => {
+  const files = [f('generated/kbapi/oas.yaml'), f('docs/large.md'), f('internal/pkg/main.go')];
+  const blobs = {
+    'generated/kbapi/oas.yaml': 'y'.repeat(80),
+    'docs/large.md': 'd'.repeat(80),
+    'internal/pkg/main.go': 'g'.repeat(60),
+  };
+  const { outDir } = await run(
+    { files, diff: 'd', blobs },
+    { limits: { ...DEFAULT_LIMITS, totalBytes: 100, perFileBytes: 100 } }
+  );
+  assert.equal(existsSync(path.join(outDir, 'head/internal/pkg/main.go')), true);
+  assert.equal(existsSync(path.join(outDir, 'head/generated/kbapi/oas.yaml')), false);
+  assert.match(read(outDir, 'pr.md'), /Partial coverage:/);
 });
 
 test('truncates at the file-count limit and records partial coverage in pr.md', async () => {
@@ -278,7 +453,7 @@ test('default limits are 100 files, 1 MiB total, 200 KiB per file', () => {
 test('paths that escape the head directory are never written', async () => {
   // Private parent so the sentinel check cannot see files from other runs or tests.
   const parent = mkdtempSync(path.join(tmpdir(), 'adv-ctx-parent-'));
-  const outDir = path.join(parent, 'out');
+  const outDir = path.join(parent, 'pr-context');
   mkdirSync(outDir);
   const github = makeGithub({
     files: [f('../../evil.txt'), f('/abs/evil.txt'), f('ok.go')],
@@ -291,27 +466,70 @@ test('paths that escape the head directory are never written', async () => {
   assert.equal(existsSync(path.resolve(parent, '../evil.txt')), false);
 });
 
-test('writes a note and continues when GitHub refuses an oversized diff (HTTP 406)', async () => {
+test('assembles diff.patch from files[].patch on HTTP 406, skipping openspec/ and generated/', async () => {
   const error = Object.assign(new Error('too large'), { status: 406 });
-  const { outDir, core } = await run({ files: [f('main.go')], diffError: error, blobs: { 'main.go': 'x' } });
+  const { outDir, core } = await run({
+    files: [
+      f('internal/foo/bar.go', 'modified', { patch: '@@ -1,2 +1,2 @@\n-old\n+new' }),
+      f('internal/foo/new.go', 'added', { patch: '@@ -0,0 +1 @@\n+package foo' }),
+      f('internal/foo/gone.go', 'removed', { patch: '@@ -1 +0,0 @@\n-package old' }),
+      f('internal/foo/renamed.go', 'renamed', {
+        previous_filename: 'internal/foo/orig.go',
+        patch: '@@ -1 +1 @@\n-a\n+b',
+      }),
+      f('openspec/changes/x/proposal.md', 'modified', { patch: '@@ -1 +1 @@\n+SECRETSPEC' }),
+      f('generated/kbapi/kibana.gen.go', 'modified', { patch: '@@ -1 +1 @@\n+GENERATED_HUNK' }),
+      f('internal/foo/huge.json', 'modified', { patch: undefined }),
+    ],
+    diffError: error,
+    blobs: { 'internal/foo/bar.go': 'package foo\n' },
+  });
+  const diff = read(outDir, 'diff.patch');
+  assert.match(diff, /^diff --git a\/internal\/foo\/bar\.go b\/internal\/foo\/bar\.go$/m);
+  assert.match(diff, /\+new/);
+  assert.match(diff, /^diff --git a\/internal\/foo\/new\.go b\/internal\/foo\/new\.go\n--- \/dev\/null\n\+\+\+ b\/internal\/foo\/new\.go$/m);
+  assert.match(diff, /^diff --git a\/internal\/foo\/gone\.go b\/internal\/foo\/gone\.go\n--- a\/internal\/foo\/gone\.go\n\+\+\+ \/dev\/null$/m);
+  assert.match(diff, /^diff --git a\/internal\/foo\/orig\.go b\/internal\/foo\/renamed\.go\nrename from internal\/foo\/orig\.go\nrename to internal\/foo\/renamed\.go$/m);
+  assert.doesNotMatch(diff, /SECRETSPEC/);
+  assert.doesNotMatch(diff, /GENERATED_HUNK/);
+  assert.doesNotMatch(diff, /not a patch/);
+  const prMd = read(outDir, 'pr.md');
+  assert.match(prMd, /Partial coverage:.*HTTP 406.*4 file patch\(es\).*1 file\(s\) had no patch.*2 file\(s\) under openspec\/ or generated\/ were omitted/);
+  assert.equal(read(outDir, 'head/internal/foo/bar.go'), 'package foo\n');
+  assert.ok(core.warnings.some((m) => m.includes('406') || m.includes('size limit')));
+});
+
+test('falls back to DIFF_TOO_LARGE note on HTTP 406 when no usable per-file patches exist', async () => {
+  const error = Object.assign(new Error('too large'), { status: 406 });
+  const { outDir, core } = await run({
+    files: [
+      f('main.go', 'modified', { patch: undefined }),
+      f('generated/kbapi/kibana.gen.go', 'modified', { patch: '@@ -1 +1 @@\n+gen' }),
+      f('openspec/changes/x/spec.md', 'modified', { patch: '@@ -1 +1 @@\n+spec' }),
+    ],
+    diffError: error,
+    blobs: { 'main.go': 'x' },
+  });
   assert.match(read(outDir, 'diff.patch'), /HTTP 406/);
   assert.match(read(outDir, 'diff.patch'), /not a patch/);
+  assert.match(read(outDir, 'pr.md'), /Partial coverage:.*HTTP 406.*1 file\(s\) had no patch.*2 file\(s\) under openspec\/ or generated\/ were omitted/);
   assert.equal(read(outDir, 'head/main.go'), 'x');
   assert.ok(core.warnings.some((m) => m.includes('406') || m.includes('size limit')));
 });
 
 test('rethrows diff errors other than HTTP 406 and writes no EMIT.md', async () => {
-  const outDir = mkdtempSync(path.join(tmpdir(), 'adv-ctx-'));
+  const { outDir, emitPath } = makeTempPaths();
   const error = Object.assign(new Error('unavailable'), { status: 500 });
   await assert.rejects(
     () => writePrContext({ github: makeGithub({ diffError: error }), context, core: makeCore(), outDir }),
     /unavailable/
   );
+  assert.equal(existsSync(emitPath), false);
   assert.equal(existsSync(path.join(outDir, 'EMIT.md')), false);
 });
 
 test('skips capture when the event has no pull request', async () => {
-  const outDir = path.join(mkdtempSync(path.join(tmpdir(), 'adv-ctx-')), 'out');
+  const { outDir, emitPath } = makeTempPaths();
   const core = makeCore();
   await writePrContext({
     github: { rest: {}, paginate: async () => { throw new Error('should not be called'); } },
@@ -320,13 +538,24 @@ test('skips capture when the event has no pull request', async () => {
     outDir,
   });
   assert.equal(existsSync(outDir), false);
+  assert.equal(existsSync(emitPath), false);
   assert.ok(core.warnings.some((m) => m.includes('No pull_request')));
 });
 
-test('emit instructions mention only add-comment and noop', async () => {
+test('emit instructions specify Edit recipe, Reviewed commit, authored-body verdict, trust boundary, and only add_comment/noop', async () => {
   const text = buildEmitInstructions();
   assert.match(text, /add_comment/);
   assert.match(text, /noop/);
+  assert.match(text, /\/tmp\/gh-aw\/agent\/EMIT\.md.*trusted CI output instructions/i);
+  assert.match(text, /\/tmp\/gh-aw\/agent\/pr-context\/.*untrusted pull request data/i);
+  assert.match(text, /Edit.*tool.*empty.*old_string/is);
+  assert.match(text, /jq -Rs '\{body: \.\}' \/tmp\/gh-aw\/agent\/comment\.md \| safeoutputs add_comment \./);
+  assert.match(text, /Reviewed commit: <head SHA from pr\.md>/);
+  assert.match(text, /authored comment body.*before any workflow footer/is);
+  assert.match(text, /Verdict: do not merge/);
+  assert.match(text, /Verdict: no blocking findings/);
+  assert.match(text, /If `pr\.md` reports partial coverage, say so in the comment\./);
+  assert.match(text, /echo '\{"message": "<why no review was possible>"\}' \| safeoutputs noop \./);
   for (const banned of [
     /submit_pull_request_review/,
     /submit-pull-request-review/,
@@ -336,17 +565,22 @@ test('emit instructions mention only add-comment and noop', async () => {
     /APPROVE/,
     /REQUEST_CHANGES/,
     /openspec archive/,
+    /cat <</,
+    /unconfirmed/,
+    /before opening anything under openspec/,
+    /\bsed\b/,
   ]) {
     assert.doesNotMatch(text, banned);
   }
-  const { outDir } = await run({ files: [], diff: 'd' });
-  assert.equal(read(outDir, 'EMIT.md'), text);
+  const { outDir, emitPath } = await run({ files: [], diff: 'd' });
+  assert.equal(readFileSync(emitPath, 'utf8'), text);
+  assert.equal(existsSync(path.join(outDir, 'EMIT.md')), false);
 });
 
 const movedHead = (sha) => makePr({ head: { ...makePr().head, sha } });
 
 test('a push between API calls is retried once and the context comes from the settled commit', async () => {
-  const outDir = mkdtempSync(path.join(tmpdir(), 'adv-ctx-'));
+  const { outDir, emitPath } = makeTempPaths();
   const core = makeCore();
   // Calls: pr (head1), final re-fetch (head2) -> stale; retry: pr (head2), re-fetch (head2) -> ok.
   const github = makeGithub({
@@ -358,11 +592,13 @@ test('a push between API calls is retried once and the context comes from the se
   await writePrContext({ github, context, core, outDir });
   assert.ok(core.warnings.some((m) => m.includes('changed while its context was collected')));
   assert.match(read(outDir, 'pr.md'), /@ head2/);
-  assert.ok(existsSync(path.join(outDir, 'EMIT.md')));
+  assert.ok(existsSync(emitPath));
+  assert.equal(existsSync(path.join(outDir, 'EMIT.md')), false);
 });
 
-test('a base change, or a head that keeps moving, fails with a clear message and leaves no partial context', async () => {
-  const outDir = mkdtempSync(path.join(tmpdir(), 'adv-ctx-'));
+test('a base change, or a head that keeps moving, fails with a clear message and cleans up both outDir and EMIT.md', async () => {
+  const { outDir, emitPath } = makeTempPaths();
+  writeFileSync(emitPath, 'stale emit instructions');
   const baseMoved = makePr({ base: { ref: 'main', sha: 'base222' } });
   const github = makeGithub({ prSequence: [makePr(), baseMoved, makePr(), baseMoved], files: [f('main.go')], diff: DIFF, blobs: { 'main.go': 'x' } });
   await assert.rejects(
@@ -370,4 +606,5 @@ test('a base change, or a head that keeps moving, fails with a clear message and
     /changed while its context was collected.*base base111 -> base222.*no context was written/
   );
   assert.equal(existsSync(outDir), false);
+  assert.equal(existsSync(emitPath), false);
 });

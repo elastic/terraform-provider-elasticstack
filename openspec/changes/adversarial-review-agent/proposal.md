@@ -2,30 +2,43 @@
 
 ## Why
 
-`verify-openspec` and the other reviewers (Libra, Copilot) mostly check code against the OpenSpec
-change that produced it. When one agent wrote both code and spec, the two can agree and both be wrong.
-Issue #5645 asks for a bare-bones reviewer that assumes the code is wrong and does not start from the spec.
+`verify-openspec` and other spec-driven reviewers check code against the OpenSpec change that
+produced it. When one agent writes both code and spec, the two can agree and both be wrong. Issue
+#5645 asks for an independent reviewer that audits changed code directly rather than starting from
+the spec.
 
 ## What Changes
 
-- Add a label-triggered GitHub Agentic Workflow, `adversarial-review`, independent of `verify-openspec`.
-  It runs only when a maintainer adds the `adversarial-review` label, using the same trigger,
-  label-verification and label-removal pattern as `openspec-verify-label`. It does not run on
-  `pull_request` `opened` or `synchronize`.
-- The agent assumes the code is wrong and checks: a regression test when the PR describes itself as a fix (the exact assertion that would fail without the fix; a pass is reported as unconfirmed until #5642 / PR #5649 lands),
-  idiomatic Go, idiomatic Terraform provider, and idiomatic for this repository (citing the rule or file). It reports a finding only with a concrete failing behaviour, and otherwise stays silent. Anything a linter catches is skipped. The prompt is deliberately short (about 150 words); this is an experiment that may be removed or replaced depending on the measured quality of its output (task 4.3 pilot).
-- The agent is prompted to write its findings before it reads anything under `openspec/`, which is also omitted from the pre-fetched context (best effort, not a sandbox). It runs on a non-Anthropic model with read-only tools and treats all PR content as untrusted data.
-- It posts one comment with its findings and a verdict string.
+- Add a label-triggered GitHub Agentic Workflow, `adversarial-review`, independent of
+  `verify-openspec`. It runs only when an authorized maintainer adds the `adversarial-review` label,
+  using `pull_request_target` `[labeled]` with deterministic `verify_label` and
+  `remove_trigger_label` steps (gating label removal on both `label_verified` and
+  `check_membership.is_team_member`). It does not run on `pull_request` `opened` or `synchronize`.
+- Run a focused, empirically grounded **Terraform Provider specialist** prompt auditing four failure
+  modes: (1) plan/state drift and lifecycle, (2) schema modeling and immutability, (3) Stack
+  version, Serverless, and write safety, and (4) provider test fidelity beyond `regression-proof`
+  CI. The agent loads two repo-native skills (`.agents/skills/elastic-provider-resources/SKILL.md`
+  and `.agents/skills/elastic-provider-tests/SKILL.md`), compares with
+  `dev-docs/high-level/coding-standards.md` and the closest existing resource, and self-refutes
+  candidate findings before posting. Pre-existing issues, CI status, waived rules (`//nolint`),
+  `.golangci.yaml` checks, summaries, praise, and "please verify" comments are skipped.
+- Pre-fetch PR context into `/tmp/gh-aw/agent/pr-context/` (omitting `openspec/` from `diff.patch`
+  and `head/`) and write trusted posting instructions to `/tmp/gh-aw/agent/EMIT.md` outside
+  `pr-context/`, using an `Edit`-based recipe for `/tmp/gh-aw/agent/comment.md` (no `cat` heredoc,
+  no `sed`). The agent runs on a non-Anthropic model (`openai/gpt-6.1-sol`) with read-only tools and
+  treats all of `pr-context/` as untrusted data.
+- Post one comment with `BUG` and `CONCERN` (at most 3) findings and an authored-body verdict string
+  (`Verdict: do not merge` or `Verdict: no blocking findings`).
 
-**Approval is out of scope.** The agent cannot approve: it is comment-only, submits no approving or
-blocking review, and does not archive or push. `verify-openspec` and the existing auto-approve job are
-not modified. A follow-up will fold this agent into Libra.
+**Approval is out of scope.** This workflow is a comment-only pilot before graduating the specialist
+prompt into Libra: it submits no approving or blocking review, and does not archive or push.
+`verify-openspec` and the existing auto-approve job are not modified.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `ci-aw-adversarial-review`: label-triggered, comment-only adversarial PR review.
+- `ci-aw-adversarial-review`: label-triggered, comment-only Terraform Provider specialist PR review.
 
 ### Modified Capabilities
 
@@ -33,8 +46,10 @@ None. `ci-aw-openspec-verification` is unchanged.
 
 ## Impact
 
-- New `.github/workflows/adversarial-review.md` and compiled `.lock.yml`, plus a new `adversarial-review`
-  label created by a maintainer.
-- Pre-fetch of PR diff and CI evidence follows the `openspec-verify-label` agent-job step pattern.
-- Short note in `dev-docs/high-level/code-review.md`.
-- This pull request changes only `openspec/changes/adversarial-review-agent/`.
+- New `.github/workflows/adversarial-review.md` and compiled `.lock.yml`, plus a new
+  `adversarial-review` label created by a maintainer.
+- Pre-fetch and label scripts under `.github/scripts/workflows/adversarial-review/` and contract
+  tests under `.github/scripts/workflows/lib/adversarial-review.test.mjs`.
+- Two repo-native skills under `.agents/skills/elastic-provider-resources/` and
+  `.agents/skills/elastic-provider-tests/` (replacing vendored HashiCorp skills).
+- Documentation in `dev-docs/high-level/code-review.md`.
