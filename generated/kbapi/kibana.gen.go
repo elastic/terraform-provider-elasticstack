@@ -37166,6 +37166,27 @@ func (e GetWorkflowsWorkflowExecutionsParamsExecutionTypes) Valid() bool {
 	}
 }
 
+// Defines values for GetWorkflowsWorkflowExecutionsParamsRunAsMode.
+const (
+	GetWorkflowsWorkflowExecutionsParamsRunAsModeInitiator      GetWorkflowsWorkflowExecutionsParamsRunAsMode = "initiator"
+	GetWorkflowsWorkflowExecutionsParamsRunAsModeOwner          GetWorkflowsWorkflowExecutionsParamsRunAsMode = "owner"
+	GetWorkflowsWorkflowExecutionsParamsRunAsModeServiceAccount GetWorkflowsWorkflowExecutionsParamsRunAsMode = "service_account"
+)
+
+// Valid indicates whether the value is a known member of the GetWorkflowsWorkflowExecutionsParamsRunAsMode enum.
+func (e GetWorkflowsWorkflowExecutionsParamsRunAsMode) Valid() bool {
+	switch e {
+	case GetWorkflowsWorkflowExecutionsParamsRunAsModeInitiator:
+		return true
+	case GetWorkflowsWorkflowExecutionsParamsRunAsModeOwner:
+		return true
+	case GetWorkflowsWorkflowExecutionsParamsRunAsModeServiceAccount:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetWorkflowsWorkflowExecutionsParamsCollapse.
 const (
 	GetWorkflowsWorkflowExecutionsParamsCollapseConcurrencyGroupKey GetWorkflowsWorkflowExecutionsParamsCollapse = "concurrencyGroupKey"
@@ -37289,6 +37310,27 @@ func (e GetWorkflowsWorkflowWorkflowidExecutionsParamsExecutionTypes) Valid() bo
 	case GetWorkflowsWorkflowWorkflowidExecutionsParamsExecutionTypesProduction:
 		return true
 	case GetWorkflowsWorkflowWorkflowidExecutionsParamsExecutionTypesTest:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsMode.
+const (
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsModeInitiator      GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsMode = "initiator"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsModeOwner          GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsMode = "owner"
+	GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsModeServiceAccount GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsMode = "service_account"
+)
+
+// Valid indicates whether the value is a known member of the GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsMode enum.
+func (e GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsMode) Valid() bool {
+	switch e {
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsModeInitiator:
+		return true
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsModeOwner:
+		return true
+	case GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsModeServiceAccount:
 		return true
 	default:
 		return false
@@ -41359,7 +41401,7 @@ type KibanaHTTPAPIsSLOGlobalSettingsResponse_SliIndexRounding struct {
 	// Rounding The period covered by each dated SLI index
 	Rounding KibanaHTTPAPIsSLOGlobalSettingsResponseSliIndexRoundingRounding `json:"rounding"`
 
-	// Schedule The rounding schedule applied to the SLI data of every SLO, oldest segment first, or null when it was not created yet. A segment in effect never changes: a saved rounding applies from the next UTC day, or replaces the rounding of the pending segment when there is one.
+	// Schedule The rounding schedule applied to the SLI data of every SLO, oldest segment first, or null when it was not created yet. A segment in effect never changes: a saved rounding applies from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or replaces the rounding of a pending segment that starts at least 5 minutes later.
 	Schedule *[]struct {
 		// From The first @timestamp routed with this rounding, or null for the first segment
 		From *time.Time `json:"from,omitempty"`
@@ -60765,7 +60807,7 @@ type KibanaHTTPAPIsVisCategoricalColorMapping struct {
 	} `json:"mapping"`
 	Mode KibanaHTTPAPIsVisCategoricalColorMappingMode `json:"mode"`
 
-	// Palette Color palette name. Accepted values: 'default', 'elastic_line_optimized', 'severity', 'eui_amsterdam', 'kibana_v7_legacy', 'elastic_brand_2023'. Defaults to `default`.
+	// Palette Color palette name. Accepted values: 'default' (12 colors, alias 'elastic_12'), 'elastic_lines' (12-color line chart default, alias 'elastic_lines_12'), 'severity', 'eui_amsterdam', 'kibana_v7_legacy', 'elastic_brand_2023'. Legacy 10-color palettes kept for compatibility: 'elastic_10', 'elastic_line_optimized' (alias 'elastic_lines_10'). Defaults to `default`.
 	Palette string `json:"palette"`
 
 	// Unassigned The color to use for unassigned values.
@@ -60888,7 +60930,7 @@ type KibanaHTTPAPIsVisColorFromPalette struct {
 	// Index The index of the color in the palette.
 	Index float32 `json:"index"`
 
-	// Palette Color palette name. Accepted values: 'default', 'elastic_line_optimized', 'severity', 'eui_amsterdam', 'kibana_v7_legacy', 'elastic_brand_2023'. Defaults to `default`.
+	// Palette Color palette name. Accepted values: 'default' (12 colors, alias 'elastic_12'), 'elastic_lines' (12-color line chart default, alias 'elastic_lines_12'), 'severity', 'eui_amsterdam', 'kibana_v7_legacy', 'elastic_brand_2023'. Legacy 10-color palettes kept for compatibility: 'elastic_10', 'elastic_line_optimized' (alias 'elastic_lines_10'). Defaults to `default`.
 	Palette *string                               `json:"palette,omitempty"`
 	Type    KibanaHTTPAPIsVisColorFromPaletteType `json:"type"`
 }
@@ -62544,7 +62586,7 @@ type KibanaHTTPAPIsVisGradientColorMapping struct {
 	} `json:"mapping,omitempty"`
 	Mode KibanaHTTPAPIsVisGradientColorMappingMode `json:"mode"`
 
-	// Palette Color palette name. Accepted values: 'default', 'elastic_line_optimized', 'severity', 'eui_amsterdam', 'kibana_v7_legacy', 'elastic_brand_2023'. Defaults to `default`.
+	// Palette Color palette name. Accepted values: 'default' (12 colors, alias 'elastic_12'), 'elastic_lines' (12-color line chart default, alias 'elastic_lines_12'), 'severity', 'eui_amsterdam', 'kibana_v7_legacy', 'elastic_brand_2023'. Legacy 10-color palettes kept for compatibility: 'elastic_10', 'elastic_line_optimized' (alias 'elastic_lines_10'). Defaults to `default`.
 	Palette string `json:"palette"`
 
 	// Sort Sort direction
@@ -63269,7 +63311,7 @@ type KibanaHTTPAPIsVisMetricCompareToBaseline struct {
 	// Icon When `true`, displays the icon for the secondary value.
 	Icon *bool `json:"icon,omitempty"`
 
-	// Palette Color palette name. Accepted values: 'default', 'elastic_line_optimized', 'severity', 'eui_amsterdam', 'kibana_v7_legacy', 'elastic_brand_2023'. Defaults to `default`.
+	// Palette Color palette name for the secondary metric trend. Accepted values: 'compare_to', 'compare_to_reversed', 'complementary', 'temperature'.
 	Palette *string                                    `json:"palette,omitempty"`
 	To      KibanaHTTPAPIsVisMetricCompareToBaselineTo `json:"to"`
 
@@ -63285,7 +63327,7 @@ type KibanaHTTPAPIsVisMetricCompareToPrimary struct {
 	// Icon When `true`, displays the icon for the secondary value.
 	Icon *bool `json:"icon,omitempty"`
 
-	// Palette Color palette name. Accepted values: 'default', 'elastic_line_optimized', 'severity', 'eui_amsterdam', 'kibana_v7_legacy', 'elastic_brand_2023'. Defaults to `default`.
+	// Palette Color palette name for the secondary metric trend. Accepted values: 'compare_to', 'compare_to_reversed', 'complementary', 'temperature'.
 	Palette *string                                   `json:"palette,omitempty"`
 	To      KibanaHTTPAPIsVisMetricCompareToPrimaryTo `json:"to"`
 
@@ -90205,7 +90247,7 @@ type PostAgentBuilderAgentsJSONBody struct {
 
 		// Approvals Auto-approval defaults applied to every run of this agent.
 		Approvals *struct {
-			// AutoApprovedApis Destructive Elasticsearch or Kibana APIs this agent may call without a user confirmation, keyed by backend.
+			// AutoApprovedApis Elasticsearch and Kibana write APIs that this agent can call without asking for confirmation. A write API creates, modifies, or deletes data.
 			AutoApprovedApis *struct {
 				// Elasticsearch Elasticsearch APIs pre-approved for every run of this agent. Each entry is an exact identifier formed from the namespace and name (for example `indices.create`), a namespace wildcard (for example `indices.*`), or `*` for every Elasticsearch API. Entries are not checked against the known APIs, and one that matches no API has no effect.
 				Elasticsearch *[]string `json:"elasticsearch,omitempty"`
@@ -90306,7 +90348,7 @@ type PutAgentBuilderAgentsIdJSONBody struct {
 
 		// Approvals Auto-approval defaults applied to every run of this agent.
 		Approvals *struct {
-			// AutoApprovedApis Destructive Elasticsearch or Kibana APIs this agent may call without a user confirmation, keyed by backend.
+			// AutoApprovedApis Elasticsearch and Kibana write APIs that this agent can call without asking for confirmation. A write API creates, modifies, or deletes data.
 			AutoApprovedApis *struct {
 				// Elasticsearch Elasticsearch APIs pre-approved for every run of this agent. Each entry is an exact identifier formed from the namespace and name (for example `indices.create`), a namespace wildcard (for example `indices.*`), or `*` for every Elasticsearch API. Entries are not checked against the known APIs, and one that matches no API has no effect.
 				Elasticsearch *[]string `json:"elasticsearch,omitempty"`
@@ -90949,7 +90991,7 @@ type PostAgentBuilderToolsJSONBodyType string
 type PostAgentBuilderToolsExecuteJSONBody struct {
 	// Approvals Actions the tool run may take that would otherwise need a live user to approve them. Applies to this run and any sub-agents it spawns.
 	Approvals *struct {
-		// AutoApprovedApis Destructive Elasticsearch or Kibana APIs the tool may call without a user confirmation, keyed by backend. A tool run has no live user to answer the confirmation prompt, so a destructive API is refused unless it is listed here.
+		// AutoApprovedApis Elasticsearch and Kibana write APIs that this tool run can call. A write API creates, modifies, or deletes data. A tool run cannot ask for confirmation, so it refuses any write API that is not listed.
 		AutoApprovedApis *struct {
 			// Elasticsearch Elasticsearch APIs pre-approved for this run. Each entry is an exact identifier formed from the namespace and name (for example `indices.create`), a namespace wildcard (for example `indices.*`), or `*` for every Elasticsearch API.
 			Elasticsearch *[]string `json:"elasticsearch,omitempty"`
@@ -92338,7 +92380,7 @@ type PostContextEngineAiIndexQueryJSONBody struct {
 	// Limit Maximum rows to return. Defaults to 100; a trailing `LIMIT` in the query is capped to this value.
 	Limit *float32 `json:"limit,omitempty"`
 
-	// Params Values for `?name` placeholders in the query.
+	// Params Values for `?name` placeholders in the query. At most 100 entries, with keys of up to 256 characters and string values of up to 4096 characters.
 	Params *map[string]PostContextEngineAiIndexQueryJSONBody_Params_AdditionalProperties `json:"params,omitempty"`
 
 	// Query The ES|QL query to run. Its FROM decides which Elasticsearch indices are read (normally `ai-index-*`); the server adds the space filter and a row limit.
@@ -97965,7 +98007,7 @@ type GetSloGlobalSettingsOpJSONBody1 = any
 
 // UpdateSloGlobalSettingsOpJSONBody defines body for UpdateSloGlobalSettingsOp for application/json ContentType.
 type UpdateSloGlobalSettingsOpJSONBody struct {
-	// SliIndexRounding The SLI index rounding settings. The request replaces the whole block. A change applies from the next UTC day, or from the start of the pending schedule segment when there is one.
+	// SliIndexRounding The SLI index rounding settings. The request replaces the whole block. A change applies from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or from the start of the pending schedule segment when it starts at least 5 minutes later.
 	SliIndexRounding *struct {
 		// Rounding The period covered by each dated SLI index
 		Rounding UpdateSloGlobalSettingsOpJSONBodySliIndexRoundingRounding `json:"rounding"`
@@ -104816,6 +104858,15 @@ type GetWorkflowsWorkflowExecutionsParams struct {
 	// ExecutionTypes Filter by execution type.
 	ExecutionTypes *[]GetWorkflowsWorkflowExecutionsParamsExecutionTypes `form:"executionTypes,omitempty" json:"executionTypes,omitempty"`
 
+	// RanAsProfileUid Profile UID of the user whose permissions the execution used.
+	RanAsProfileUid *string `form:"ranAsProfileUid,omitempty" json:"ranAsProfileUid,omitempty"`
+
+	// RanAsServiceAccountId Filter by the ID of the service account the execution ran as, as set in `settings.run_as`. Includes accounts inherited from a parent workflow. For the ID format, refer to [Run a workflow as a service account](https://www.elastic.co/docs/explore-analyze/workflows/authoring-techniques/run-workflow-as-service-account#assign-workflow-service-account).
+	RanAsServiceAccountId *string `form:"ranAsServiceAccountId,omitempty" json:"ranAsServiceAccountId,omitempty"`
+
+	// RunAsMode Filter by whose permissions the execution used: `owner` for the workflow owner, `initiator` for the user who started the execution, or `service_account`. Executions that used neither their own nor an inherited `settings.run_as` don't match any value.
+	RunAsMode *GetWorkflowsWorkflowExecutionsParamsRunAsMode `form:"runAsMode,omitempty" json:"runAsMode,omitempty"`
+
 	// ExecutedBy Filter by the user who triggered the execution.
 	ExecutedBy *[]string `form:"executedBy,omitempty" json:"executedBy,omitempty"`
 
@@ -104858,6 +104909,9 @@ type GetWorkflowsWorkflowExecutionsParamsStatuses string
 
 // GetWorkflowsWorkflowExecutionsParamsExecutionTypes defines parameters for GetWorkflowsWorkflowExecutions.
 type GetWorkflowsWorkflowExecutionsParamsExecutionTypes string
+
+// GetWorkflowsWorkflowExecutionsParamsRunAsMode defines parameters for GetWorkflowsWorkflowExecutions.
+type GetWorkflowsWorkflowExecutionsParamsRunAsMode string
 
 // GetWorkflowsWorkflowExecutionsParamsCollapse defines parameters for GetWorkflowsWorkflowExecutions.
 type GetWorkflowsWorkflowExecutionsParamsCollapse string
@@ -104906,6 +104960,15 @@ type GetWorkflowsWorkflowWorkflowidExecutionsParams struct {
 	// ExecutionTypes Filter by execution type.
 	ExecutionTypes *[]GetWorkflowsWorkflowWorkflowidExecutionsParamsExecutionTypes `form:"executionTypes,omitempty" json:"executionTypes,omitempty"`
 
+	// RanAsProfileUid Profile UID of the user whose permissions the execution used.
+	RanAsProfileUid *string `form:"ranAsProfileUid,omitempty" json:"ranAsProfileUid,omitempty"`
+
+	// RanAsServiceAccountId Filter by the ID of the service account the execution ran as, as set in `settings.run_as`. Includes accounts inherited from a parent workflow. For the ID format, refer to [Run a workflow as a service account](https://www.elastic.co/docs/explore-analyze/workflows/authoring-techniques/run-workflow-as-service-account#assign-workflow-service-account).
+	RanAsServiceAccountId *string `form:"ranAsServiceAccountId,omitempty" json:"ranAsServiceAccountId,omitempty"`
+
+	// RunAsMode Filter by whose permissions the execution used: `owner` for the workflow owner, `initiator` for the user who started the execution, or `service_account`. Executions that used neither their own nor an inherited `settings.run_as` don't match any value.
+	RunAsMode *GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsMode `form:"runAsMode,omitempty" json:"runAsMode,omitempty"`
+
 	// ExecutedBy Filter by the user who triggered the execution.
 	ExecutedBy *[]string `form:"executedBy,omitempty" json:"executedBy,omitempty"`
 
@@ -104951,6 +105014,9 @@ type GetWorkflowsWorkflowWorkflowidExecutionsParamsStatuses string
 
 // GetWorkflowsWorkflowWorkflowidExecutionsParamsExecutionTypes defines parameters for GetWorkflowsWorkflowWorkflowidExecutions.
 type GetWorkflowsWorkflowWorkflowidExecutionsParamsExecutionTypes string
+
+// GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsMode defines parameters for GetWorkflowsWorkflowWorkflowidExecutions.
+type GetWorkflowsWorkflowWorkflowidExecutionsParamsRunAsMode string
 
 // GetWorkflowsWorkflowWorkflowidExecutionsParamsCollapse defines parameters for GetWorkflowsWorkflowWorkflowidExecutions.
 type GetWorkflowsWorkflowWorkflowidExecutionsParamsCollapse string
@@ -228264,7 +228330,7 @@ type ClientInterface interface {
 	//
 	// Send a message to an agent and get its text answer. Use this synchronous endpoint in scripts and command-line tools. The response contains only the answer and the conversation ID. To continue the conversation, include the returned `conversation_id` in the next request.
 	//
-	// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a destructive API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
+	// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a write API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -228281,7 +228347,7 @@ type ClientInterface interface {
 	//
 	// Send a message to an agent and get its text answer. Use this synchronous endpoint in scripts and command-line tools. The response contains only the answer and the conversation ID. To continue the conversation, include the returned `conversation_id` in the next request.
 	//
-	// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a destructive API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
+	// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a write API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -228541,7 +228607,7 @@ type ClientInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Returns a free-form text context block for an agent. The block describes the AI Index and its ES|QL target. It also includes up to 500 fields exposed by the backing indices, identifies which fields are semantic, provides knowledge item type and tag counts for the current space, and includes example ES|QL queries.
+	// Returns a free-form text context block for an agent. The block describes the AI Index and its ES|QL target. It also includes up to 500 fields exposed by the backing indices, identifies which fields are semantic, provides counts for the top 20 knowledge item types and top 20 tags in the current space, and includes example ES|QL queries. The counts include only active, unexpired knowledge items. A field with different types across the backing indices has the type `conflict`.
 	//
 	// The API reads data as the current user. Elasticsearch index privileges limit which indices the current user can access. A caller who cannot read the backing indices gets a 403 response. When `user_id` is given, the counts are limited to documents with that `user_id` or no `user_id`.
 	//
@@ -235533,7 +235599,7 @@ type ClientInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day, or from the start of the pending segment of `sliIndexRounding.schedule` when there is one.<br/><br/>[Required authorization] Route required privileges: slo_write.
+	// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or from the start of the pending segment of `sliIndexRounding.schedule` when it starts at least 5 minutes later.<br/><br/>[Required authorization] Route required privileges: slo_write.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -235548,7 +235614,7 @@ type ClientInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day, or from the start of the pending segment of `sliIndexRounding.schedule` when there is one.<br/><br/>[Required authorization] Route required privileges: slo_write.
+	// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or from the start of the pending segment of `sliIndexRounding.schedule` when it starts at least 5 minutes later.<br/><br/>[Required authorization] Route required privileges: slo_write.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -249141,7 +249207,7 @@ func (c *Client) FindCaseActivityDefaultSpace(ctx context.Context, caseId CasesC
 //
 // Send a message to an agent and get its text answer. Use this synchronous endpoint in scripts and command-line tools. The response contains only the answer and the conversation ID. To continue the conversation, include the returned `conversation_id` in the next request.
 //
-// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a destructive API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
+// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a write API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
 //
 // Takes any type of body and a specified content type.
 //
@@ -249168,7 +249234,7 @@ func (c *Client) PostChatMessageWithBody(ctx context.Context, contentType string
 //
 // Send a message to an agent and get its text answer. Use this synchronous endpoint in scripts and command-line tools. The response contains only the answer and the conversation ID. To continue the conversation, include the returned `conversation_id` in the next request.
 //
-// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a destructive API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
+// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a write API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -249548,7 +249614,7 @@ func (c *Client) PutContextEngineAiIndexAiindexid(ctx context.Context, aiIndexId
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Returns a free-form text context block for an agent. The block describes the AI Index and its ES|QL target. It also includes up to 500 fields exposed by the backing indices, identifies which fields are semantic, provides knowledge item type and tag counts for the current space, and includes example ES|QL queries.
+// Returns a free-form text context block for an agent. The block describes the AI Index and its ES|QL target. It also includes up to 500 fields exposed by the backing indices, identifies which fields are semantic, provides counts for the top 20 knowledge item types and top 20 tags in the current space, and includes example ES|QL queries. The counts include only active, unexpired knowledge items. A field with different types across the backing indices has the type `conflict`.
 //
 // The API reads data as the current user. Elasticsearch index privileges limit which indices the current user can access. A caller who cannot read the backing indices gets a 403 response. When `user_id` is given, the counts are limited to documents with that `user_id` or no `user_id`.
 //
@@ -261130,7 +261196,7 @@ func (c *Client) GetSloGlobalSettingsOp(ctx context.Context, body GetSloGlobalSe
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day, or from the start of the pending segment of `sliIndexRounding.schedule` when there is one.<br/><br/>[Required authorization] Route required privileges: slo_write.
+// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or from the start of the pending segment of `sliIndexRounding.schedule` when it starts at least 5 minutes later.<br/><br/>[Required authorization] Route required privileges: slo_write.
 //
 // Takes any type of body and a specified content type.
 //
@@ -261155,7 +261221,7 @@ func (c *Client) UpdateSloGlobalSettingsOpWithBody(ctx context.Context, contentT
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day, or from the start of the pending segment of `sliIndexRounding.schedule` when there is one.<br/><br/>[Required authorization] Route required privileges: slo_write.
+// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or from the start of the pending segment of `sliIndexRounding.schedule` when it starts at least 5 minutes later.<br/><br/>[Required authorization] Route required privileges: slo_write.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -310419,6 +310485,42 @@ func NewGetWorkflowsWorkflowExecutionsRequest(server string, params *GetWorkflow
 
 		}
 
+		if params.RanAsProfileUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ranAsProfileUid", *params.RanAsProfileUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RanAsServiceAccountId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ranAsServiceAccountId", *params.RanAsServiceAccountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RunAsMode != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "runAsMode", *params.RunAsMode, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.ExecutedBy != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "executedBy", *params.ExecutedBy, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
@@ -310874,6 +310976,42 @@ func NewGetWorkflowsWorkflowWorkflowidExecutionsRequest(server string, workflowI
 		if params.ExecutionTypes != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "executionTypes", *params.ExecutionTypes, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "array", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RanAsProfileUid != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ranAsProfileUid", *params.RanAsProfileUid, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RanAsServiceAccountId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ranAsServiceAccountId", *params.RanAsServiceAccountId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.RunAsMode != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "runAsMode", *params.RunAsMode, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -318258,7 +318396,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Send a message to an agent and get its text answer. Use this synchronous endpoint in scripts and command-line tools. The response contains only the answer and the conversation ID. To continue the conversation, include the returned `conversation_id` in the next request.
 	//
-	// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a destructive API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
+	// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a write API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -318275,7 +318413,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Send a message to an agent and get its text answer. Use this synchronous endpoint in scripts and command-line tools. The response contains only the answer and the conversation ID. To continue the conversation, include the returned `conversation_id` in the next request.
 	//
-	// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a destructive API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
+	// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a write API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -318541,7 +318679,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Returns a free-form text context block for an agent. The block describes the AI Index and its ES|QL target. It also includes up to 500 fields exposed by the backing indices, identifies which fields are semantic, provides knowledge item type and tag counts for the current space, and includes example ES|QL queries.
+	// Returns a free-form text context block for an agent. The block describes the AI Index and its ES|QL target. It also includes up to 500 fields exposed by the backing indices, identifies which fields are semantic, provides counts for the top 20 knowledge item types and top 20 tags in the current space, and includes example ES|QL queries. The counts include only active, unexpired knowledge items. A field with different types across the backing indices has the type `conflict`.
 	//
 	// The API reads data as the current user. Elasticsearch index privileges limit which indices the current user can access. A caller who cannot read the backing indices gets a 403 response. When `user_id` is given, the counts are limited to documents with that `user_id` or no `user_id`.
 	//
@@ -325869,7 +326007,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day, or from the start of the pending segment of `sliIndexRounding.schedule` when there is one.<br/><br/>[Required authorization] Route required privileges: slo_write.
+	// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or from the start of the pending segment of `sliIndexRounding.schedule` when it starts at least 5 minutes later.<br/><br/>[Required authorization] Route required privileges: slo_write.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -325884,7 +326022,7 @@ type ClientWithResponsesInterface interface {
 	//
 	// Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 	//
-	// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day, or from the start of the pending segment of `sliIndexRounding.schedule` when there is one.<br/><br/>[Required authorization] Route required privileges: slo_write.
+	// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or from the start of the pending segment of `sliIndexRounding.schedule` when it starts at least 5 minutes later.<br/><br/>[Required authorization] Route required privileges: slo_write.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -344272,7 +344410,7 @@ type PostChatMessageResponse struct {
 		// ConversationId The conversation the message was added to: the one requested, or the one created for it.
 		ConversationId string `json:"conversation_id"`
 
-		// DeclinedPrompts The prompts that the endpoint declined. In an interactive conversation, these prompts pause the agent until the user answers. Examples are tool confirmations, questions to the user, and destructive API approvals. This endpoint has no user, so it declines each prompt and tells the agent why. The property is absent if the agent raised no prompts.
+		// DeclinedPrompts The prompts that the endpoint declined. In an interactive conversation, these prompts pause the agent until the user answers. Examples are tool confirmations, questions to the user, and write API approvals. This endpoint has no user, so it declines each prompt and tells the agent why. The property is absent if the agent raised no prompts.
 		DeclinedPrompts *[]struct {
 			// Message The explanation the agent received in place of the prompt.
 			Message string `json:"message"`
@@ -344291,7 +344429,7 @@ func (r PostChatMessageResponse) GetJSON200() *struct {
 	// ConversationId The conversation the message was added to: the one requested, or the one created for it.
 	ConversationId string `json:"conversation_id"`
 
-	// DeclinedPrompts The prompts that the endpoint declined. In an interactive conversation, these prompts pause the agent until the user answers. Examples are tool confirmations, questions to the user, and destructive API approvals. This endpoint has no user, so it declines each prompt and tells the agent why. The property is absent if the agent raised no prompts.
+	// DeclinedPrompts The prompts that the endpoint declined. In an interactive conversation, these prompts pause the agent until the user answers. Examples are tool confirmations, questions to the user, and write API approvals. This endpoint has no user, so it declines each prompt and tells the agent why. The property is absent if the agent raised no prompts.
 	DeclinedPrompts *[]struct {
 		// Message The explanation the agent received in place of the prompt.
 		Message string `json:"message"`
@@ -368879,6 +369017,18 @@ type UpdateSloGlobalSettingsOpResponse struct {
 		Message    string  `json:"message"`
 		StatusCode float32 `json:"statusCode"`
 	}
+	// JSON409 the response for an HTTP 409 `application/json` response
+	JSON409 *struct {
+		Error      string  `json:"error"`
+		Message    string  `json:"message"`
+		StatusCode float32 `json:"statusCode"`
+	}
+	// JSON503 the response for an HTTP 503 `application/json` response
+	JSON503 *struct {
+		Error      string  `json:"error"`
+		Message    string  `json:"message"`
+		StatusCode float32 `json:"statusCode"`
+	}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -368911,6 +369061,24 @@ func (r UpdateSloGlobalSettingsOpResponse) GetJSON403() *struct {
 	StatusCode float32 `json:"statusCode"`
 } {
 	return r.JSON403
+}
+
+// GetJSON409 returns the response for an HTTP 409 `application/json` response
+func (r UpdateSloGlobalSettingsOpResponse) GetJSON409() *struct {
+	Error      string  `json:"error"`
+	Message    string  `json:"message"`
+	StatusCode float32 `json:"statusCode"`
+} {
+	return r.JSON409
+}
+
+// GetJSON503 returns the response for an HTTP 503 `application/json` response
+func (r UpdateSloGlobalSettingsOpResponse) GetJSON503() *struct {
+	Error      string  `json:"error"`
+	Message    string  `json:"message"`
+	StatusCode float32 `json:"statusCode"`
+} {
+	return r.JSON503
 }
 
 // GetBody returns the raw response body bytes
@@ -388771,7 +388939,7 @@ func (c *ClientWithResponses) FindCaseActivityDefaultSpaceWithResponse(ctx conte
 //
 // Send a message to an agent and get its text answer. Use this synchronous endpoint in scripts and command-line tools. The response contains only the answer and the conversation ID. To continue the conversation, include the returned `conversation_id` in the next request.
 //
-// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a destructive API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
+// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a write API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -388794,7 +388962,7 @@ func (c *ClientWithResponses) PostChatMessageWithBodyWithResponse(ctx context.Co
 //
 // Send a message to an agent and get its text answer. Use this synchronous endpoint in scripts and command-line tools. The response contains only the answer and the conversation ID. To continue the conversation, include the returned `conversation_id` in the next request.
 //
-// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a destructive API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
+// The agent runs without a user, so the endpoint declines every prompt that the agent raises, such as a tool confirmation, a question, or a write API approval. The `declined_prompts` property lists these prompts. This endpoint does not support attachments.<br/><br/>[Required authorization] Route required privileges: agentBuilder:read.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -389132,7 +389300,7 @@ func (c *ClientWithResponses) PutContextEngineAiIndexAiindexidWithResponse(ctx c
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Returns a free-form text context block for an agent. The block describes the AI Index and its ES|QL target. It also includes up to 500 fields exposed by the backing indices, identifies which fields are semantic, provides knowledge item type and tag counts for the current space, and includes example ES|QL queries.
+// Returns a free-form text context block for an agent. The block describes the AI Index and its ES|QL target. It also includes up to 500 fields exposed by the backing indices, identifies which fields are semantic, provides counts for the top 20 knowledge item types and top 20 tags in the current space, and includes example ES|QL queries. The counts include only active, unexpired knowledge items. A field with different types across the backing indices has the type `conflict`.
 //
 // The API reads data as the current user. Elasticsearch index privileges limit which indices the current user can access. A caller who cannot read the backing indices gets a 403 response. When `user_id` is given, the counts are limited to documents with that `user_id` or no `user_id`.
 //
@@ -399221,7 +399389,7 @@ func (c *ClientWithResponses) GetSloGlobalSettingsOpWithResponse(ctx context.Con
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day, or from the start of the pending segment of `sliIndexRounding.schedule` when there is one.<br/><br/>[Required authorization] Route required privileges: slo_write.
+// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or from the start of the pending segment of `sliIndexRounding.schedule` when it starts at least 5 minutes later.<br/><br/>[Required authorization] Route required privileges: slo_write.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -399242,7 +399410,7 @@ func (c *ClientWithResponses) UpdateSloGlobalSettingsOpWithBodyWithResponse(ctx 
 //
 // Refer to [Spaces](https://www.elastic.co/docs/deploy-manage/manage-spaces) for more information.
 //
-// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day, or from the start of the pending segment of `sliIndexRounding.schedule` when there is one.<br/><br/>[Required authorization] Route required privileges: slo_write.
+// Global SLO settings apply to all spaces. You must have `all` privileges for the **SLOs** feature in the **Observability** section of the Kibana feature privileges in all spaces. To update `sliRetention`, you must also have the `delete_index` index privilege on `.slo-observability.sli-*`, because the SLI retention deletes SLI data for SLOs in all spaces. Each settings block is optional and replaced as a whole; send at least one. When `xpack.slo.sliRetention` is set in `kibana.yml`, the request still saves the value, and the `kibana.yml` value stays effective until it is removed. A change of `sliIndexRounding` applies to SLI data from the next UTC day (or the day after, when saved in the last 5 minutes before UTC midnight), or from the start of the pending segment of `sliIndexRounding.schedule` when it starts at least 5 minutes later.<br/><br/>[Required authorization] Route required privileges: slo_write.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -416440,7 +416608,7 @@ func ParsePostChatMessageResponse(rsp *http.Response) (*PostChatMessageResponse,
 			// ConversationId The conversation the message was added to: the one requested, or the one created for it.
 			ConversationId string `json:"conversation_id"`
 
-			// DeclinedPrompts The prompts that the endpoint declined. In an interactive conversation, these prompts pause the agent until the user answers. Examples are tool confirmations, questions to the user, and destructive API approvals. This endpoint has no user, so it declines each prompt and tells the agent why. The property is absent if the agent raised no prompts.
+			// DeclinedPrompts The prompts that the endpoint declined. In an interactive conversation, these prompts pause the agent until the user answers. Examples are tool confirmations, questions to the user, and write API approvals. This endpoint has no user, so it declines each prompt and tells the agent why. The property is absent if the agent raised no prompts.
 			DeclinedPrompts *[]struct {
 				// Message The explanation the agent received in place of the prompt.
 				Message string `json:"message"`
@@ -432030,6 +432198,28 @@ func ParseUpdateSloGlobalSettingsOpResponse(rsp *http.Response) (*UpdateSloGloba
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest struct {
+			Error      string  `json:"error"`
+			Message    string  `json:"message"`
+			StatusCode float32 `json:"statusCode"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest struct {
+			Error      string  `json:"error"`
+			Message    string  `json:"message"`
+			StatusCode float32 `json:"statusCode"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
 
 	}
 

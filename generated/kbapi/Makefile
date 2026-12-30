@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 ROOT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 
-github_ref ?= aa6f44d74ecae7d8ee283f0b769f43d52aff46ea
+github_ref ?= 109337f2ca8b8d5134a1a9597a20a41c0819f7cf
 oas_url    := https://raw.githubusercontent.com/elastic/kibana/$(github_ref)/oas_docs/output/kibana.yaml
 
 .PHONY: all
