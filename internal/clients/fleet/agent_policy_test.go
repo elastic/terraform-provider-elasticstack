@@ -31,6 +31,7 @@ import (
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/fleet"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanautil"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCreateAgentPolicy(t *testing.T) {
@@ -500,4 +501,22 @@ func TestGetAgentPolicyByName_ErrorsWhenPolicyIDRepeats(t *testing.T) {
 	if got != nil {
 		t.Fatalf("got %d policies, want none when pagination fails", len(got))
 	}
+}
+
+func TestGetAgentPolicy_NonJSON200ReturnsDiagnostic(t *testing.T) {
+	got, diags := fleet.GetAgentPolicy(t.Context(), newNonJSON200Client(t), "id", "")
+	require.True(t, diags.HasError())
+	require.Nil(t, got)
+}
+
+func TestCreateAgentPolicy_NonJSON200ReturnsDiagnostic(t *testing.T) {
+	got, diags := fleet.CreateAgentPolicy(t.Context(), newNonJSON200Client(t), kbapi.PostFleetAgentPoliciesJSONRequestBody{}, false, "")
+	require.True(t, diags.HasError())
+	require.Nil(t, got)
+}
+
+func TestUpdateAgentPolicy_NonJSON200ReturnsDiagnostic(t *testing.T) {
+	got, diags := fleet.UpdateAgentPolicy(t.Context(), newNonJSON200Client(t), "id", "", kbapi.PutFleetAgentPoliciesAgentpolicyidJSONRequestBody{})
+	require.True(t, diags.HasError())
+	require.Nil(t, got)
 }

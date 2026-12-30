@@ -5,5 +5,11 @@ output: kibana.gen.go
 generate:
   client: true
   models: true
-# output-options:
-#   nullable-type: true
+output-options:
+  # With schema-merging-behavior v3, union As* accessors reject properties a variant
+  # declaring additionalProperties: false does not declare. Keep the lenient (v2)
+  # behaviour so provider reads of Kibana responses tolerate new server-side fields.
+  lenient-union-accessors: true
+  # nullable-type: true
+compatibility:
+  schema-merging-behavior: v3

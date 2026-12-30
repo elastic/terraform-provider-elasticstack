@@ -23,6 +23,7 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/generated/kbapi"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
+	"github.com/elastic/terraform-provider-elasticstack/internal/diagutil"
 	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -72,7 +73,12 @@ func readDetectionRule(ctx context.Context, apiClient *clients.KibanaScopedClien
 	}
 
 	// Parse the response
-	updateDiags := data.updateFromRule(ctx, response.JSON200)
+	rule, ruleDiags := diagutil.UnwrapJSON200(response.JSON200, "security detection rule")
+	diags.Append(ruleDiags...)
+	if diags.HasError() {
+		return model, false, diags
+	}
+	updateDiags := data.updateFromRule(ctx, rule)
 	diags.Append(updateDiags...)
 	if diags.HasError() {
 		return model, false, diags

@@ -72,6 +72,12 @@ set ` + "`skip_destroy` to `true`.",
 					"Setting this attribute, even to `false`, requires server version 9.6.0 or higher.",
 				Optional: true,
 			},
+			"acknowledge_breaking_changes": schema.BoolAttribute{
+				Description: "Set to true to acknowledge the breaking changes listed in the package changelog between the installed version and `version`. " +
+					"Without it, Fleet rejects upgrades that include breaking changes, even when `force` is true. " +
+					"Setting this attribute, even to `false`, requires server version 9.5.7 or higher.",
+				Optional: true,
+			},
 			"skip_destroy": fleetschema.SkipDestroyAttribute(false, nil),
 			"space_id": kbschema.ResourceSpaceIDAttributeNoDefault(
 				stringplanmodifier.RequiresReplace(),

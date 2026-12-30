@@ -59,7 +59,7 @@ func NewFromFrameworkKibanaResource(ctx context.Context, kibanaConns []KibanaCon
 
 	client.KibanaOapi = (*kibanaoapi.Config)(&kibanaOapiCfg)
 
-	fleetCfg := kibanaOapiCfg.toFleetConfig().withEnvironmentOverrides()
+	fleetCfg := kibanaOapiCfg.toFleetConfig().clearHeadersForExplicitEndpoint("").withEnvironmentOverrides()
 	client.Fleet = (*fleet.Config)(&fleetCfg)
 
 	return &client, nil

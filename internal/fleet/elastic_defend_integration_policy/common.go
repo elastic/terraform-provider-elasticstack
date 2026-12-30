@@ -164,10 +164,8 @@ func populateModelFromAPI(ctx context.Context, model *elasticDefendIntegrationPo
 		}
 	}
 
-	// Extract preset and policy from the endpoint input config
+	// Extract preset from the endpoint input config
 	var preset string
-	var policyData map[string]any
-
 	for _, input := range typedInputs {
 		if input.Type == "endpoint" {
 			if input.Config != nil {
@@ -185,18 +183,11 @@ func populateModelFromAPI(ctx context.Context, model *elasticDefendIntegrationPo
 						}
 					}
 				}
-
-				// Extract policy data — the Fleet API returns policy wrapped in a
-				// {"value": {...}} envelope, consistent with other config keys.
-				if pEntry, ok := (*input.Config)["policy"]; ok {
-					if valMap, ok := pEntry.Value.(map[string]any); ok {
-						policyData = valMap
-					}
-				}
 			}
 			break
 		}
 	}
+	policyData := extractPolicyDataFromResponse(policy)
 
 	if preset != "" {
 		model.Preset = types.StringValue(preset)
@@ -205,7 +196,7 @@ func populateModelFromAPI(ctx context.Context, model *elasticDefendIntegrationPo
 	}
 
 	// Map policy data to the nested policy attribute
-	policyObj, d := mapPolicyFromAPI(ctx, policyData)
+	policyObj, d := mapPolicyFromAPI(ctx, policyData, model.Policy)
 	diags.Append(d...)
 	model.Policy = policyObj
 
@@ -222,7 +213,13 @@ func populateModelFromAPI(ctx context.Context, model *elasticDefendIntegrationPo
 
 // mapPolicyFromAPI converts the raw Defend policy map from the API response
 // into the Terraform policy object.
-func mapPolicyFromAPI(ctx context.Context, policyData map[string]any) (types.Object, diag.Diagnostics) {
+//
+// priorPolicy is the policy object from the plan or prior state. When it is
+// known and non-null, an OS attribute that is null in it stays null even if
+// Kibana returns a block for that OS (Kibana stores defaults for OSes the
+// configuration omits). When it is null or unknown (import), every OS block
+// the server returned is mapped.
+func mapPolicyFromAPI(ctx context.Context, policyData map[string]any, priorPolicy types.Object) (types.Object, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	if policyData == nil {
@@ -244,6 +241,23 @@ func mapPolicyFromAPI(ctx context.Context, policyData map[string]any) (types.Obj
 	if l, ok := policyData[policyOSLinux]; ok {
 		if lMap, ok := l.(map[string]any); ok {
 			linuxData = lMap
+		}
+	}
+
+	if typeutils.IsKnown(priorPolicy) {
+		var prior policyModel
+		diags.Append(priorPolicy.As(ctx, &prior, basetypes.ObjectAsOptions{UnhandledNullAsEmpty: true, UnhandledUnknownAsEmpty: true})...)
+		if diags.HasError() {
+			return types.ObjectNull(policyAttrTypes()), diags
+		}
+		if prior.Windows.IsNull() {
+			winData = nil
+		}
+		if prior.Mac.IsNull() {
+			macData = nil
+		}
+		if prior.Linux.IsNull() {
+			linuxData = nil
 		}
 	}
 
@@ -584,6 +598,7 @@ func buildFinalizeRequest(
 	ctx context.Context,
 	model *elasticDefendIntegrationPolicyModel,
 	priorAdvanced map[string]string,
+	defaults map[string]any,
 	ps defendPrivateState,
 ) (kbapi.PackagePolicyUpdateRequestTypedInputs, diag.Diagnostics) {
 	var diags diag.Diagnostics
@@ -617,7 +632,7 @@ func buildFinalizeRequest(
 	}
 
 	// Build the finalize input config
-	config, d := buildFinalizeInputConfig(ctx, model, priorAdvanced, ps)
+	config, d := buildFinalizeInputConfig(ctx, model, priorAdvanced, defaults, ps)
 	diags.Append(d...)
 	if diags.HasError() {
 		return req, diags
@@ -645,6 +660,7 @@ func buildFinalizeInputConfig(
 	ctx context.Context,
 	model *elasticDefendIntegrationPolicyModel,
 	priorAdvanced map[string]string,
+	defaults map[string]any,
 	ps defendPrivateState,
 ) (map[string]policyshape.TypedVarEntry, diag.Diagnostics) {
 	var diags diag.Diagnostics
@@ -672,7 +688,7 @@ func buildFinalizeInputConfig(
 	// Build the typed policy payload from the Terraform model.
 	// The Fleet API expects the policy wrapped in a {value: {...}} envelope,
 	// consistent with how other config keys like "integration_config" are structured.
-	policyData, d := buildPolicyPayload(ctx, model, priorAdvanced)
+	policyData, d := buildPolicyPayload(ctx, model, priorAdvanced, defaults)
 	diags.Append(d...)
 	if policyData != nil {
 		config["policy"] = policyshape.TypedVarEntry{Value: policyData}
@@ -682,8 +698,10 @@ func buildFinalizeInputConfig(
 }
 
 // buildPolicyPayload converts the Terraform policy model into the Defend API
-// policy map structure.
-func buildPolicyPayload(ctx context.Context, model *elasticDefendIntegrationPolicyModel, priorAdvanced map[string]string) (map[string]any, diag.Diagnostics) {
+// policy map structure. defaults is the policy data Kibana returned for this
+// policy (the bootstrap response on create, a pre-update GET on update); it
+// supplies every OS block the configuration leaves out.
+func buildPolicyPayload(ctx context.Context, model *elasticDefendIntegrationPolicyModel, priorAdvanced map[string]string, defaults map[string]any) (map[string]any, diag.Diagnostics) {
 	var diags diag.Diagnostics
 
 	if model.Policy.IsNull() || model.Policy.IsUnknown() {
@@ -722,6 +740,15 @@ func buildPolicyPayload(ctx context.Context, model *elasticDefendIntegrationPoli
 	if diags.HasError() {
 		return nil, diags
 	}
+
+	// Kibana validates memory_protection/behavior_protection for all three OS
+	// keys, so fill the OSes the configuration leaves out from Kibana's own data.
+	advancedSettingsNull := model.AdvancedSettings.IsNull()
+	diags.Append(fillMissingOSBlocks(ctx, policy, defaults, advancedSettingsNull)...)
+	if diags.HasError() {
+		return nil, diags
+	}
+	carryStoredAdvancedSettings(policy, defaults, advancedSettingsNull)
 	mergeAdvancedSettingsIntoPolicy(policy, settings, priorAdvanced)
 
 	return policy, diags

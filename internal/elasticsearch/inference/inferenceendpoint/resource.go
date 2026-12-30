@@ -29,6 +29,7 @@ var (
 	_ resource.Resource                = newInferenceEndpointResource()
 	_ resource.ResourceWithConfigure   = newInferenceEndpointResource()
 	_ resource.ResourceWithImportState = newInferenceEndpointResource()
+	_ resource.ResourceWithModifyPlan  = newInferenceEndpointResource()
 )
 
 type inferenceEndpointResource struct {
@@ -38,11 +39,12 @@ type inferenceEndpointResource struct {
 func newInferenceEndpointResource() *inferenceEndpointResource {
 	return &inferenceEndpointResource{
 		ElasticsearchResource: entitycore.NewElasticsearchResource[Data]("inference_endpoint", entitycore.ElasticsearchResourceOptions[Data]{
-			Schema: getSchemaFactory,
-			Read:   readInferenceEndpoint,
-			Delete: deleteInferenceEndpoint,
-			Create: createInferenceEndpoint,
-			Update: updateInferenceEndpoint,
+			Schema:   getSchemaFactory,
+			Read:     readInferenceEndpoint,
+			Delete:   deleteInferenceEndpoint,
+			Create:   createInferenceEndpoint,
+			Update:   updateInferenceEndpoint,
+			PostRead: postReadInferenceEndpoint,
 		}),
 	}
 }
