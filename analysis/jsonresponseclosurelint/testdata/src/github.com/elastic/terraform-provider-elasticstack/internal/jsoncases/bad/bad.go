@@ -129,3 +129,47 @@ func guardedOnlyInElseBranch(x *stubapi.Response) func() *stubapi.Item {
 		return nil
 	}
 }
+
+// The guard protects the outer resp; the loop variable is a different binding.
+func shadowedLoopVariable(resp *stubapi.Response, others []*stubapi.Response) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		if resp.JSON200 == nil {
+			return nil
+		}
+		for _, resp := range others {
+			return &resp.JSON200.Item // want `unguarded &resp.JSON200.Item`
+		}
+		return nil
+	}
+}
+
+type fatalLogger struct{}
+
+// Fatal returns, unlike log.Fatal.
+func (fatalLogger) Fatal(...any) {}
+
+func localLoggerFatalReturns(resp *stubapi.Response) func() *stubapi.Item {
+	var log fatalLogger
+	return func() *stubapi.Item {
+		if resp.JSON200 == nil {
+			log.Fatal("nil body")
+		}
+		return &resp.JSON200.Item // want `unguarded &resp.JSON200.Item`
+	}
+}
+
+func localPanicReturns(resp *stubapi.Response) func() *stubapi.Item {
+	panic := func(string) {}
+	return func() *stubapi.Item {
+		if resp.JSON200 == nil {
+			panic("nil body")
+		}
+		return &resp.JSON200.Item // want `unguarded &resp.JSON200.Item`
+	}
+}
+
+func parenthesisedAddress(resp *stubapi.Response) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		return &(resp.JSON200.Item) // want `unguarded &resp.JSON200.Item`
+	}
+}

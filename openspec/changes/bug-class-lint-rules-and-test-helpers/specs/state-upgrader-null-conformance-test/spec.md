@@ -16,7 +16,7 @@ whichever the upgrader sets.
 ### Requirement: Listed JSON fields upgrade from empty string to null
 
 For each upgrader the test data SHALL list explicitly which fields are legacy JSON fields. The test
-SHALL feed `""` for each listed field and assert `null` afterwards. Other string fields SHALL NOT be
+SHALL feed `""` for each listed field and assert `null` afterwards, for `PriorSchema` upgraders as well as raw-state ones (typed prior state is decoded from the same input). Each output path SHALL name an attribute of the current schema, and an unknown value SHALL NOT count as null. Other string fields SHALL NOT be
 asserted, and ordinary empty strings MAY be preserved.
 
 #### Scenario: Conforming upgrader passes

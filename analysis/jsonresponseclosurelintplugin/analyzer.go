@@ -20,8 +20,11 @@
 //
 // A site is guarded when an earlier statement of a block enclosing it, within
 // the innermost function literal, is `if <expr>.JSON200 == nil { ... }` whose
-// body cannot fall through (return, panic, os.Exit, log.Fatal*, or
-// continue/break inside a loop). A site lexically inside the then-body of
+// body cannot fall through (return, panic, os.Exit, runtime.Goexit,
+// log.Fatal*/Panic*, testing Fatal*/FailNow/Skip*, or continue/break inside a
+// loop). Calls and variables are resolved through type information, so a
+// shadowing variable or a local function named like one of these is not
+// confused with the real one. A site lexically inside the then-body of
 // `if <expr>.JSON200 != nil { ... }` is also accepted.
 //
 // Known limits, deliberately not detected: non-address dereferences
@@ -42,6 +45,7 @@ import (
 	"go/ast"
 	"go/token"
 	"go/types"
+	"strconv"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
@@ -67,7 +71,7 @@ func run(pass *analysis.Pass) (any, error) {
 				return true
 			}
 			stack = append(stack, n)
-			if site, ok := matchSite(pass, n); ok && !isGuarded(stack, site) {
+			if site, ok := matchSite(pass, n); ok && !isGuarded(pass, stack, site) {
 				if hasFuncLit(stack) {
 					pass.Reportf(n.Pos(), "unguarded &%s.%s.%s in a closure: check `%s.%s == nil` and exit first",
 						site.base, bodyField, site.field, site.base, bodyField)
@@ -81,6 +85,7 @@ func run(pass *analysis.Pass) (any, error) {
 
 type site struct {
 	base  string // source text of <expr> in <expr>.JSON200.<Field>
+	key   string // binding-aware identity of <expr>.JSON200, see exprKey
 	field string
 }
 
@@ -105,7 +110,7 @@ func matchSite(pass *analysis.Pass, n ast.Node) (site, bool) {
 	if _, isPtr := sel.Type().Underlying().(*types.Pointer); !isPtr {
 		return site{}, false
 	}
-	return site{base: types.ExprString(inner.X), field: outer.Sel.Name}, true
+	return site{base: types.ExprString(inner.X), key: exprKey(pass, inner), field: outer.Sel.Name}, true
 }
 
 func hasFuncLit(stack []ast.Node) bool {
@@ -123,16 +128,16 @@ func innermostFuncLit(stack []ast.Node) int {
 
 // isGuarded reports whether the site (last element of stack) is protected by a
 // dominating exiting guard, or lies inside an `if <expr>.JSON200 != nil` body.
-func isGuarded(stack []ast.Node, s site) bool {
+func isGuarded(pass *analysis.Pass, stack []ast.Node, s site) bool {
 	fl := innermostFuncLit(stack)
 	if fl < 0 {
 		return true // out of scope; the caller also checks hasFuncLit
 	}
-	target := s.base + "." + bodyField
+	target := s.key
 
 	for i := fl + 1; i < len(stack)-1; i++ {
 		// Then-body of `if <expr>.JSON200 != nil`.
-		if ifs, ok := stack[i].(*ast.IfStmt); ok && stack[i+1] == ast.Node(ifs.Body) && isNilCompare(ifs, token.NEQ, target) {
+		if ifs, ok := stack[i].(*ast.IfStmt); ok && stack[i+1] == ast.Node(ifs.Body) && isNilCompare(pass, ifs, token.NEQ, target) {
 			return true
 		}
 		list := stmtList(stack[i])
@@ -144,7 +149,7 @@ func isGuarded(stack []ast.Node, s site) bool {
 				continue
 			}
 			for _, prev := range list[:idx] {
-				if isExitingGuard(prev, target, stack[fl+1:i+1]) {
+				if isExitingGuard(pass, prev, target, stack[fl+1:i+1]) {
 					return true
 				}
 			}
@@ -167,7 +172,7 @@ func stmtList(n ast.Node) []ast.Stmt {
 }
 
 // isNilCompare matches a plain `<target> == nil` / `<target> != nil` condition.
-func isNilCompare(ifs *ast.IfStmt, op token.Token, target string) bool {
+func isNilCompare(pass *analysis.Pass, ifs *ast.IfStmt, op token.Token, target string) bool {
 	be, ok := ast.Unparen(ifs.Cond).(*ast.BinaryExpr)
 	if !ok || be.Op != op {
 		return false
@@ -176,22 +181,22 @@ func isNilCompare(ifs *ast.IfStmt, op token.Token, target string) bool {
 		id, ok := ast.Unparen(e).(*ast.Ident)
 		return ok && id.Name == "nil"
 	}
-	return (types.ExprString(be.X) == target && isNil(be.Y)) || (types.ExprString(be.Y) == target && isNil(be.X))
+	return (exprKey(pass, be.X) == target && isNil(be.Y)) || (exprKey(pass, be.Y) == target && isNil(be.X))
 }
 
 // isExitingGuard reports whether st is `if <target> == nil { ...exit }`.
 // enclosing holds the nodes from just inside the function literal down to and
 // including the block that contains st, used to validate loop exits.
-func isExitingGuard(st ast.Stmt, target string, enclosing []ast.Node) bool {
+func isExitingGuard(pass *analysis.Pass, st ast.Stmt, target string, enclosing []ast.Node) bool {
 	ifs, ok := st.(*ast.IfStmt)
-	if !ok || !isNilCompare(ifs, token.EQL, target) || len(ifs.Body.List) == 0 {
+	if !ok || !isNilCompare(pass, ifs, token.EQL, target) || len(ifs.Body.List) == 0 {
 		return false
 	}
 	switch last := ifs.Body.List[len(ifs.Body.List)-1].(type) {
 	case *ast.ReturnStmt:
 		return true
 	case *ast.ExprStmt:
-		return isTerminatingCall(last.X)
+		return isTerminatingCall(pass, last.X)
 	case *ast.BranchStmt:
 		switch last.Tok {
 		case token.CONTINUE:
@@ -220,24 +225,59 @@ func inLoop(enclosing []ast.Node, isBreak bool) bool {
 	return false
 }
 
-func isTerminatingCall(e ast.Expr) bool {
-	call, ok := e.(*ast.CallExpr)
+// exprKey renders e like types.ExprString but qualifies every identifier with
+// the position of the object it resolves to, so two variables with the same
+// spelling (for example a loop variable shadowing an outer one) get different
+// keys. Identifiers that do not resolve (nil, blank) keep their plain name.
+func exprKey(pass *analysis.Pass, e ast.Expr) string {
+	switch v := ast.Unparen(e).(type) {
+	case *ast.Ident:
+		if obj := pass.TypesInfo.ObjectOf(v); obj != nil && obj.Pos().IsValid() {
+			return v.Name + "#" + strconv.Itoa(int(obj.Pos()))
+		}
+		return v.Name
+	case *ast.SelectorExpr:
+		return exprKey(pass, v.X) + "." + v.Sel.Name
+	case *ast.StarExpr:
+		return "*" + exprKey(pass, v.X)
+	}
+	return types.ExprString(e)
+}
+
+// isTerminatingCall reports whether e calls the panic builtin, runtime.Goexit,
+// os.Exit, log.Fatal*/Panic*, or (*testing.common).Fatal*/FailNow/Skip*,
+// resolved through type information so local look-alikes do not count.
+func isTerminatingCall(pass *analysis.Pass, e ast.Expr) bool {
+	call, ok := ast.Unparen(e).(*ast.CallExpr)
 	if !ok {
 		return false
 	}
-	switch fn := call.Fun.(type) {
+	var id *ast.Ident
+	switch fn := ast.Unparen(call.Fun).(type) {
 	case *ast.Ident:
-		return fn.Name == "panic"
+		id = fn
 	case *ast.SelectorExpr:
-		pkg, ok := fn.X.(*ast.Ident)
-		if !ok {
+		id = fn.Sel
+	default:
+		return false
+	}
+	switch obj := pass.TypesInfo.ObjectOf(id).(type) {
+	case *types.Builtin:
+		return obj.Name() == "panic"
+	case *types.Func:
+		if obj.Pkg() == nil {
 			return false
 		}
-		switch pkg.Name {
+		name := obj.Name()
+		switch obj.Pkg().Path() {
 		case "os":
-			return fn.Sel.Name == "Exit"
+			return name == "Exit"
+		case "runtime":
+			return name == "Goexit"
 		case "log":
-			return strings.HasPrefix(fn.Sel.Name, "Fatal")
+			return strings.HasPrefix(name, "Fatal") || strings.HasPrefix(name, "Panic")
+		case "testing":
+			return name == "FailNow" || name == "SkipNow" || strings.HasPrefix(name, "Fatal") || strings.HasPrefix(name, "Skip")
 		}
 	}
 	return false

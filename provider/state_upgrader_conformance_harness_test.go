@@ -43,7 +43,7 @@ type registeredUpgrader struct {
 
 // jsonField names a legacy JSON string attribute: its path in the prior
 // (SDKv2-shaped) input and its path in the upgraded output. Paths are dot
-// separated; "*" matches every element of a list.
+// separated; "*" matches every element of a list or value of a map.
 type jsonField struct{ in, out string }
 
 // upgraderCase is the explicit per-upgrader test data. Exactly one of fields
@@ -52,7 +52,7 @@ type jsonField struct{ in, out string }
 type upgraderCase struct {
 	resource string
 	version  int64
-	input    map[string]any // prior raw state; unused for PriorSchema upgraders
+	input    map[string]any // prior state as JSON; for PriorSchema upgraders it is decoded into the prior schema (nil means all null)
 	fields   []jsonField
 	noJSON   string
 }
@@ -136,29 +136,37 @@ func runUpgrader(ctx context.Context, r registeredUpgrader, c upgraderCase) []st
 		State: tfsdk.State{Schema: r.schema, Raw: tftypes.NewValue(r.schema.Type().TerraformType(ctx), nil)},
 	}
 
-	if r.upgrader.PriorSchema != nil {
-		if len(c.fields) > 0 {
-			return fail("fields cannot be listed for a PriorSchema upgrader: typed prior state cannot hold \"\" for a JSON type")
+	for _, f := range c.fields {
+		vals, found := lookup(c.input, f.in)
+		if !found {
+			return fail("test data is stale: input path %q does not exist", f.in)
 		}
+		for _, v := range vals {
+			if s, ok := v.(string); !ok || s != "" {
+				return fail("test data is stale: input path %q must hold \"\", got %#v", f.in, v)
+			}
+		}
+	}
+	raw, err := json.Marshal(c.input)
+	if err != nil {
+		return fail("cannot marshal input: %v", err)
+	}
+	rawState := &tfprotov6.RawState{JSON: raw}
+	if r.upgrader.PriorSchema != nil {
+		// A prior schema may model a legacy JSON field as a plain string, so
+		// the typed prior state is built from the same input as the raw state.
+		// With no input, every attribute is null.
 		prior := nullAttributesObject(r.upgrader.PriorSchema.Type().TerraformType(ctx))
+		if c.input != nil {
+			var err error
+			prior, err = rawState.UnmarshalWithOpts(r.upgrader.PriorSchema.Type().TerraformType(ctx), tfprotov6.UnmarshalOpts{})
+			if err != nil {
+				return fail("test data does not fit the prior schema: %v", err)
+			}
+		}
 		req.State = &tfsdk.State{Schema: *r.upgrader.PriorSchema, Raw: prior}
 	} else {
-		for _, f := range c.fields {
-			vals, found := lookup(c.input, f.in)
-			if !found {
-				return fail("test data is stale: input path %q does not exist", f.in)
-			}
-			for _, v := range vals {
-				if s, ok := v.(string); !ok || s != "" {
-					return fail("test data is stale: input path %q must hold \"\", got %#v", f.in, v)
-				}
-			}
-		}
-		raw, err := json.Marshal(c.input)
-		if err != nil {
-			return fail("cannot marshal input: %v", err)
-		}
-		req.RawState = &tfprotov6.RawState{JSON: raw}
+		req.RawState = rawState
 	}
 
 	r.upgrader.StateUpgrader(ctx, req, resp)
@@ -173,6 +181,10 @@ func runUpgrader(ctx context.Context, r registeredUpgrader, c upgraderCase) []st
 
 	var problems []string
 	for _, f := range c.fields {
+		if !pathInSchema(r.schema.Type().TerraformType(ctx), f.out) {
+			problems = append(problems, fmt.Sprintf("%s: field %q: output path %q is not an attribute of the current schema", k, f.in, f.out))
+			continue
+		}
 		vals, found := lookup(out, f.out)
 		if !found {
 			problems = append(problems, fmt.Sprintf("%s: field %q: output path %q does not exist", k, f.in, f.out))
@@ -180,11 +192,22 @@ func runUpgrader(ctx context.Context, r registeredUpgrader, c upgraderCase) []st
 		}
 		for _, v := range vals {
 			if v != nil {
-				problems = append(problems, fmt.Sprintf("%s: field %q: expected null after upgrade, got %#v", k, f.out, v))
+				problems = append(problems, fmt.Sprintf("%s: field %q: expected null after upgrade, got %s", k, f.out, describeValue(v)))
 			}
 		}
 	}
 	return problems
+}
+
+// unknownValue marks an unknown tftypes value in the converted output, so it is
+// never mistaken for null.
+type unknownValue struct{}
+
+func describeValue(v any) string {
+	if _, ok := v.(unknownValue); ok {
+		return "an unknown value"
+	}
+	return fmt.Sprintf("%#v", v)
 }
 
 func diagText(resp *resource.UpgradeStateResponse) string {
@@ -232,7 +255,10 @@ func nullAttributesObject(t tftypes.Type) tftypes.Value {
 }
 
 func tftypesToAny(v tftypes.Value) any {
-	if v.IsNull() || !v.IsKnown() {
+	if !v.IsKnown() {
+		return unknownValue{}
+	}
+	if v.IsNull() {
 		return nil
 	}
 	switch {
@@ -269,10 +295,12 @@ func tftypesToAny(v tftypes.Value) any {
 	return nil
 }
 
-// lookup resolves a dot-separated path ("*" fans out over list elements) and
-// returns every value found. A missing final key under an existing object is
-// reported as a nil value, because an upgrader may express null by deleting
-// the key. found is false when an intermediate path does not exist.
+// lookup resolves a dot-separated path ("*" fans out over list elements or map
+// values) and returns every value found. A missing final key under an existing
+// object is reported as a nil value, because an upgrader writing raw JSON may
+// express null by omitting the key; callers must first check the path against
+// the schema with pathInSchema so that a mistyped key cannot pass as null.
+// found is false when an intermediate path does not exist.
 func lookup(root any, path string) (vals []any, found bool) {
 	cur := []any{root}
 	segs := strings.Split(path, ".")
@@ -283,6 +311,9 @@ func lookup(root any, path string) (vals []any, found bool) {
 			switch node := n.(type) {
 			case map[string]any:
 				if seg == "*" {
+					for _, v := range node {
+						next = append(next, v)
+					}
 					continue
 				}
 				v, ok := node[seg]
@@ -303,4 +334,37 @@ func lookup(root any, path string) (vals []any, found bool) {
 		cur = next
 	}
 	return cur, true
+}
+
+// pathInSchema reports whether a dot-separated path ("*" for any list, set or
+// map element) names an attribute that exists in the given type.
+func pathInSchema(t tftypes.Type, path string) bool {
+	for seg := range strings.SplitSeq(path, ".") {
+		switch typ := t.(type) {
+		case tftypes.Object:
+			at, ok := typ.AttributeTypes[seg]
+			if !ok {
+				return false
+			}
+			t = at
+		case tftypes.List:
+			if seg != "*" {
+				return false
+			}
+			t = typ.ElementType
+		case tftypes.Set:
+			if seg != "*" {
+				return false
+			}
+			t = typ.ElementType
+		case tftypes.Map:
+			if seg != "*" {
+				return false
+			}
+			t = typ.ElementType
+		default:
+			return false
+		}
+	}
+	return true
 }

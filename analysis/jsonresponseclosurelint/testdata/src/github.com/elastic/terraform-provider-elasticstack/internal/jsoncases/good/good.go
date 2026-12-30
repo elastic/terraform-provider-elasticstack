@@ -3,6 +3,8 @@ package good
 import (
 	"log"
 	"os"
+	"runtime"
+	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/jsoncases/stubapi"
 )
@@ -124,12 +126,54 @@ func noClosure(resp *stubapi.Response) *stubapi.Item {
 	return &resp.JSON200.Item
 }
 
+// gofmt strips parentheses around a whole if condition, so the parenthesised
+// forms that survive formatting are the operands and the address expression.
 func parenthesisedGuard(resp *stubapi.Response) func() *stubapi.Item {
 	return func() *stubapi.Item {
-		if resp.JSON200 == nil {
+		if (resp.JSON200) == nil {
 			return nil
 		}
 		return &resp.JSON200.Item
+	}
+}
+
+func parenthesisedOperands(resp *stubapi.Response) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		if (resp.JSON200) == (nil) {
+			return nil
+		}
+		return &(resp.JSON200.Item)
+	}
+}
+
+func goexitGuard(resp *stubapi.Response) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		if resp.JSON200 == nil {
+			runtime.Goexit()
+		}
+		return &resp.JSON200.Item
+	}
+}
+
+func testingFatalGuard(t *testing.T, resp *stubapi.Response) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		if resp.JSON200 == nil {
+			t.Fatal("nil body")
+		}
+		return &resp.JSON200.Item
+	}
+}
+
+// A shadowing variable that is itself guarded is fine.
+func shadowedAndGuarded(resp *stubapi.Response, others []*stubapi.Response) func() *stubapi.Item {
+	return func() *stubapi.Item {
+		for _, resp := range others {
+			if resp.JSON200 == nil {
+				continue
+			}
+			return &resp.JSON200.Item
+		}
+		return nil
 	}
 }
 

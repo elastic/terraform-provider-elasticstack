@@ -203,7 +203,20 @@ var stateUpgraderCases = []upgraderCase{
 	{resource: "elasticstack_elasticsearch_snapshot_repository", version: 0, input: map[string]any{"id": "x"}, noJSON: "schema has no JSON attributes"},
 	{resource: "elasticstack_fleet_output", version: 0, input: map[string]any{"id": "x"}, noJSON: "no JSON attributes (config_yaml is YAML); upgrader only collapses the ssl list"},
 	{resource: "elasticstack_fleet_integration", version: 0, noJSON: "PriorSchema upgrader; schema has no JSON attributes"},
-	{resource: "elasticstack_fleet_integration_policy", version: 0, noJSON: "PriorSchema upgrader; typed prior state is already Plugin Framework JSON types"},
+	{
+		// The v0 prior schema models vars_json and streams_json as plain strings, so
+		// the legacy "" is held in the typed prior state and must be normalised.
+		resource: "elasticstack_fleet_integration_policy", version: 0,
+		input: map[string]any{
+			"id": "p", "name": "p", "namespace": "default", "agent_policy_id": "a",
+			"integration_name": "i", "integration_version": "1.0.0", "vars_json": "",
+			"input": []any{map[string]any{"input_id": "in", "enabled": true, "streams_json": "", "vars_json": ""}},
+		},
+		fields: []jsonField{
+			same("vars_json"),
+			{in: "input.*.vars_json", out: "inputs.*.vars"},
+		},
+	},
 	{resource: "elasticstack_fleet_integration_policy", version: 1, noJSON: "PriorSchema upgrader; typed prior state is already Plugin Framework JSON types"},
 	{resource: "elasticstack_fleet_integration_policy", version: 2, noJSON: "PriorSchema upgrader; typed prior state is already Plugin Framework JSON types"},
 	{

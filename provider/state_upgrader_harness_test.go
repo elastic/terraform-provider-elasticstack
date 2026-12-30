@@ -26,6 +26,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -141,4 +142,72 @@ func TestHarness_StaleCaseIsReported(t *testing.T) {
 	problems := checkUpgraders(context.Background(), nil, []upgraderCase{rawCase}, nil)
 	require.Len(t, problems, 1)
 	assert.Contains(t, problems[0], "stale")
+}
+
+// typedNullifier is a PriorSchema upgrader that turns a legacy "" metadata into null.
+func typedNullifier(conforming bool) resource.StateUpgrader {
+	return resource.StateUpgrader{
+		PriorSchema: &fakeSchema,
+		StateUpgrader: func(ctx context.Context, req resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+			var prior struct {
+				ID       types.String `tfsdk:"id"`
+				Metadata types.String `tfsdk:"metadata"`
+			}
+			resp.Diagnostics.Append(req.State.Get(ctx, &prior)...)
+			if conforming && prior.Metadata.ValueString() == "" {
+				prior.Metadata = types.StringNull()
+			}
+			resp.Diagnostics.Append(resp.State.Set(ctx, &prior)...)
+		},
+	}
+}
+
+var typedFieldCase = upgraderCase{
+	resource: "fake_typed", version: 0,
+	input:  map[string]any{"id": "x", "metadata": ""},
+	fields: []jsonField{{in: "metadata", out: "metadata"}},
+}
+
+func TestHarness_PriorSchemaUpgraderIsFedPopulatedState(t *testing.T) {
+	ctx := context.Background()
+	good := []registeredUpgrader{{"fake_typed", 0, typedNullifier(true), fakeSchema}}
+	assert.Empty(t, checkUpgraders(ctx, good, []upgraderCase{typedFieldCase}, nil))
+
+	bad := []registeredUpgrader{{"fake_typed", 0, typedNullifier(false), fakeSchema}}
+	problems := checkUpgraders(ctx, bad, []upgraderCase{typedFieldCase}, nil)
+	require.Len(t, problems, 1)
+	assert.Contains(t, problems[0], "expected null")
+}
+
+func TestHarness_UnknownOutputIsNotNull(t *testing.T) {
+	up := resource.StateUpgrader{StateUpgrader: func(ctx context.Context, _ resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+		resp.State.Raw = tftypes.NewValue(fakeSchema.Type().TerraformType(ctx), map[string]tftypes.Value{
+			"id":       tftypes.NewValue(tftypes.String, "x"),
+			"metadata": tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		})
+	}}
+	reg := []registeredUpgrader{{"fake_raw", 0, up, fakeSchema}}
+	problems := checkUpgraders(context.Background(), reg, []upgraderCase{rawCase}, nil)
+	require.Len(t, problems, 1)
+	assert.Contains(t, problems[0], "unknown")
+}
+
+func TestHarness_MistypedOutputPathFails(t *testing.T) {
+	var calls int
+	reg := []registeredUpgrader{{"fake_raw", 0, fakeRawUpgrader(true, &calls), fakeSchema}}
+	typo := rawCase
+	typo.fields = []jsonField{{in: "metadata", out: "metdata"}}
+	problems := checkUpgraders(context.Background(), reg, []upgraderCase{typo}, nil)
+	require.Len(t, problems, 1)
+	assert.Contains(t, problems[0], "not an attribute of the current schema")
+}
+
+// A raw-JSON upgrader may express null by omitting the key; that is valid on
+// the wire, and the schema check above is what stops a wrong path passing.
+func TestHarness_RawUpgraderMayOmitKeyForNull(t *testing.T) {
+	up := resource.StateUpgrader{StateUpgrader: func(_ context.Context, _ resource.UpgradeStateRequest, resp *resource.UpgradeStateResponse) {
+		resp.DynamicValue = &tfprotov6.DynamicValue{JSON: []byte(`{"id":"x"}`)}
+	}}
+	reg := []registeredUpgrader{{"fake_raw", 0, up, fakeSchema}}
+	assert.Empty(t, checkUpgraders(context.Background(), reg, []upgraderCase{rawCase}, nil))
 }
