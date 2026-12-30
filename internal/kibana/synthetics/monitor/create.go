@@ -30,7 +30,41 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var MinLabelsVersion = version.Must(version.NewVersion("8.16.0"))
+var (
+	MinLabelsVersion = version.Must(version.NewVersion("8.16.0"))
+
+	// maintenanceWindowsVersion8 is the first 8.x release whose synthetics monitor
+	// schema accepts maintenance_windows (backport elastic/kibana #224617).
+	maintenanceWindowsVersion8 = version.Must(version.NewVersion("8.19.0"))
+	// maintenanceWindowsVersion9 is the first 9.x release whose synthetics monitor
+	// schema accepts maintenance_windows (elastic/kibana #222174).
+	maintenanceWindowsVersion9 = version.Must(version.NewVersion("9.1.0"))
+)
+
+// maintenanceWindowsSupported reports whether v includes synthetics monitor
+// maintenance windows: 8.19.0 and later on the 8.x line, and 9.1.0 and later.
+func maintenanceWindowsSupported(v *version.Version) bool {
+	if v == nil {
+		return false
+	}
+	segments := v.Segments()
+	if len(segments) < 2 {
+		return false
+	}
+	major, minor := segments[0], segments[1]
+	min8 := maintenanceWindowsVersion8.Segments()
+	min9 := maintenanceWindowsVersion9.Segments()
+	switch {
+	case major > min9[0]:
+		return true
+	case major == min9[0] && minor >= min9[1]:
+		return true
+	case major == min8[0] && minor >= min8[1]:
+		return true
+	default:
+		return false
+	}
+}
 
 func createMonitor(
 	ctx context.Context,

@@ -39,6 +39,10 @@ func GetPrebuiltRulesStatus(ctx context.Context, client *Client, spaceID string)
 		return nil, diagutil.FrameworkDiagFromError(fmt.Errorf("failed to get prebuilt rules status: %s", resp.Status()))
 	}
 
+	if _, diags := diagutil.UnwrapJSON200(resp.JSON200, "prebuilt rules status"); diags.HasError() {
+		return nil, diags
+	}
+
 	return resp, nil
 }
 

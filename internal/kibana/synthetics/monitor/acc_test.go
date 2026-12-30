@@ -30,6 +30,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/config"
 	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 var (
@@ -905,6 +906,83 @@ func TestSyntheticMonitorLabelsResource(t *testing.T) {
 				),
 			},
 			// Delete testing automatically occurs in TestCase
+		},
+	})
+}
+
+func TestSyntheticMonitorMaintenanceWindowsResource(t *testing.T) {
+	// The maintenance window resources used by this test require Kibana 9.1.
+	versionutils.SkipIfUnsupported(t, version.Must(version.NewVersion("9.1.0")), versionutils.FlavorAny)
+
+	const address = "elasticstack_kibana_synthetics_monitor.http"
+	vars := config.Variables{
+		"name": config.StringVariable(sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)),
+	}
+	var monitorID string
+	checkMonitorID := resource.TestCheckResourceAttrWith(address, "id", func(id string) error {
+		if monitorID == "" {
+			monitorID = id
+		} else if id != monitorID {
+			return errors.New("monitor ID changed after updating maintenance windows")
+		}
+		return nil
+	})
+	checkWindow := func(name string) resource.TestCheckFunc {
+		return func(state *terraform.State) error {
+			return resource.TestCheckResourceAttrWith("elasticstack_kibana_maintenance_window."+name, "id", func(id string) error {
+				return resource.TestCheckTypeSetElemAttr(address, "maintenance_windows.*", id)(state)
+			})(state)
+		}
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() { acctest.PreCheck(t) },
+		Steps: []resource.TestStep{
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("windows_create"),
+				ConfigVariables:          vars,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrSet(address, "id"),
+					checkMonitorID,
+					resource.TestCheckResourceAttr(address, "maintenance_windows.#", "1"),
+					checkWindow("nightly"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("windows_update"),
+				ConfigVariables:          vars,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkMonitorID,
+					resource.TestCheckResourceAttr(address, "maintenance_windows.#", "2"),
+					checkWindow("nightly"),
+					checkWindow("weekly"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("windows_update"),
+				ConfigVariables:          vars,
+				ResourceName:             address,
+				ImportState:              true,
+				ImportStateVerify:        true,
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("windows_removed"),
+				ConfigVariables:          vars,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					checkMonitorID,
+					resource.TestCheckNoResourceAttr(address, "maintenance_windows.#"),
+				),
+			},
+			{
+				ProtoV6ProviderFactories: acctest.Providers,
+				ConfigDirectory:          acctest.NamedTestCaseDirectory("windows_removed"),
+				ConfigVariables:          vars,
+				PlanOnly:                 true,
+			},
 		},
 	})
 }

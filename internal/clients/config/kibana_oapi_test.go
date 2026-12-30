@@ -19,14 +19,207 @@ package config
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
+	"reflect"
 	"testing"
 
+	kibanaoapi "github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	fwdiags "github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/stretchr/testify/require"
 )
+
+func TestNewFromFramework_providerKibanaHeadersReachRequest(t *testing.T) {
+	receivedHeaders := make(chan http.Header, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedHeaders <- r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv(PreferConfiguredKibanaEndpointEnvVar, "true")
+
+	providerConfig := ProviderConfiguration{
+		Kibana: []KibanaConnection{
+			{
+				Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+					" X-Proxy-Token ": types.StringValue(" secret "),
+				}),
+				Endpoints: types.ListValueMust(types.StringType, []attr.Value{
+					types.StringValue(server.URL),
+				}),
+				CACerts: types.ListNull(types.StringType),
+			},
+		},
+	}
+
+	configuredClient, diags := NewFromFramework(context.Background(), providerConfig, "test")
+	require.False(t, diags.HasError())
+	kibanaClient, err := kibanaoapi.NewClient(*configuredClient.KibanaOapi)
+	require.NoError(t, err)
+
+	response, err := kibanaClient.HTTP.Get(kibanaClient.URL)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = response.Body.Close() })
+
+	require.Equal(t, "secret", (<-receivedHeaders).Get("X-Proxy-Token"))
+}
+
+func TestKibanaConnection_headersUseSingleStringValues(t *testing.T) {
+	headers, ok := reflect.TypeFor[KibanaConnection]().FieldByName("Headers")
+
+	require.True(t, ok)
+	require.Equal(t, reflect.TypeFor[types.Map](), headers.Type)
+	require.Equal(t, "headers", headers.Tag.Get("tfsdk"))
+}
+
+func Test_newKibanaOapiConfigFromFramework_trimsHeaderWhitespace(t *testing.T) {
+	providerConfig := ProviderConfiguration{
+		Kibana: []KibanaConnection{
+			{
+				Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+					" X-Proxy-Token ": types.StringValue(" secret "),
+				}),
+				Endpoints: types.ListNull(types.StringType),
+				CACerts:   types.ListNull(types.StringType),
+			},
+		},
+	}
+
+	kibanaCfg, diags := newKibanaOapiConfigFromFramework(context.Background(), providerConfig, baseConfig{})
+
+	require.False(t, diags.HasError())
+	require.Equal(t, map[string]string{"X-Proxy-Token": "secret"}, kibanaCfg.Headers)
+}
+
+func Test_newKibanaOapiConfigFromFramework_rejectsReservedHeaderNamesCaseInsensitively(t *testing.T) {
+	configuredNames := []string{
+		"aUtHoRiZaTiOn",
+		"AUTHORIZATION",
+		"KbN-XsRf",
+		"KBN-XSRF",
+		"hOsT",
+		"HOST",
+		"cOnTeNt-LeNgTh",
+		"CONTENT-LENGTH",
+		"tRaNsFeR-EnCoDiNg",
+		"TRANSFER-ENCODING",
+		"tRaIlEr",
+		"TRAILER",
+	}
+
+	for _, configuredName := range configuredNames {
+		providerConfig := ProviderConfiguration{
+			Kibana: []KibanaConnection{
+				{
+					Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+						configuredName: types.StringValue("value"),
+					}),
+					Endpoints: types.ListNull(types.StringType),
+					CACerts:   types.ListNull(types.StringType),
+				},
+			},
+		}
+
+		_, diags := newKibanaOapiConfigFromFramework(context.Background(), providerConfig, baseConfig{})
+
+		require.Len(t, diags, 1)
+		require.Contains(t, diags[0].Detail(), `"`+configuredName+`"`)
+	}
+}
+
+func Test_newKibanaOapiConfigFromFramework_rejectsCaseInsensitiveDuplicateHeaderNames(t *testing.T) {
+	const (
+		firstConfiguredName  = "X-Proxy-Token"
+		secondConfiguredName = "x-pRoXy-ToKeN"
+	)
+	providerConfig := ProviderConfiguration{
+		Kibana: []KibanaConnection{
+			{
+				Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+					firstConfiguredName:  types.StringValue("first"),
+					secondConfiguredName: types.StringValue("second"),
+				}),
+				Endpoints: types.ListNull(types.StringType),
+				CACerts:   types.ListNull(types.StringType),
+			},
+		},
+	}
+
+	_, diags := newKibanaOapiConfigFromFramework(context.Background(), providerConfig, baseConfig{})
+
+	require.Len(t, diags, 1)
+	require.Contains(t, diags[0].Detail(), `"`+firstConfiguredName+`"`)
+	require.Contains(t, diags[0].Detail(), `"`+secondConfiguredName+`"`)
+}
+
+func Test_newKibanaOapiConfigFromFramework_reportsCaseInsensitiveDuplicateHeaderNamesDeterministically(t *testing.T) {
+	providerConfig := ProviderConfiguration{
+		Kibana: []KibanaConnection{
+			{
+				Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+					"X-PROXY-TOKEN": types.StringValue("first"),
+					"X-Proxy-Token": types.StringValue("second"),
+					"x-proxy-token": types.StringValue("third"),
+				}),
+				Endpoints: types.ListNull(types.StringType),
+				CACerts:   types.ListNull(types.StringType),
+			},
+		},
+	}
+
+	_, diags := newKibanaOapiConfigFromFramework(context.Background(), providerConfig, baseConfig{})
+
+	require.Len(t, diags, 2)
+	require.Equal(t, `Headers "X-PROXY-TOKEN" and "X-Proxy-Token" differ only by case and cannot both be configured.`, diags[0].Detail())
+	require.Equal(t, `Headers "X-PROXY-TOKEN" and "x-proxy-token" differ only by case and cannot both be configured.`, diags[1].Detail())
+}
+
+func Test_newKibanaOapiConfigFromFramework_preservesNilHeadersForOmittedNullAndEmptyMaps(t *testing.T) {
+	tests := []struct {
+		name           string
+		providerConfig ProviderConfiguration
+	}{
+		{
+			name: "omitted",
+		},
+		{
+			name: "null",
+			providerConfig: ProviderConfiguration{
+				Kibana: []KibanaConnection{
+					{
+						Headers:   types.MapNull(types.StringType),
+						Endpoints: types.ListNull(types.StringType),
+						CACerts:   types.ListNull(types.StringType),
+					},
+				},
+			},
+		},
+		{
+			name: "empty",
+			providerConfig: ProviderConfiguration{
+				Kibana: []KibanaConnection{
+					{
+						Headers:   types.MapValueMust(types.StringType, map[string]attr.Value{}),
+						Endpoints: types.ListNull(types.StringType),
+						CACerts:   types.ListNull(types.StringType),
+					},
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			kibanaCfg, diags := newKibanaOapiConfigFromFramework(context.Background(), tt.providerConfig, baseConfig{})
+
+			require.False(t, diags.HasError())
+			require.Nil(t, kibanaCfg.Headers)
+		})
+	}
+}
 
 func kibanaMultipleAuthWarningDiag() fwdiags.Diagnostics {
 	var d fwdiags.Diagnostics
@@ -861,4 +1054,64 @@ func Test_newProviderKibanaOapiConfigFromFramework_fleetBlockFallback(t *testing
 			require.Equal(t, args.expectedConfig, kibanaCfg)
 		})
 	}
+}
+
+func TestFleetConnection_headersUseSingleStringValues(t *testing.T) {
+	headers, ok := reflect.TypeFor[FleetConnection]().FieldByName("Headers")
+
+	require.True(t, ok)
+	require.Equal(t, reflect.TypeFor[types.Map](), headers.Type)
+	require.Equal(t, "headers", headers.Tag.Get("tfsdk"))
+}
+
+func Test_validateConnectionHeaders_diagnosticSummaries(t *testing.T) {
+	_, diags := validateConnectionHeaders(map[string]string{"Authorization": "x", "Host": "y"}, "Kibana")
+	require.Len(t, diags, 2, "one diagnostic per reserved key")
+	require.Equal(t, "Invalid Kibana custom header", diags[0].Summary())
+	require.Equal(t, "Invalid Kibana custom header", diags[1].Summary())
+
+	_, diags = validateConnectionHeaders(map[string]string{"X-A": "1", "x-a": "2", "X-a": "3"}, "Fleet")
+	require.Len(t, diags, 2, "N-1 collision diagnostics")
+	for _, d := range diags {
+		require.Equal(t, "Invalid Fleet custom headers", d.Summary())
+	}
+
+	trimmed, diags := validateConnectionHeaders(map[string]string{" X-A ": " 1 "}, "Fleet")
+	require.False(t, diags.HasError())
+	require.Equal(t, map[string]string{"X-A": "1"}, trimmed)
+}
+
+func Test_newKibanaOapiConfigFromFramework_unknownHeaderElementSendsEmptyValue(t *testing.T) {
+	providerConfig := ProviderConfiguration{
+		Kibana: []KibanaConnection{{
+			Headers:   types.MapValueMust(types.StringType, map[string]attr.Value{"X-Unknown": types.StringUnknown()}),
+			Endpoints: types.ListNull(types.StringType),
+			CACerts:   types.ListNull(types.StringType),
+		}},
+	}
+	cfg, diags := newKibanaOapiConfigFromFramework(context.Background(), providerConfig, baseConfig{})
+	require.False(t, diags.HasError())
+	require.Equal(t, map[string]string{"X-Unknown": ""}, cfg.Headers)
+}
+
+func Test_newKibanaOapiConfigFromFramework_usesKibanaLabelAndSortedOrder(t *testing.T) {
+	providerConfig := ProviderConfiguration{
+		Kibana: []KibanaConnection{{
+			Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+				"Authorization": types.StringValue("x"),
+				"X-PROXY-TOKEN": types.StringValue("1"),
+				"X-Proxy-Token": types.StringValue("2"),
+				"x-proxy-token": types.StringValue("3"),
+			}),
+			Endpoints: types.ListNull(types.StringType),
+			CACerts:   types.ListNull(types.StringType),
+		}},
+	}
+	_, diags := newKibanaOapiConfigFromFramework(context.Background(), providerConfig, baseConfig{})
+	require.Len(t, diags, 3)
+	require.Equal(t, "Invalid Kibana custom header", diags[0].Summary())
+	require.Equal(t, "Invalid Kibana custom headers", diags[1].Summary())
+	require.Equal(t, `Headers "X-PROXY-TOKEN" and "X-Proxy-Token" differ only by case and cannot both be configured.`, diags[1].Detail())
+	require.Equal(t, "Invalid Kibana custom headers", diags[2].Summary())
+	require.Equal(t, `Headers "X-PROXY-TOKEN" and "x-proxy-token" differ only by case and cannot both be configured.`, diags[2].Detail())
 }

@@ -39,7 +39,11 @@ func GetEnrollmentTokens(ctx context.Context, client *Client, spaceID string) ([
 	if diags := diagutil.HandleStatusResponse(resp.StatusCode(), resp.Body, http.StatusOK); diags.HasError() {
 		return nil, diags
 	}
-	return resp.JSON200.Items, nil
+	body, diags := diagutil.UnwrapJSON200(resp.JSON200, "enrollment tokens")
+	if diags.HasError() {
+		return nil, diags
+	}
+	return body.Items, nil
 }
 
 // GetEnrollmentTokensByPolicy Get enrollment tokens by given policy ID.
@@ -56,7 +60,11 @@ func GetEnrollmentTokensByPolicy(ctx context.Context, client *Client, policyID s
 	if diags := diagutil.HandleStatusResponse(resp.StatusCode(), resp.Body, http.StatusOK); diags.HasError() {
 		return nil, diags
 	}
-	return resp.JSON200.Items, nil
+	body, diags := diagutil.UnwrapJSON200(resp.JSON200, "enrollment tokens")
+	if diags.HasError() {
+		return nil, diags
+	}
+	return body.Items, nil
 }
 
 // GetEnrollmentTokensByPolicyInSpace Get enrollment tokens by policy ID within a specific Kibana space.

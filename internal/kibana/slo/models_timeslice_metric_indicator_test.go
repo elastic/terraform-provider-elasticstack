@@ -33,79 +33,45 @@ const (
 )
 
 // buildBasicMetricItem builds a timeslice metric item containing a basic metric with field.
-func buildBasicMetricItem(t *testing.T, name, agg, field string, filter *string) kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item {
+func buildBasicMetricItem(t *testing.T, name, agg, field string, filter *string) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item {
 	t.Helper()
-	var item kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item
-	bm := kbapi.SLOsTimesliceMetricBasicMetricWithField{
-		Name:        name,
-		Aggregation: kbapi.SLOsTimesliceMetricBasicMetricWithFieldAggregation(agg),
-		Field:       field,
-		Filter:      filter,
-	}
-	require.NoError(t, item.FromSLOsTimesliceMetricBasicMetricWithField(bm))
-	return item
+	return mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item](t, timesliceMetricItemJSON{Name: name, Aggregation: agg, Field: &field, Filter: filter})
 }
 
 // buildPercentileItem builds a timeslice metric item containing a percentile metric.
-func buildPercentileItem(t *testing.T, name, agg, field string, percentile float64, filter *string) kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item {
+func buildPercentileItem(t *testing.T, name, agg, field string, percentile float64, filter *string) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item {
 	t.Helper()
-	var item kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item
-	pm := kbapi.SLOsTimesliceMetricPercentileMetric{
-		Name:        name,
-		Aggregation: kbapi.SLOsTimesliceMetricPercentileMetricAggregation(agg),
-		Field:       field,
-		Percentile:  percentile,
-		Filter:      filter,
-	}
-	require.NoError(t, item.FromSLOsTimesliceMetricPercentileMetric(pm))
-	return item
+	return mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item](
+		t, timesliceMetricItemJSON{Name: name, Aggregation: agg, Field: &field, Percentile: &percentile, Filter: filter})
 }
 
 // buildDocCountItem builds a timeslice metric item containing a doc_count metric.
-func buildDocCountItem(t *testing.T, name string, filter *string) kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item {
+func buildDocCountItem(t *testing.T, name string, filter *string) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item {
 	t.Helper()
-	var item kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item
-	dm := kbapi.SLOsTimesliceMetricDocCountMetric{
-		Name:        name,
-		Aggregation: "doc_count",
-		Filter:      filter,
-	}
-	require.NoError(t, item.FromSLOsTimesliceMetricDocCountMetric(dm))
-	return item
+	return mustUnion[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item](t, timesliceMetricItemJSON{Name: name, Aggregation: "doc_count", Filter: filter})
 }
 
-// buildTimesliceAPI constructs a kbapi.SLOsIndicatorPropertiesTimesliceMetric.
-func buildTimesliceAPI(dvID *string, filter *string, items []kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item) kbapi.SLOsIndicatorPropertiesTimesliceMetric {
-	return kbapi.SLOsIndicatorPropertiesTimesliceMetric{
-		Params: struct {
-			DataViewId *string `json:"dataViewId,omitempty"` //nolint:revive // var-naming: API struct field
-			Filter     *string `json:"filter,omitempty"`
-			Index      string  `json:"index"`
-			Metric     struct {
-				Comparator kbapi.SLOsIndicatorPropertiesTimesliceMetricParamsMetricComparator        `json:"comparator"`
-				Equation   string                                                                    `json:"equation"`
-				Metrics    []kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item `json:"metrics"`
-				Threshold  float64                                                                   `json:"threshold"`
-			} `json:"metric"`
-			TimestampField string `json:"timestampField"`
-		}{
-			Index:          "metrics-*",
-			DataViewId:     dvID,
-			Filter:         filter,
-			TimestampField: "@timestamp",
-			Metric: struct {
-				Comparator kbapi.SLOsIndicatorPropertiesTimesliceMetricParamsMetricComparator        `json:"comparator"`
-				Equation   string                                                                    `json:"equation"`
-				Metrics    []kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item `json:"metrics"`
-				Threshold  float64                                                                   `json:"threshold"`
-			}{
-				Equation:   "a",
-				Comparator: "GT",
-				Threshold:  1.23,
-				Metrics:    items,
-			},
-		},
+// buildTimesliceAPI constructs a kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric.
+func buildTimesliceAPI(
+	dvID *string, filter *string,
+	items []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item,
+) kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric {
+	var api kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric
+	api.Params.Index = "metrics-*"
+	api.Params.DataViewId = dvID
+	if filter != nil {
+		f, err := unionFromValue[kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Filter](*filter)
+		if err != nil {
+			panic(err)
+		}
+		api.Params.Filter = &f
 	}
+	api.Params.TimestampField = "@timestamp"
+	api.Params.Metric.Equation = "a"
+	api.Params.Metric.Comparator = "GT"
+	api.Params.Metric.Threshold = 1.23
+	api.Params.Metric.Metrics = items
+	return api
 }
 
 func TestTimesliceMetricIndicator_ToAPI(t *testing.T) {
@@ -172,23 +138,24 @@ func TestTimesliceMetricIndicator_ToAPI(t *testing.T) {
 		require.True(t, ok)
 		require.False(t, diags.HasError())
 
-		apiInd, err := ind.AsSLOsIndicatorPropertiesTimesliceMetric()
+		apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric()
 		require.NoError(t, err)
 
 		metrics := apiInd.Params.Metric.Metrics
 		require.Len(t, metrics, 3)
 
-		bm, err := metrics[0].AsSLOsTimesliceMetricBasicMetricWithField()
-		require.NoError(t, err)
+		var bm timesliceMetricItemJSON
+		require.NoError(t, unionToValue(metrics[0], &bm))
 		require.NotNil(t, bm.Filter)
 		assert.Equal(t, sumFilter, *bm.Filter)
 
-		pm, err := metrics[1].AsSLOsTimesliceMetricPercentileMetric()
-		require.NoError(t, err)
-		assert.InDelta(t, 95.0, pm.Percentile, 1e-3)
+		var pm timesliceMetricItemJSON
+		require.NoError(t, unionToValue(metrics[1], &pm))
+		require.NotNil(t, pm.Percentile)
+		assert.InDelta(t, 95.0, *pm.Percentile, 1e-3)
 
-		dm, err := metrics[2].AsSLOsTimesliceMetricDocCountMetric()
-		require.NoError(t, err)
+		var dm timesliceMetricItemJSON
+		require.NoError(t, unionToValue(metrics[2], &dm))
 		require.NotNil(t, dm.Filter)
 		assert.Equal(t, docFilter, *dm.Filter)
 	})
@@ -218,15 +185,16 @@ func TestTimesliceMetricIndicator_ToAPI(t *testing.T) {
 			require.True(t, ok)
 			require.False(t, diags.HasError())
 
-			apiInd, err := ind.AsSLOsIndicatorPropertiesTimesliceMetric()
+			apiInd, err := ind.AsKibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric()
 			require.NoError(t, err)
 
 			metrics := apiInd.Params.Metric.Metrics
 			require.Len(t, metrics, 1)
-			bm, err := metrics[0].AsSLOsTimesliceMetricBasicMetricWithField()
-			require.NoError(t, err)
-			assert.Equal(t, agg, string(bm.Aggregation))
-			assert.Equal(t, "some.field", bm.Field)
+			var bm timesliceMetricItemJSON
+			require.NoError(t, unionToValue(metrics[0], &bm))
+			assert.Equal(t, agg, bm.Aggregation)
+			require.NotNil(t, bm.Field)
+			assert.Equal(t, "some.field", *bm.Field)
 		})
 	}
 
@@ -263,7 +231,7 @@ func TestTimesliceMetricIndicator_PopulateFromAPI(t *testing.T) {
 	dvID := testTimesliceDvID
 
 	t.Run("maps metric variants including filters", func(t *testing.T) {
-		api := buildTimesliceAPI(&dvID, nil, []kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item{
+		api := buildTimesliceAPI(&dvID, nil, []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item{
 			buildBasicMetricItem(t, "a", "sum", "foo", &sumFilter),
 			buildPercentileItem(t, "p95", "percentile", "latency", 95, nil),
 			buildDocCountItem(t, "c", &docFilter),
@@ -291,7 +259,7 @@ func TestTimesliceMetricIndicator_PopulateFromAPI(t *testing.T) {
 	})
 
 	t.Run("sets optional fields to null when not present", func(t *testing.T) {
-		api := buildTimesliceAPI(nil, nil, []kbapi.SLOsIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item{
+		api := buildTimesliceAPI(nil, nil, []kbapi.KibanaHTTPAPIsSLOIndicatorPropertiesTimesliceMetric_Params_Metric_Metrics_Item{
 			buildBasicMetricItem(t, "a", "sum", "foo", nil),
 		})
 

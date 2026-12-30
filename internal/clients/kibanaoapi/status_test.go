@@ -122,7 +122,10 @@ func TestGetKibanaStatus_MissingVersionNumber(t *testing.T) {
 	c := newTestClient(t, srv)
 	ver, flavor, diags := GetKibanaStatus(t.Context(), c.API)
 
-	assert.True(t, diags.HasError(), "expected error diagnostics when version.number is absent")
+	require.True(t, diags.HasError(), "expected error diagnostics when version.number is absent")
+	detail := diags.Errors()[0].Detail()
+	assert.Contains(t, detail, "Elasticsearch 'monitor' cluster privilege")
+	assert.Contains(t, detail, "Grant that privilege to the user or API key configured for Kibana")
 	assert.Empty(t, ver)
 	assert.Empty(t, flavor)
 }

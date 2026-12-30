@@ -22,6 +22,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/config"
@@ -115,6 +116,7 @@ func TestGetKibanaClient_WithConnection(t *testing.T) {
 		Endpoints: types.ListValueMust(types.StringType, []attr.Value{
 			types.StringValue("http://kibana.example.com:5601"),
 		}),
+		Headers:  types.MapNull(types.StringType),
 		CACerts:  types.ListValueMust(types.StringType, []attr.Value{}),
 		Insecure: types.BoolValue(false),
 	}
@@ -132,6 +134,101 @@ func TestGetKibanaClient_WithConnection(t *testing.T) {
 	// The scoped client must expose Kibana-derived surfaces.
 	require.NotNil(t, scoped.GetKibanaOapiClient())
 	require.NotNil(t, scoped.GetFleetClient())
+}
+
+func TestGetKibanaClient_EntityLocalEmptyHeaders(t *testing.T) {
+	scoped := newScopedClientFromFactoryWithHeaders(t, "http://kibana.example.com:5601", map[string]string{})
+	require.NotNil(t, scoped)
+}
+
+func TestGetKibanaClient_EntityLocalHeadersReachKibanaRequest(t *testing.T) {
+	receivedHeaders := make(chan http.Header, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedHeaders <- r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+
+	scoped := newScopedClientFromFactoryWithHeaders(t, server.URL, map[string]string{"X-Proxy-Token": "secret"})
+
+	response, err := scoped.GetKibanaOapiClient().HTTP.Get(server.URL)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = response.Body.Close() })
+
+	require.Equal(t, "secret", (<-receivedHeaders).Get("X-Proxy-Token"))
+}
+
+func TestGetKibanaClient_EntityLocalHeadersDoNotRequireMinimumVersion(t *testing.T) {
+	receivedHeaders := make(chan http.Header, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedHeaders <- r.Header.Clone()
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"version":{"number":"7.17.0","build_flavor":"default"}}`)
+	}))
+	t.Cleanup(server.Close)
+
+	scoped := newScopedClientFromFactoryWithHeaders(t, server.URL, map[string]string{"X-Proxy-Token": "secret"})
+
+	response, err := scoped.GetKibanaOapiClient().HTTP.Get(server.URL + kibanaStatusPath)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = response.Body.Close() })
+	require.Equal(t, "secret", (<-receivedHeaders).Get("X-Proxy-Token"))
+}
+
+func TestGetKibanaClient_EntityLocalHeadersTrimWhitespace(t *testing.T) {
+	receivedHeaders := make(chan http.Header, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedHeaders <- r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+
+	scoped := newScopedClientFromFactoryWithHeaders(t, server.URL, map[string]string{" X-Proxy-Token ": " secret "})
+
+	response, err := scoped.GetKibanaOapiClient().HTTP.Get(server.URL)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = response.Body.Close() })
+
+	require.Equal(t, "secret", (<-receivedHeaders).Get("X-Proxy-Token"))
+}
+
+func TestGetKibanaClient_EntityLocalHeadersReachFleetRequest(t *testing.T) {
+	t.Setenv("FLEET_ENDPOINT", "")
+	require.NoError(t, os.Unsetenv("FLEET_ENDPOINT"))
+	receivedHeaders := make(chan http.Header, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedHeaders <- r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+
+	scoped := newScopedClientFromFactoryWithHeaders(t, server.URL, map[string]string{"X-Proxy-Token": "secret"})
+
+	fleetClient := scoped.GetFleetClient()
+	response, err := fleetClient.HTTP.Get(fleetClient.URL)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = response.Body.Close() })
+
+	require.Equal(t, "secret", (<-receivedHeaders).Get("X-Proxy-Token"))
+}
+
+func TestGetKibanaClient_EntityLocalHeadersDoNotReachFleetRequestWithExplicitFleetEndpoint(t *testing.T) {
+	receivedHeaders := make(chan http.Header, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedHeaders <- r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv("FLEET_ENDPOINT", server.URL)
+
+	scoped := newScopedClientFromFactoryWithHeaders(t, server.URL, map[string]string{"X-Proxy-Token": "secret"})
+
+	fleetClient := scoped.GetFleetClient()
+	response, err := fleetClient.HTTP.Get(fleetClient.URL)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = response.Body.Close() })
+
+	require.Empty(t, (<-receivedHeaders).Get("X-Proxy-Token"))
 }
 
 // --- ElasticsearchScopedClient version / flavor routing ---
@@ -209,7 +306,21 @@ func TestElasticsearchScopedClient_EnforceMinVersion_ViaFactory_ServerlessShortC
 // is set so environment variables cannot override the URL.
 func newScopedClientFromFactory(t *testing.T, endpoint string) *KibanaScopedClient {
 	t.Helper()
+	return newScopedClientFromFactoryWithHeaders(t, endpoint, nil)
+}
+
+func newScopedClientFromFactoryWithHeaders(t *testing.T, endpoint string, headers map[string]string) *KibanaScopedClient {
+	t.Helper()
 	t.Setenv(config.PreferConfiguredKibanaEndpointEnvVar, "true")
+
+	headerValues := make(map[string]attr.Value, len(headers))
+	for name, value := range headers {
+		headerValues[name] = types.StringValue(value)
+	}
+	headersValue := types.MapNull(types.StringType)
+	if headers != nil {
+		headersValue = types.MapValueMust(types.StringType, headerValues)
+	}
 
 	ctx := context.Background()
 	factory := newTestFactory(t)
@@ -221,6 +332,7 @@ func newScopedClientFromFactory(t *testing.T, endpoint string) *KibanaScopedClie
 		Endpoints: types.ListValueMust(types.StringType, []attr.Value{
 			types.StringValue(endpoint),
 		}),
+		Headers:  headersValue,
 		CACerts:  types.ListValueMust(types.StringType, []attr.Value{}),
 		Insecure: types.BoolValue(false),
 	}
@@ -395,6 +507,7 @@ func TestGetKibanaClient_ResourceLevelBuildError(t *testing.T) {
 		Endpoints: types.ListValueMust(types.StringType, []attr.Value{
 			types.StringValue("http://kibana.example.com:5601"),
 		}),
+		Headers: types.MapNull(types.StringType),
 		CACerts: types.ListValueMust(types.StringType, []attr.Value{
 			types.StringValue("/nonexistent/ca.pem"),
 		}),
@@ -452,7 +565,10 @@ func TestGetElasticsearchClient_EntityLocalMissingEndpoint(t *testing.T) {
 	scoped, diags := factory.GetElasticsearchClient(ctx, list)
 	require.True(t, diags.HasError(), "factory must fail when elasticsearch_connection has no endpoints")
 	assert.Nil(t, scoped)
-	assert.Equal(t, elasticsearchClientNotConfiguredError, diags[0].Detail())
+	assert.Equal(t, elasticsearchConnectionBlockNotConfiguredError, diags[0].Detail())
+	assert.NotEqual(t, elasticsearchClientNotConfiguredError, diags[0].Detail())
+	assert.Contains(t, diags[0].Detail(), "replaces")
+	assert.NotContains(t, diags[0].Detail(), "elasticsearch.endpoints")
 }
 
 // --- Entity-local kibana_connection with missing endpoint ---
@@ -460,8 +576,9 @@ func TestGetElasticsearchClient_EntityLocalMissingEndpoint(t *testing.T) {
 // has no endpoints, matching the provider-default missing-endpoint path.
 
 func TestGetKibanaClient_EntityLocalMissingEndpoint(t *testing.T) {
-	// Prevent KIBANA_ENDPOINT env var from supplying a fallback endpoint.
+	// Prevent KIBANA_ENDPOINT / FLEET_ENDPOINT env vars from supplying a fallback endpoint.
 	t.Setenv("KIBANA_ENDPOINT", "")
+	t.Setenv("FLEET_ENDPOINT", "")
 
 	ctx := context.Background()
 	factory := newTestFactory(t)
@@ -473,6 +590,7 @@ func TestGetKibanaClient_EntityLocalMissingEndpoint(t *testing.T) {
 		BearerToken: types.StringValue(""),
 		// Endpoints intentionally empty.
 		Endpoints: types.ListValueMust(types.StringType, []attr.Value{}),
+		Headers:   types.MapNull(types.StringType),
 		CACerts:   types.ListValueMust(types.StringType, []attr.Value{}),
 		Insecure:  types.BoolValue(false),
 	}
@@ -486,7 +604,11 @@ func TestGetKibanaClient_EntityLocalMissingEndpoint(t *testing.T) {
 	scoped, diags := factory.GetKibanaClient(ctx, list)
 	require.True(t, diags.HasError(), "factory must fail when kibana_connection has no endpoints")
 	assert.Nil(t, scoped)
-	assert.Equal(t, kibanaFleetClientNotConfiguredError, diags[0].Detail())
+	assert.Equal(t, kibanaFleetConnectionBlockNotConfiguredError, diags[0].Detail())
+	assert.NotEqual(t, kibanaFleetClientNotConfiguredError, diags[0].Detail())
+	assert.Contains(t, diags[0].Detail(), "replaces")
+	assert.NotContains(t, diags[0].Detail(), "kibana.endpoints")
+	assert.NotContains(t, diags[0].Detail(), "fleet.endpoint")
 }
 
 // --- Task 4.3: factory-level endpoint validation and accessor smoke tests ---
@@ -588,4 +710,60 @@ func TestGetKibanaClient_SuccessfulFactoryReturnsNonNilAccessors(t *testing.T) {
 	require.NotNil(t, scoped)
 	require.NotNil(t, scoped.GetKibanaOapiClient())
 	require.NotNil(t, scoped.GetFleetClient())
+}
+
+func TestGetKibanaClient_ScopedFleetUsesScopedHeadersNotProviderFleetHeaders(t *testing.T) {
+	receivedHeaders := make(chan http.Header, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		receivedHeaders <- r.Header.Clone()
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv(config.PreferConfiguredKibanaEndpointEnvVar, "true")
+	t.Setenv("KIBANA_ENDPOINT", "")
+	t.Setenv("FLEET_ENDPOINT", "")
+	require.NoError(t, os.Unsetenv("KIBANA_ENDPOINT"))
+	require.NoError(t, os.Unsetenv("FLEET_ENDPOINT"))
+
+	ctx := context.Background()
+	factory, diags := NewProviderClientFactoryFromFramework(ctx, config.ProviderConfiguration{
+		Fleet: []config.FleetConnection{{
+			Endpoint: types.StringValue("https://fleet.example.com"),
+			Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+				"X-Provider-Fleet": types.StringValue("provider"),
+			}),
+			CACerts:  types.ListValueMust(types.StringType, []attr.Value{}),
+			Insecure: types.BoolValue(false),
+		}},
+	}, "test-version")
+	require.False(t, diags.HasError())
+
+	conn := config.KibanaConnection{
+		Username:    types.StringValue("kibana-user"),
+		Password:    types.StringValue("kibana-pass"),
+		APIKey:      types.StringValue(""),
+		BearerToken: types.StringValue(""),
+		Endpoints:   types.ListValueMust(types.StringType, []attr.Value{types.StringValue(server.URL)}),
+		Headers: types.MapValueMust(types.StringType, map[string]attr.Value{
+			"X-Scoped": types.StringValue("scoped"),
+		}),
+		CACerts:  types.ListValueMust(types.StringType, []attr.Value{}),
+		Insecure: types.BoolValue(false),
+	}
+	list, diags := types.ListValueFrom(ctx,
+		types.ObjectType{AttrTypes: kibanaConnectionAttrTypes()},
+		[]config.KibanaConnection{conn},
+	)
+	require.False(t, diags.HasError())
+	scoped, diags := factory.GetKibanaClient(ctx, list)
+	require.False(t, diags.HasError())
+
+	fleetClient := scoped.GetFleetClient()
+	response, err := fleetClient.HTTP.Get(fleetClient.URL)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = response.Body.Close() })
+
+	got := <-receivedHeaders
+	require.Equal(t, "scoped", got.Get("X-Scoped"))
+	require.Empty(t, got.Get("X-Provider-Fleet"))
 }
