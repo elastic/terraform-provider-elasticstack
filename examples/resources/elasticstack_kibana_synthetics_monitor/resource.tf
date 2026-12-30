@@ -2,6 +2,18 @@ provider "elasticstack" {
   kibana {}
 }
 
+resource "elasticstack_kibana_maintenance_window" "nightly" {
+  title = "Nightly maintenance"
+
+  custom_schedule = {
+    start    = "2026-01-01T02:00:00.000Z"
+    duration = "1h"
+    recurring = {
+      every = "1d"
+    }
+  }
+}
+
 resource "elasticstack_kibana_synthetics_monitor" "my_monitor" {
   name      = "Example http monitor"
   space_id  = "default"
@@ -9,6 +21,9 @@ resource "elasticstack_kibana_synthetics_monitor" "my_monitor" {
   locations = ["us_west"]
   enabled   = false
   tags      = ["tag"]
+
+  maintenance_windows = [elasticstack_kibana_maintenance_window.nightly.id]
+
   labels = {
     environment = "production"
     team        = "platform"

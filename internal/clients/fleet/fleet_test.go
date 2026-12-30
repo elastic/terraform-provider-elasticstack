@@ -175,3 +175,17 @@ func TestGetPackages_JSONHTTP200ReturnsItems(t *testing.T) {
 	require.Equal(t, "system", items[0].Name)
 	require.Equal(t, "1.0.0", items[0].Version)
 }
+
+// newNonJSON200Client returns a client whose server answers every request with
+// HTTP 200, a text/plain Content-Type and a non-JSON body. The generated client
+// returns no error for such a response and leaves JSON200 nil.
+func newNonJSON200Client(t *testing.T) *fleet.Client {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain")
+		w.WriteHeader(http.StatusOK)
+		fmt.Fprint(w, `not-json`)
+	}))
+	t.Cleanup(srv.Close)
+	return newTestClient(t, srv)
+}

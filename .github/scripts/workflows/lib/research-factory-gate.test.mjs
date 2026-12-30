@@ -453,3 +453,56 @@ test('the override rewrite never rewrites a fence outside the envelope when the 
   const corrected = gate.applyOverride(body, gate.evaluateBody(body));
   assert.ok(corrected.includes(decoy));
 });
+
+// ---------------------------------------------------------------------------
+// Restate plus outer <details> wrapper (ci-factory-human-facing-restate)
+// ---------------------------------------------------------------------------
+
+const RESTATE = [
+  '**Problem:** The widget resource drops `foo` on update.',
+  '**Belongs in:** provider',
+  '**Change:** Send `foo` on update; the schema stays the same.',
+  '**Proof:** An acceptance test fails now and passes after.',
+].join('\n');
+
+function wrapped(meta, opts) {
+  return `${RESTATE}\n\n<details>\n<summary>Research detail</summary>\n\n${commentBody(meta, opts)}\n</details>\n`;
+}
+
+test('extractMetadata finds the inner metadata block through the outer details wrapper', () => {
+  const meta = metadata();
+  assert.deepEqual(gate.extractMetadata(wrapped(meta)), { metadata: meta });
+  assert.equal(gate.evaluateBody(wrapped(meta)).label, READY);
+});
+
+test('a wrapped comment with a failed checklist item is overridden and corrected in place', () => {
+  const meta = metadata({ gate: { checklist: { grounded: true, mapped: true, compatible: true, versioned: false, testable: true, idiomatic: true } } });
+  const body = wrapped(meta);
+  const result = gate.evaluateBody(body);
+  assert.equal(result.label, HUMAN);
+  assert.equal(result.overridden, true);
+  const corrected = gate.applyOverride(body, result);
+
+  assert.ok(corrected.startsWith(RESTATE), 'restate stays first and untouched');
+  assert.match(corrected, /\*\*Outcome:\*\* `research-needs-human`/);
+  assert.match(corrected, /overridden by the gate rule/);
+  assert.equal(gate.extractMetadata(corrected).metadata.gate.outcome, HUMAN);
+  assert.equal(gate.evaluateBody(corrected).overridden, false);
+  assert.equal(corrected.match(/<details>/g).length, 2);
+  assert.equal(corrected.match(/<\/details>/g).length, 2);
+});
+
+test('a wrapped comment without a Quality gate section gets one inserted before References', () => {
+  const meta = metadata({ gate: { critic: { model: 'm', status: 'error' } } });
+  const body = wrapped(meta, { section: false });
+  const corrected = gate.applyOverride(body, gate.evaluateBody(body));
+  assert.ok(corrected.indexOf('### Quality gate') < corrected.indexOf('### References'));
+  assert.ok(corrected.indexOf('### Quality gate') > corrected.indexOf('<summary>Research detail</summary>'));
+  assert.equal(gate.extractMetadata(corrected).metadata.gate.outcome, HUMAN);
+});
+
+test('the outer wrapper summary is not mistaken for the metadata envelope', () => {
+  const body = wrapped(metadata());
+  assert.equal(gate.extractMetadata(body).error, undefined);
+  assert.equal(gate.extractMetadata(body.replace('<summary>Research detail</summary>', '<summary>Pipeline metadata</summary>')).error !== undefined, true);
+});

@@ -72,6 +72,10 @@ func writeIntegration(
 		installOptions.AllowOutdatedVersion = planModel.AllowOutdatedVersion.ValueBoolPointer()
 	}
 
+	if typeutils.IsKnown(planModel.AcknowledgeBreakingChanges) {
+		installOptions.AcknowledgeBreakingChanges = planModel.AcknowledgeBreakingChanges.ValueBoolPointer()
+	}
+
 	installOptions.SpaceID = scope.id
 
 	installDiags := fleet.InstallPackage(ctx, fleetClient, name, version, installOptions)

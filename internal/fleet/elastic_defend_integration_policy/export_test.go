@@ -52,3 +52,18 @@ var AdvancedSettingsMapToTerraform = advancedSettingsMapToTerraform
 
 // ExtractPrivateStateFromResponse is exported for unit tests.
 var ExtractPrivateStateFromResponse = extractPrivateStateFromResponse
+
+// FillMissingOSBlocks is exported for unit tests.
+var FillMissingOSBlocks = fillMissingOSBlocks
+
+// CarryStoredAdvancedSettings is exported for unit tests.
+var CarryStoredAdvancedSettings = carryStoredAdvancedSettings
+
+// MapPolicyFromAPI is exported for unit tests.
+var MapPolicyFromAPI = mapPolicyFromAPI
+
+// FetchStoredPolicyData is exported for unit tests.
+var FetchStoredPolicyData = fetchStoredPolicyData
+
+// ExtractPolicyDataFromResponse is exported for unit tests.
+var ExtractPolicyDataFromResponse = extractPolicyDataFromResponse

@@ -155,7 +155,7 @@ func minimalVisConfig0ForChartKind(t *testing.T, vizType string) lenscommon.VisB
 		require.NoError(t, v.FromKibanaHTTPAPIsVisRegionMapNoESQLByValuePanel(api))
 		return v
 
-	case string(kbapi.LegacyMetric):
+	case string(kbapi.KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelTypeLegacyMetric):
 		raw := `{"type":"legacy_metric","title":"l","data_source":{"type":"data_view_spec","index_pattern":"m"},` +
 			`"query":{"language":"kql","query":"*"},"metric":{"operation":"count","format":{"type":"number"}}}`
 		var api kbapi.KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel

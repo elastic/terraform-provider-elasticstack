@@ -32,6 +32,15 @@ import (
 
 const elasticsearchClientNotConfiguredError = "elasticsearch client is not configured: set elasticsearch.endpoints, elasticsearch_connection.endpoints, or ELASTICSEARCH_ENDPOINTS"
 
+// elasticsearchConnectionBlockNotConfiguredError is returned instead of
+// elasticsearchClientNotConfiguredError when an elasticsearch_connection block
+// is present but resolves no endpoint. The block replaces, rather than merges
+// with, the provider-level elasticsearch block, so provider-level endpoints
+// are deliberately not suggested as a remediation.
+const elasticsearchConnectionBlockNotConfiguredError = "elasticsearch client is not configured: " +
+	"the elasticsearch_connection block replaces the provider-level elasticsearch settings for this resource " +
+	"and must include its own endpoints; set elasticsearch_connection.endpoints or ELASTICSEARCH_ENDPOINTS"
+
 // ElasticsearchScopedClient is a typed client surface for Elasticsearch
 // operations. It exposes the underlying go-elasticsearch client plus all
 // Elasticsearch-derived helper behavior that resources need: composite ID

@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 ROOT_DIR := $(shell dirname $(realpath $(firstword $(MAKEFILE_LIST))))
 
-github_ref ?= ad353b16359a94e96d15f0878b84757db98c1ac7
+github_ref ?= 109337f2ca8b8d5134a1a9597a20a41c0819f7cf
 oas_url    := https://raw.githubusercontent.com/elastic/kibana/$(github_ref)/oas_docs/output/kibana.yaml
 
 .PHONY: all
@@ -23,6 +23,10 @@ transform: download ## Transform and filter the schema
 generate: ## Generate the API
 	go tool github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen -config oapi-config.yaml ./oas-filtered.yaml
 
+
+.PHONY: test
+test: ## Run the schema transform unit tests
+	go test $(ROOT_DIR)/transform_schema.go $(ROOT_DIR)/transform_schema_test.go
 
 .PHONY: clean
 clean: ## Remove any downloaded files
