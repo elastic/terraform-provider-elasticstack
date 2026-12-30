@@ -9,309 +9,6 @@ import (
 	"testing"
 )
 
-func TestRemoveDuplicateOneOfRefsFromNode(t *testing.T) {
-	tests := []struct {
-		name     string
-		input    Map
-		expected Map
-	}{
-		{
-			name: "no oneOf field",
-			input: Map{
-				"type": "object",
-				"properties": Map{
-					"field1": Map{"type": "string"},
-				},
-			},
-			expected: Map{
-				"type": "object",
-				"properties": Map{
-					"field1": Map{"type": "string"},
-				},
-			},
-		},
-		{
-			name: "oneOf with no duplicates",
-			input: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"$ref": "#/components/schemas/Schema2"},
-					Map{"$ref": "#/components/schemas/Schema3"},
-				},
-			},
-			expected: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"$ref": "#/components/schemas/Schema2"},
-					Map{"$ref": "#/components/schemas/Schema3"},
-				},
-			},
-		},
-		{
-			name: "oneOf with duplicate refs",
-			input: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"$ref": "#/components/schemas/Schema2"},
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"$ref": "#/components/schemas/Schema3"},
-					Map{"$ref": "#/components/schemas/Schema2"},
-				},
-			},
-			expected: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"$ref": "#/components/schemas/Schema2"},
-					Map{"$ref": "#/components/schemas/Schema3"},
-				},
-			},
-		},
-		{
-			name: "oneOf with all duplicates",
-			input: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"$ref": "#/components/schemas/Schema1"},
-				},
-			},
-			expected: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-				},
-			},
-		},
-		{
-			name: "oneOf with non-ref items",
-			input: Map{
-				"oneOf": Slice{
-					Map{"type": "string"},
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"type": "number"},
-					Map{"$ref": "#/components/schemas/Schema1"},
-				},
-			},
-			expected: Map{
-				"oneOf": Slice{
-					Map{"type": "string"},
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"type": "number"},
-				},
-			},
-		},
-		{
-			name: "oneOf with mixed items including duplicates",
-			input: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"type": "string"},
-					Map{"$ref": "#/components/schemas/Schema2"},
-					Map{"type": "number"},
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"$ref": "#/components/schemas/Schema3"},
-				},
-			},
-			expected: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"type": "string"},
-					Map{"$ref": "#/components/schemas/Schema2"},
-					Map{"type": "number"},
-					Map{"$ref": "#/components/schemas/Schema3"},
-				},
-			},
-		},
-		{
-			name: "oneOf with non-string ref value",
-			input: Map{
-				"oneOf": Slice{
-					Map{"$ref": 123},
-					Map{"$ref": "#/components/schemas/Schema1"},
-				},
-			},
-			expected: Map{
-				"oneOf": Slice{
-					Map{"$ref": 123},
-					Map{"$ref": "#/components/schemas/Schema1"},
-				},
-			},
-		},
-		{
-			name: "oneOf with non-map items",
-			input: Map{
-				"oneOf": Slice{
-					"string-item",
-					Map{"$ref": "#/components/schemas/Schema1"},
-					42,
-				},
-			},
-			expected: Map{
-				"oneOf": Slice{
-					"string-item",
-					Map{"$ref": "#/components/schemas/Schema1"},
-					42,
-				},
-			},
-		},
-		{
-			name: "nested properties with oneOf and duplicates",
-			input: Map{
-				"type": "object",
-				"properties": Map{
-					"field1": Map{
-						"oneOf": Slice{
-							Map{"$ref": "#/components/schemas/Schema1"},
-							Map{"$ref": "#/components/schemas/Schema1"},
-						},
-					},
-					"field2": Map{
-						"type": "string",
-					},
-				},
-			},
-			expected: Map{
-				"type": "object",
-				"properties": Map{
-					"field1": Map{
-						"oneOf": Slice{
-							Map{"$ref": "#/components/schemas/Schema1"},
-						},
-					},
-					"field2": Map{
-						"type": "string",
-					},
-				},
-			},
-		},
-		{
-			name: "deeply nested properties with duplicates",
-			input: Map{
-				"type": "object",
-				"properties": Map{
-					"level1": Map{
-						"type": "object",
-						"properties": Map{
-							"level2": Map{
-								"oneOf": Slice{
-									Map{"$ref": "#/components/schemas/Schema1"},
-									Map{"$ref": "#/components/schemas/Schema2"},
-									Map{"$ref": "#/components/schemas/Schema1"},
-								},
-							},
-						},
-					},
-				},
-			},
-			expected: Map{
-				"type": "object",
-				"properties": Map{
-					"level1": Map{
-						"type": "object",
-						"properties": Map{
-							"level2": Map{
-								"oneOf": Slice{
-									Map{"$ref": "#/components/schemas/Schema1"},
-									Map{"$ref": "#/components/schemas/Schema2"},
-								},
-							},
-						},
-					},
-				},
-			},
-		},
-		{
-			name: "empty oneOf slice",
-			input: Map{
-				"oneOf": Slice{},
-			},
-			expected: Map{
-				"oneOf": Slice{},
-			},
-		},
-		{
-			name: "properties without oneOf",
-			input: Map{
-				"type": "object",
-				"properties": Map{
-					"field1": Map{"type": "string"},
-					"field2": Map{"type": "number"},
-				},
-			},
-			expected: Map{
-				"type": "object",
-				"properties": Map{
-					"field1": Map{"type": "string"},
-					"field2": Map{"type": "number"},
-				},
-			},
-		},
-		{
-			name: "multiple levels with multiple oneOf duplicates",
-			input: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-					Map{"$ref": "#/components/schemas/Schema1"},
-				},
-				"properties": Map{
-					"prop1": Map{
-						"oneOf": Slice{
-							Map{"$ref": "#/components/schemas/Schema2"},
-							Map{"$ref": "#/components/schemas/Schema3"},
-							Map{"$ref": "#/components/schemas/Schema2"},
-						},
-					},
-					"prop2": Map{
-						"properties": Map{
-							"nested": Map{
-								"oneOf": Slice{
-									Map{"$ref": "#/components/schemas/Schema4"},
-									Map{"$ref": "#/components/schemas/Schema4"},
-									Map{"$ref": "#/components/schemas/Schema4"},
-								},
-							},
-						},
-					},
-				},
-			},
-			expected: Map{
-				"oneOf": Slice{
-					Map{"$ref": "#/components/schemas/Schema1"},
-				},
-				"properties": Map{
-					"prop1": Map{
-						"oneOf": Slice{
-							Map{"$ref": "#/components/schemas/Schema2"},
-							Map{"$ref": "#/components/schemas/Schema3"},
-						},
-					},
-					"prop2": Map{
-						"properties": Map{
-							"nested": Map{
-								"oneOf": Slice{
-									Map{"$ref": "#/components/schemas/Schema4"},
-								},
-							},
-						},
-					},
-				},
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// Make a deep copy of input to ensure function modifies in place
-			inputCopy := deepCopyMap(tt.input)
-
-			removeDuplicateOneOfRefsFromNode("", inputCopy)
-
-			if !reflect.DeepEqual(inputCopy, tt.expected) {
-				t.Errorf("removeDuplicateOneOfRefsFromNode() =\n%+v\nwant:\n%+v", inputCopy, tt.expected)
-			}
-		})
-	}
-}
-
 func TestTransformRemoveAnyOfWhenOneOfPresent(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -718,7 +415,7 @@ func TestFixDashboardPanelItemRefsExtractsCurrentSpecShape(t *testing.T) {
 func TestFixVisByValueConfigFlattensAndRenamesLeaves(t *testing.T) {
 	xyNoESQLRef := "#/components/schemas/Kibana_HTTP_APIs_xyChartNoESQL"
 	xyChartRef := "#/components/schemas/Kibana_HTTP_APIs_xyChart"
-	lensRef := "#/components/schemas/Kibana_HTTP_APIs_lensApiConfig"
+	lensRef := "#/components/schemas/Kibana_HTTP_APIs_visApiConfig"
 	schema := &Schema{
 		Components: Map{
 			"schemas": Map{
@@ -732,7 +429,7 @@ func TestFixVisByValueConfigFlattensAndRenamesLeaves(t *testing.T) {
 				"Kibana_HTTP_APIs_xyChart": Map{
 					"anyOf": Slice{Map{"$ref": xyNoESQLRef}},
 				},
-				"Kibana_HTTP_APIs_lensApiConfig": Map{
+				"Kibana_HTTP_APIs_visApiConfig": Map{
 					"anyOf": Slice{Map{"$ref": xyChartRef}},
 				},
 				"Kibana_HTTP_APIs_kbn-dashboard-panel-type-vis": Map{
@@ -778,7 +475,7 @@ func TestFixVisByValueConfigFlattensAndRenamesLeaves(t *testing.T) {
 		t.Fatal("chrome title should not overwrite the chart title")
 	}
 
-	gotLens := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_lensApiConfig.anyOf")
+	gotLens := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_visApiConfig.anyOf")
 	wantLens := Slice{Map{"$ref": "#/components/schemas/Kibana_HTTP_APIs_xyChartNoESQLByValuePanel"}}
 	if !reflect.DeepEqual(gotLens, wantLens) {
 		t.Fatalf("lensApiConfig.anyOf = %#v, want %#v", gotLens, wantLens)
@@ -793,6 +490,113 @@ func TestFixVisByValueConfigFlattensAndRenamesLeaves(t *testing.T) {
 	fixVisByValueConfig(schema)
 	if !reflect.DeepEqual(schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_kbn-dashboard-panel-type-vis.properties.config.anyOf.0"), wantByValue) {
 		t.Fatal("expected fixVisByValueConfig to be idempotent")
+	}
+}
+
+func TestFixVisByValueConfigFollowsAliasSchemas(t *testing.T) {
+	chartRef := "#/components/schemas/Kibana_HTTP_APIs_legacyChartNoESQL"
+	aliasRef := "#/components/schemas/Kibana_HTTP_APIs_legacyChart"
+	lensRef := "#/components/schemas/Kibana_HTTP_APIs_visApiConfig"
+	schema := &Schema{
+		Components: Map{
+			"schemas": Map{
+				"Kibana_HTTP_APIs_legacyChartNoESQL": Map{
+					"type":       "object",
+					"properties": Map{"title": Map{"type": "string"}},
+				},
+				// A pure alias: only a $ref plus annotations.
+				"Kibana_HTTP_APIs_legacyChart": Map{
+					"$ref":        chartRef,
+					"title":       "Legacy Chart",
+					"description": "alias",
+				},
+				"Kibana_HTTP_APIs_visApiConfig": Map{
+					"anyOf": Slice{Map{"$ref": aliasRef}},
+				},
+				"Kibana_HTTP_APIs_kbn-dashboard-panel-type-vis": Map{
+					"properties": Map{
+						"config": Map{
+							"anyOf": Slice{
+								Map{"allOf": Slice{
+									Map{"$ref": lensRef},
+									Map{"type": "object", "properties": Map{"drilldowns": Map{"type": "array"}}},
+								}},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	fixVisByValueConfig(schema)
+
+	leaf := schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_legacyChartNoESQLByValuePanel")
+	if _, ok := leaf.MustGetMap("properties")["drilldowns"]; !ok {
+		t.Fatalf("expected chrome drilldowns on the aliased chart schema: %#v", leaf)
+	}
+	gotLens := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_visApiConfig.anyOf")
+	wantLens := Slice{Map{"$ref": "#/components/schemas/Kibana_HTTP_APIs_legacyChartNoESQLByValuePanel"}}
+	if !reflect.DeepEqual(gotLens, wantLens) {
+		t.Fatalf("lensApiConfig.anyOf = %#v, want %#v", gotLens, wantLens)
+	}
+}
+
+func TestFixSloFloatFormats(t *testing.T) {
+	schema := &Schema{
+		Components: Map{
+			"schemas": Map{
+				"Kibana_HTTP_APIs_SLOObjective": Map{
+					"properties": Map{"target": Map{"type": "number"}, "timesliceWindow": Map{"type": "string"}},
+				},
+				"Kibana_HTTP_APIs_SLOIndicatorPropertiesHistogram": Map{
+					"properties": Map{"params": Map{"properties": Map{
+						"good": Map{"anyOf": Slice{
+							Map{"properties": Map{"from": Map{"type": "number"}}},
+						}},
+					}}},
+				},
+				"Kibana_HTTP_APIs_SLOSummary": Map{
+					"properties": Map{"sliValue": Map{"type": "number"}},
+				},
+			},
+		},
+	}
+
+	fixSloFloatFormats(schema)
+
+	if got, _ := schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_SLOObjective.properties.target")["format"]; got != "double" {
+		t.Fatalf("objective target format = %v, want double", got)
+	}
+	if schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_SLOObjective.properties.timesliceWindow").Has("format") {
+		t.Fatal("string property must not receive a format")
+	}
+	from := schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_SLOIndicatorPropertiesHistogram.properties.params.properties.good.anyOf.0.properties.from")
+	if from["format"] != "double" {
+		t.Fatalf("histogram from format = %v, want double", from["format"])
+	}
+	if schema.Components.MustGetMap("schemas.Kibana_HTTP_APIs_SLOSummary.properties.sliValue").Has("format") {
+		t.Fatal("response-only schemas must be left untouched")
+	}
+}
+
+func TestFixSloSettingsPreventInitialBackfillOptional(t *testing.T) {
+	schema := &Schema{
+		Components: Map{
+			"schemas": Map{
+				"Kibana_HTTP_APIs_SLOSettings": Map{
+					"properties": Map{"preventInitialBackfill": Map{"type": "boolean"}, "syncDelay": Map{"type": "string"}},
+					"required":   Slice{"syncDelay", "preventInitialBackfill"},
+				},
+			},
+		},
+	}
+
+	fixSloSettingsPreventInitialBackfillOptional(schema)
+
+	got := schema.Components.MustGetSlice("schemas.Kibana_HTTP_APIs_SLOSettings.required")
+	if !reflect.DeepEqual(got, Slice{"syncDelay"}) {
+		t.Fatalf("required = %#v, want only syncDelay", got)
 	}
 }
 
@@ -850,45 +654,6 @@ func TestTransformUnwrapSingleBranchAnyOf(t *testing.T) {
 	keep := schema.Components.MustGetMap("schemas.KeepUnion.properties.drilldowns.items")
 	if _, ok := keep["anyOf"]; !ok {
 		t.Fatal("multi-branch drilldowns.items should stay anyOf")
-	}
-}
-
-func TestTransformRemoveAllOfObjectDefaults(t *testing.T) {
-	schema := &Schema{
-		Components: Map{
-			"schemas": Map{
-				"Drilldown": Map{
-					"allOf": Slice{
-						Map{
-							"type": "object",
-							"default": Map{
-								"open_in_new_tab": false,
-							},
-							"properties": Map{
-								"open_in_new_tab": Map{"type": "boolean", "default": false},
-							},
-						},
-						Map{
-							"type": "object",
-							"properties": Map{
-								"dashboard_id": Map{"type": "string"},
-							},
-						},
-					},
-				},
-			},
-		},
-	}
-
-	transformRemoveAllOfObjectDefaults(schema)
-
-	got := schema.Components.MustGetMap("schemas.Drilldown.allOf.0")
-	if _, ok := got["default"]; ok {
-		t.Fatalf("expected object default to be removed, got %#v", got)
-	}
-	propDefault := got.MustGet("properties.open_in_new_tab.default")
-	if propDefault != false {
-		t.Fatalf("property default = %#v, want false", propDefault)
 	}
 }
 

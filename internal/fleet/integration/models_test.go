@@ -72,3 +72,33 @@ func TestIntegrationModel_GetVersionRequirements_allowOutdatedVersion(t *testing
 		})
 	}
 }
+
+func TestIntegrationModel_GetVersionRequirements_acknowledgeBreakingChanges(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		value     types.Bool
+		wantGated bool
+	}{
+		{name: "null is not gated", value: types.BoolNull()},
+		{name: "unknown is not gated", value: types.BoolUnknown()},
+		{name: "explicit false is gated", value: types.BoolValue(false), wantGated: true},
+		{name: "explicit true is gated", value: types.BoolValue(true), wantGated: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			reqs, diags := integrationModel{AcknowledgeBreakingChanges: tt.value}.GetVersionRequirements(t.Context())
+			require.False(t, diags.HasError())
+			if !tt.wantGated {
+				require.Empty(t, reqs)
+				return
+			}
+			require.Len(t, reqs, 1)
+			require.True(t, reqs[0].MinVersion.Equal(MinVersionAcknowledgeBreakingChanges))
+		})
+	}
+}

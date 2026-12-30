@@ -125,3 +125,47 @@ func throttleSetUnknownIfActionsFrequencyConfigured() planmodifier.String {
 		throttleShouldResetForActionFrequency,
 	)
 }
+
+// enabledChanged returns true when the planned enabled value differs from the
+// prior state value, or when the planned value is unknown (conservatively
+// assumed to be changing). Extracted from scheduledTaskIDShouldResetForEnabledChange
+// to allow direct unit testing without fabricating tfsdk.Plan / tfsdk.State values.
+func enabledChanged(planEnabled, stateEnabled types.Bool) bool {
+	if planEnabled.IsUnknown() {
+		return true
+	}
+	return !planEnabled.Equal(stateEnabled)
+}
+
+// scheduledTaskIDShouldResetForEnabledChange is the predicate driving the
+// planmodifiers.StringSetUnknownIf modifier registered on scheduled_task_id
+// after UseStateForUnknown (REQ-054). It compares plan against state (not
+// config against state) because enabled defaults to true, so only the plan
+// carries the default-resolved effective value.
+func scheduledTaskIDShouldResetForEnabledChange(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) bool {
+	var planEnabled types.Bool
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root(attrEnabled), &planEnabled)...)
+	if resp.Diagnostics.HasError() {
+		return false
+	}
+
+	var stateEnabled types.Bool
+	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root(attrEnabled), &stateEnabled)...)
+	if resp.Diagnostics.HasError() {
+		return false
+	}
+
+	return enabledChanged(planEnabled, stateEnabled)
+}
+
+// scheduledTaskIDSetUnknownIfEnabledChanged resets the planned scheduled_task_id
+// to unknown when the rule's effective enabled value changes, because Kibana
+// creates or removes the underlying task on that transition.
+func scheduledTaskIDSetUnknownIfEnabledChanged() planmodifier.String {
+	return planmodifiers.StringSetUnknownIf(
+		"Resets the planned scheduled_task_id to unknown when the rule's effective enabled value changes, "+
+			"because Kibana creates or removes the underlying task on that transition and the value preserved "+
+			"from prior state by UseStateForUnknown would otherwise be stale.",
+		scheduledTaskIDShouldResetForEnabledChange,
+	)
+}

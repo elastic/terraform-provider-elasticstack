@@ -60,6 +60,10 @@ Every factory uses the same deterministic pre-activation pattern, implemented un
 
 The agent then runs against an LLM gateway model with the relevant tools (`elastic-docs` CLI, `github` gh-proxy toolset, sometimes a live Elastic Stack) and emits **bounded safe outputs** — usually at most one PR and one comment per run.
 
+### Human-facing output shape
+
+The `research-factory` comment and the `change-factory` proposal PR body open with a four-line restate (Problem / Belongs in / Change / Proof, 80 words or fewer including the bold labels), defined in [`shared/factory-restate.md`](../../.github/workflows/shared/factory-restate.md). All remaining detail sits inside one collapsed `<details>` element. The restate is a readability aid and never asserts readiness or approval; the quality gate and the labels stay authoritative. No CI check enforces its length.
+
 ## `research-factory` — feature research
 
 Adds a deep-research pass **before** `change-factory`. It compares at least two candidate approaches, surfaces open questions, and grounds decisions in Elastic documentation.

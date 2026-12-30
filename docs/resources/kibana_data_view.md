@@ -133,6 +133,9 @@ resource "elasticstack_kibana_data_view" "custom_fields_data_view" {
         custom_label = "Response Code"
         count        = 0
       }
+      # An empty entry lists a field without managing its label or count,
+      # so Kibana's popularity count for it is ignored.
+      "@timestamp" = {}
     }
   }
 }
@@ -166,7 +169,7 @@ Required:
 Optional:
 
 - `allow_no_index` (Boolean) Allows the Data view saved object to exist before the data is available.
-- `field_attrs` (Attributes Map) Map of field attributes by field name. (see [below for nested schema](#nestedatt--data_view--field_attrs))
+- `field_attrs` (Attributes Map) Map of field attributes by field name. Popularity counts Kibana records for fields not listed here are ignored, but a custom label on an unlisted field is removed on apply. (see [below for nested schema](#nestedatt--data_view--field_attrs))
 - `field_formats` (Attributes Map) Map of field formats by field name. (see [below for nested schema](#nestedatt--data_view--field_formats))
 - `id` (String) Saved object ID.
 - `name` (String) The Data view name.
@@ -260,6 +263,7 @@ Optional:
 - `bearer_token` (String, Sensitive) Bearer Token to use for authentication to Kibana
 - `ca_certs` (List of String) A list of paths to CA certificates to validate the certificate presented by the Kibana server.
 - `endpoints` (List of String, Sensitive) A comma-separated list of endpoints where the terraform provider will point to, this must include the http(s) schema and port number.
+- `headers` (Map of String, Sensitive) A map of headers to be sent with each request to Kibana. Custom header values may appear in provider debug logs: Authorization is masked, but arbitrary custom proxy-token headers are not generally redacted.
 - `insecure` (Boolean) Disable TLS certificate validation
 - `password` (String, Sensitive) Password to use for API authentication to Kibana.
 - `username` (String) Username to use for API authentication to Kibana.

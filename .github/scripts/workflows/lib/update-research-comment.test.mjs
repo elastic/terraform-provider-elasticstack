@@ -377,3 +377,39 @@ test('gate-shaped JSON in a plain fence without the metadata envelope gets needs
   assert.deepEqual(env.calls[1][1].labels, [HUMAN]);
   assert.match(env.calls[0][1].body, /overridden by the gate rule/);
 });
+
+// ---------------------------------------------------------------------------
+// Restate plus outer <details> wrapper (ci-factory-human-facing-restate)
+// ---------------------------------------------------------------------------
+
+const RESTATE = [
+  '**Problem:** The widget resource drops `foo` on update.',
+  '**Belongs in:** provider',
+  '**Change:** Send `foo` on update; the schema stays the same.',
+  '**Proof:** An acceptance test fails now and passes after.',
+].join('\n');
+
+const wrappedBody = (meta) => `${RESTATE}\n\n<details>\n<summary>Research detail</summary>\n\n${body(meta)}\n</details>\n`;
+
+test('a restate with an outer details wrapper keeps the marker first and posts the ready label', async () => {
+  const env = setup({ rawBody: wrappedBody(readyMetadata()) });
+  await updateResearchComment(env);
+
+  const posted = env.calls[0][1].body;
+  assert.ok(posted.startsWith(`${MARKER}\n${RESTATE}`));
+  assert.deepEqual(env.calls[1][1].labels, [READY]);
+  assert.equal(env.core.failures.length, 0);
+});
+
+test('an overridden wrapped comment is corrected inside the wrapper and the restate is untouched', async () => {
+  const meta = readyMetadata();
+  meta.gate.checklist.versioned = false;
+  const env = setup({ rawBody: wrappedBody(meta) });
+  await updateResearchComment(env);
+
+  const posted = env.calls[0][1].body;
+  assert.ok(posted.startsWith(`${MARKER}\n${RESTATE}`));
+  assert.match(posted, /\*\*Outcome:\*\* `research-needs-human`/);
+  assert.match(posted, /overridden by the gate rule/);
+  assert.deepEqual(env.calls[1][1].labels, [HUMAN]);
+});

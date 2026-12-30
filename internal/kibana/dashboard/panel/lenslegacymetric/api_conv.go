@@ -86,7 +86,7 @@ func legacyMetricConfigToAPI(m *models.LegacyMetricConfigModel) (lenscommon.VisB
 	switch datasetType {
 	case datasetTypeDataViewReference, datasetTypeDataViewSpec:
 		api := kbapi.KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanel{
-			Type: kbapi.LegacyMetric,
+			Type: kbapi.KibanaHTTPAPIsVisLegacyMetricNoESQLByValuePanelTypeLegacyMetric,
 		}
 
 		api.Title, api.Description, api.IgnoreGlobalFilters, api.Sampling = lenscommon.LensChartBaseFieldsForAPI(m.LensChartBaseTFModel)
