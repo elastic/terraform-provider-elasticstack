@@ -11,6 +11,9 @@ description: >-
 on:
   pull_request_target:
     types: [labeled]
+    # Allow maintainer-labeled fork PRs: pre_activation enforces check_membership, head code is
+    # never checked out, and PR context is fetched by API as untrusted data.
+    forks: "*"
   permissions:
     issues: write
     pull-requests: write
@@ -38,6 +41,9 @@ on:
         script: |
           const fn = require('${{ github.workspace }}/.github/scripts/workflows/adversarial-review/remove-trigger-label.js');
           await fn({ github, context, core });
+features:
+  # Required by gh-aw strict mode to opt into on.pull_request_target.forks: "*".
+  dangerously-allow-pull-request-target-forks-all: true
 if: needs.pre_activation.outputs.label_verified == 'true'
 # The label name is in the group so an unrelated label cannot cancel a running review (or take
 # its place and be rejected by the label check), and nothing is cancelled: a second review label

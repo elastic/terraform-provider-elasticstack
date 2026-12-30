@@ -43,12 +43,20 @@ function allowedTools(text) {
 
 // REQ-002
 
-test("adversarial-review triggers only on pull_request_target labeled", () => {
+test("adversarial-review triggers only on pull_request_target labeled and allows fork PRs", () => {
 	assert.match(source, /pull_request_target:\n {4}types: \[labeled\]/);
+	assert.match(frontmatter, /forks: "\*"/);
+	assert.match(frontmatter, /dangerously-allow-pull-request-target-forks-all: true/);
 	assert.doesNotMatch(frontmatter, /^ {2}pull_request:/m);
 	assert.doesNotMatch(frontmatter, /(opened|synchronize|label_command|schedule|workflow_dispatch)/);
 	assert.doesNotMatch(lock, /^ {2}pull_request:/m);
 	assert.doesNotMatch(lock, /synchronize/);
+	const activation = jobBlock(lock, "activation");
+	assert.doesNotMatch(
+		activation,
+		/head\.repo\.id == github\.repository_id/,
+		"activation must not reject fork PRs",
+	);
 });
 
 test("adversarial-review verifies the label and removes it with the adversarial-review scripts", () => {
@@ -129,7 +137,10 @@ test("adversarial-review tools are read-only and the network allowlist is defaul
 	for (const banned of ["Bash", "Write", "Edit", "MultiEdit", "NotebookEdit"]) {
 		assert.ok(!tools.includes(banned), `bare ${banned} must not be allowed`);
 	}
-	assert.ok(tools.includes("Edit(//tmp/**)") || !tools.some((t) => t.startsWith("Edit")));
+	// EMIT.md relies on Edit(//tmp/**) to create /tmp/gh-aw/agent/comment.md (Write and bash
+	// redirection are disallowed), and no other Edit entry may be present.
+	assert.ok(tools.includes("Edit(//tmp/**)"), "expected Edit(//tmp/**) for EMIT.md comment.md recipe");
+	assert.deepEqual(tools.filter((t) => t.startsWith("Edit")), ["Edit(//tmp/**)"]);
 	const bash = tools.filter((t) => t.startsWith("Bash(")).sort();
 	assert.deepEqual(
 		bash,
