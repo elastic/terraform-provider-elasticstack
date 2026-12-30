@@ -1,0 +1,4 @@
+github.com/golangci/plugin-module-register v0.1.2 h1:e5WM6PO6NIAEcij3B053CohVp3HIYbzSuP53UAYgOpg=
+github.com/golangci/plugin-module-register v0.1.2/go.mod h1:1+QGTsKBvAIvPvoY/os+G5eoqxWn70HYDm2uvUyGuVw=
+golang.org/x/tools v0.54.0 h1:tT+OZzQ57B3lzu8qJEP7Wuw9EENlPGHJp/r5wQk2JYY=
+golang.org/x/tools v0.54.0/go.mod h1:yM00D0osYal/XCryfZXls84vNTsvWhi1iUF433evBo8=

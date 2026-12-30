@@ -40,6 +40,7 @@ import (
 	sdkacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
 var minSelfManagedVersionForSpaceSolution = version.Must(version.NewVersion("8.18.0"))
@@ -383,6 +384,40 @@ func TestAccResourceSpace_ClearEmptyFields(t *testing.T) {
 				),
 			},
 		},
+	})
+}
+
+// TestAccResourceSpace_DescriptionLifecycle walks the Optional-only description
+// attribute through unset -> empty -> set -> removed and asserts the state value
+// and an empty plan at every step (the #2759 class of bug).
+//
+// KNOWN BUG, pinned on purpose: the fourth step (removed: set -> unset) fails
+// with "Provider produced inconsistent result after apply: .description: was
+// null, but now ...". update.go sends a nil description and the Kibana PUT keeps
+// the stored value instead of dropping it (TestAccResourceSpace_ClearEmptyFields,
+// #1881, documents the same behavior). This test expects that error; when the
+// provider is fixed, remove the ExpectError below so the step asserts null.
+func TestAccResourceSpace_DescriptionLifecycle(t *testing.T) {
+	spaceID := sdkacctest.RandStringFromCharSet(22, sdkacctest.CharSetAlphaNum)
+
+	steps := acctest.AttributeLifecycleSteps(acctest.AttributeLifecycle{
+		ResourceAddress:          "elasticstack_kibana_space.test_space",
+		AttributePath:            tfjsonpath.New("description"),
+		SetValue:                 "lifecycle description",
+		Unset:                    acctest.NamedTestCaseDirectory("unset"),
+		Empty:                    acctest.NamedTestCaseDirectory("empty"),
+		Set:                      acctest.NamedTestCaseDirectory("set"),
+		Removed:                  acctest.NamedTestCaseDirectory("removed"),
+		ConfigVariables:          config.Variables{"space_id": config.StringVariable(spaceID)},
+		ProtoV6ProviderFactories: acctest.Providers,
+	})
+	// KNOWN BUG: flip (delete this line) when the description-removal bug is fixed.
+	steps[3].ExpectError = regexp.MustCompile("inconsistent result after apply")
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: checkResourceSpaceDestroy,
+		Steps:        steps,
 	})
 }
 

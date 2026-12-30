@@ -31,8 +31,8 @@ change: `lint-perf` is specific to `acctestconfigdirlint` and is left alone. The
 
 For each `&<expr>.JSON200.<Field>` the analyzer considers only the innermost enclosing `*ast.FuncLit`.
 The site is allowed when an earlier statement in a block enclosing the dereference, inside that same
-function literal, is `if <expr>.JSON200 == nil { ... }` (same `<expr>` source text) and the `if` body
-exits: its last statement is `return`, a `panic(...)` call, `os.Exit` or `log.Fatal*`, or
+function literal, is `if <expr>.JSON200 == nil { ... }` (same `<expr>` source text and the same variable bindings, so a shadowing loop variable is not covered by an outer guard) and the `if` body
+exits: its last statement is `return`, a `panic(...)` call, `os.Exit` or `log.Fatal*` (callees resolved through type information, so a local look-alike is not terminating), or
 `continue`/`break` when the guard sits inside a loop in that function literal. `goto` is not accepted
 (it can jump past the exit into the dereference); only statements that cannot fall through count. A body that only
 logs and falls through is flagged. Nested closures are common: the `ConflictRetry` wrappers in
@@ -56,7 +56,12 @@ are checked, so non-address dereferences such as `resp.JSON200.Items` or `*resp.
 flagged; other typed bodies (`JSON201`, `JSON404`, ...) are not checked; and a dereference inside the body of
 `if <expr>.JSON200 != nil { ... }` is not flagged. The analyzer special-cases this: a site lexically
 inside the then-body of such an `if` (a plain `!= nil` condition, same `<expr>` text, no `||`) is
-treated as guarded. `nolintlint` is enabled in `.golangci.yaml`, so each
+treated as guarded. Further limits found in review: deeper addresses such as
+`&resp.JSON200.Item.Sub.X` and `&resp.JSON200.Items[0]` are not flagged (only
+`&<expr>.JSON200.<Field>` is matched); `if resp.JSON200 != nil && cond { return &resp.JSON200.Item }`
+IS flagged, a false positive on a common safe form (use the early-return form, or
+`//nolint:jsonresponseclosurelint` with a reason); and reassigning the response variable after the
+guard is not detected. `nolintlint` is enabled in `.golangci.yaml`, so each
 `//nolint:jsonresponseclosurelint` must carry a reason and name an active linter; the fixture-level
 check below exercises this.
 
@@ -111,6 +116,6 @@ Upgraders found non-conforming and not trivially fixable go on an issue-scoped a
 requires an issue number; the test fails once the upgrader conforms, forcing removal). Per-upgrader JSON field lists are explicit test data (resource, version, field names), not inferred from
 `types.String`, because correct upgraders keep ordinary empty strings. The harness runs each upgrader
 through its real contract: raw-state upgraders get `RawState` JSON, schema-aware ones get a typed
-`req.State` built from the prior schema; output is read from whichever of `resp.State` or
+`req.State` decoded from the same case input into the prior schema (a prior schema that models a legacy JSON field as a plain string therefore carries the `""`; the output path is checked against the current schema and an unknown output is not accepted as null); output is read from whichever of `resp.State` or
 `resp.DynamicValue` the upgrader set. An upgrader that is missing from the explicit list fails the test
 so new upgraders force an author decision.

@@ -80,6 +80,12 @@ source .env  # worktree only
 TF_ACC=1 go test ./internal/acctest -run '^TestAccExamples_planOnly$' -count=1
 ```
 
+### Attribute lifecycle coverage
+
+For an Optional attribute that must survive being unset, emptied, set and removed, use `acctest.AttributeLifecycleSteps` (`internal/acctest/attribute_lifecycle.go`). The calling test supplies four `ConfigDirectory` configs (`testdata/<TestName>/{unset,empty,set,removed}/`, via `acctest.NamedTestCaseDirectory`); the helper adds per-step state assertions (null, `""`, the set value, null) whose failures name the step, plus an empty plan after apply and refresh. See `TestAccResourceSpace_DescriptionLifecycle` in `internal/kibana/spaces/acc_test.go`.
+
+Scope: the `empty` and `removed` steps are only for Optional-only attributes that accept `""`. An Optional+Computed attribute (for example `s3.base_path` on snapshot repositories) legitimately takes a server value when unset or removed, so for those use only the `unset` and `set` steps and assert the expected unset value yourself; do not treat `removed` as evidence of correctness.
+
 ### Acceptance test coverage expectations
 
 See "Testing" in [`coding-standards.md`](./coding-standards.md).

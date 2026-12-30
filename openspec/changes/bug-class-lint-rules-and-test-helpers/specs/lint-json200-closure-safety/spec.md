@@ -18,9 +18,16 @@ A custom linter `jsonresponseclosurelint` SHALL flag an unguarded `&<expr>.JSON2
 
 ### Requirement: A dominating exiting guard makes a site allowed
 
-The linter SHALL treat a site as guarded only when an earlier `if <expr>.JSON200 == nil` with the same `<expr>` text dominates it within the innermost function literal and its body exits.
+The linter SHALL treat a site as guarded only when an earlier `if <expr>.JSON200 == nil` with the same `<expr>` (same text and variables) dominates it within the innermost function literal and its body exits.
 
-An exit is `return`, `panic(...)`, `os.Exit`, `log.Fatal*`, or loop `continue`/`break`. `goto` SHALL NOT count. A guard dominates only as an earlier statement of a block enclosing the dereference; a guard in an unrelated `if cond { ... }` branch SHALL NOT count.
+An exit is a `return`, a loop `continue`/`break`, or a call to a terminating function resolved by callee identity, never by spelling. `goto` SHALL NOT count. A guard dominates only as an earlier statement of a block enclosing the dereference; a guard in an unrelated `if cond { ... }` branch SHALL NOT count.
+
+#### Scenario: Terminating calls count as exits
+
+- **GIVEN** a nil branch that ends in `panic(...)`, `os.Exit`, `runtime.Goexit`, `log.Fatal*`, `log.Panic*`, or a `testing` `Fatal*`, `FailNow` or `Skip*` call
+- **WHEN** the linter runs
+- **THEN** it SHALL treat that branch as exiting
+- **AND** a local function or method that merely shares such a name SHALL NOT count
 
 #### Scenario: Guard that exits is accepted
 
