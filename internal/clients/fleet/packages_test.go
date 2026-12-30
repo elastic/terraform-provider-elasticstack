@@ -344,3 +344,56 @@ func TestUninstall_JSON400NotInstalledIsIgnored(t *testing.T) {
 	diags := Uninstall(t.Context(), newTestPackagesClient(t, srv), "system", "1.0.0", "", false)
 	require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
 }
+
+func TestUninstall_JSON400OtherMessageReturnsDiagnostic(t *testing.T) {
+	t.Parallel()
+
+	const body = `{"statusCode":400,"error":"Bad Request","message":"something else went wrong"}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, body)
+	}))
+	defer srv.Close()
+
+	diags := Uninstall(t.Context(), newTestPackagesClient(t, srv), "system", "1.0.0", "", false)
+	require.True(t, diags.HasError())
+	assert.Contains(t, diags[0].Summary(), "HTTP 400")
+	assert.Contains(t, diags[0].Detail(), body)
+}
+
+func TestUninstall_NonBadRequestStatuses(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		status    int
+		body      string
+		wantError bool
+	}{
+		{name: "404 is ignored", status: http.StatusNotFound, body: `{"message":"not found"}`, wantError: false},
+		{name: "500 returns diagnostic", status: http.StatusInternalServerError, body: `{"message":"boom"}`, wantError: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tt.status)
+				fmt.Fprint(w, tt.body)
+			}))
+			defer srv.Close()
+
+			diags := Uninstall(t.Context(), newTestPackagesClient(t, srv), "system", "1.0.0", "", false)
+			if !tt.wantError {
+				require.False(t, diags.HasError(), "unexpected diagnostics: %v", diags)
+				return
+			}
+			require.True(t, diags.HasError())
+			assert.Contains(t, diags[0].Summary(), fmt.Sprint(tt.status))
+			assert.Contains(t, diags[0].Detail(), tt.body)
+		})
+	}
+}
