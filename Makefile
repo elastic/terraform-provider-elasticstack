@@ -260,7 +260,7 @@ workflow-test: ## Run unit tests for workflow helpers (Go changelog + kibana-api
 	@ go test ./scripts/kibana-api-gaps/... -count=1
 	@ go test ./scripts/changelog/... -count=1
 	@ go test ./scripts/version-matrix/... -count=1
-	@ node --test .github/scripts/workflows/lib/*.test.mjs
+	@ node --test .github/scripts/workflows/lib/*.test.mjs .github/scripts/workflows/adversarial-review/*.test.mjs
 
 .PHONY: gen
 gen: docs-generate ## Generate the code and documentation
