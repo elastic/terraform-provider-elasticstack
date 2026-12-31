@@ -37034,6 +37034,60 @@ func (e GetWorkflowsParamsSortOrder) Valid() bool {
 	}
 }
 
+// Defines values for PostWorkflowsJSONBodyWorkflowsAccessControlAccessMode.
+const (
+	PostWorkflowsJSONBodyWorkflowsAccessControlAccessModePrivate PostWorkflowsJSONBodyWorkflowsAccessControlAccessMode = "private"
+	PostWorkflowsJSONBodyWorkflowsAccessControlAccessModePublic  PostWorkflowsJSONBodyWorkflowsAccessControlAccessMode = "public"
+)
+
+// Valid indicates whether the value is a known member of the PostWorkflowsJSONBodyWorkflowsAccessControlAccessMode enum.
+func (e PostWorkflowsJSONBodyWorkflowsAccessControlAccessMode) Valid() bool {
+	switch e {
+	case PostWorkflowsJSONBodyWorkflowsAccessControlAccessModePrivate:
+		return true
+	case PostWorkflowsJSONBodyWorkflowsAccessControlAccessModePublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRole.
+const (
+	PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRoleEditor   PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRole = "editor"
+	PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRoleExecutor PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRole = "executor"
+	PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRoleViewer   PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRole enum.
+func (e PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRole) Valid() bool {
+	switch e {
+	case PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRoleEditor:
+		return true
+	case PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRoleExecutor:
+		return true
+	case PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostWorkflowsJSONBodyWorkflowsAccessControlEntriesType.
+const (
+	PostWorkflowsJSONBodyWorkflowsAccessControlEntriesTypeUser PostWorkflowsJSONBodyWorkflowsAccessControlEntriesType = "user"
+)
+
+// Valid indicates whether the value is a known member of the PostWorkflowsJSONBodyWorkflowsAccessControlEntriesType enum.
+func (e PostWorkflowsJSONBodyWorkflowsAccessControlEntriesType) Valid() bool {
+	switch e {
+	case PostWorkflowsJSONBodyWorkflowsAccessControlEntriesTypeUser:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for GetWorkflowsAggsParamsManaged.
 const (
 	GetWorkflowsAggsParamsManagedAll       GetWorkflowsAggsParamsManaged = "all"
@@ -37097,6 +37151,60 @@ const (
 func (e GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalParamsApproved2) Valid() bool {
 	switch e {
 	case GetWorkflowsExecutionsExecutionidStepsStepidResumeExternalParamsApproved2False:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostWorkflowsWorkflowJSONBodyAccessControlAccessMode.
+const (
+	PostWorkflowsWorkflowJSONBodyAccessControlAccessModePrivate PostWorkflowsWorkflowJSONBodyAccessControlAccessMode = "private"
+	PostWorkflowsWorkflowJSONBodyAccessControlAccessModePublic  PostWorkflowsWorkflowJSONBodyAccessControlAccessMode = "public"
+)
+
+// Valid indicates whether the value is a known member of the PostWorkflowsWorkflowJSONBodyAccessControlAccessMode enum.
+func (e PostWorkflowsWorkflowJSONBodyAccessControlAccessMode) Valid() bool {
+	switch e {
+	case PostWorkflowsWorkflowJSONBodyAccessControlAccessModePrivate:
+		return true
+	case PostWorkflowsWorkflowJSONBodyAccessControlAccessModePublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostWorkflowsWorkflowJSONBodyAccessControlEntriesRole.
+const (
+	PostWorkflowsWorkflowJSONBodyAccessControlEntriesRoleEditor   PostWorkflowsWorkflowJSONBodyAccessControlEntriesRole = "editor"
+	PostWorkflowsWorkflowJSONBodyAccessControlEntriesRoleExecutor PostWorkflowsWorkflowJSONBodyAccessControlEntriesRole = "executor"
+	PostWorkflowsWorkflowJSONBodyAccessControlEntriesRoleViewer   PostWorkflowsWorkflowJSONBodyAccessControlEntriesRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the PostWorkflowsWorkflowJSONBodyAccessControlEntriesRole enum.
+func (e PostWorkflowsWorkflowJSONBodyAccessControlEntriesRole) Valid() bool {
+	switch e {
+	case PostWorkflowsWorkflowJSONBodyAccessControlEntriesRoleEditor:
+		return true
+	case PostWorkflowsWorkflowJSONBodyAccessControlEntriesRoleExecutor:
+		return true
+	case PostWorkflowsWorkflowJSONBodyAccessControlEntriesRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostWorkflowsWorkflowJSONBodyAccessControlEntriesType.
+const (
+	PostWorkflowsWorkflowJSONBodyAccessControlEntriesTypeUser PostWorkflowsWorkflowJSONBodyAccessControlEntriesType = "user"
+)
+
+// Valid indicates whether the value is a known member of the PostWorkflowsWorkflowJSONBodyAccessControlEntriesType enum.
+func (e PostWorkflowsWorkflowJSONBodyAccessControlEntriesType) Valid() bool {
+	switch e {
+	case PostWorkflowsWorkflowJSONBodyAccessControlEntriesTypeUser:
 		return true
 	default:
 		return false
@@ -37247,6 +37355,60 @@ func (e GetWorkflowsWorkflowExecutionsParamsSortOrder) Valid() bool {
 	case GetWorkflowsWorkflowExecutionsParamsSortOrderAsc:
 		return true
 	case GetWorkflowsWorkflowExecutionsParamsSortOrderDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PutWorkflowsWorkflowIdJSONBodyAccessControlAccessMode.
+const (
+	PutWorkflowsWorkflowIdJSONBodyAccessControlAccessModePrivate PutWorkflowsWorkflowIdJSONBodyAccessControlAccessMode = "private"
+	PutWorkflowsWorkflowIdJSONBodyAccessControlAccessModePublic  PutWorkflowsWorkflowIdJSONBodyAccessControlAccessMode = "public"
+)
+
+// Valid indicates whether the value is a known member of the PutWorkflowsWorkflowIdJSONBodyAccessControlAccessMode enum.
+func (e PutWorkflowsWorkflowIdJSONBodyAccessControlAccessMode) Valid() bool {
+	switch e {
+	case PutWorkflowsWorkflowIdJSONBodyAccessControlAccessModePrivate:
+		return true
+	case PutWorkflowsWorkflowIdJSONBodyAccessControlAccessModePublic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRole.
+const (
+	PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRoleEditor   PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRole = "editor"
+	PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRoleExecutor PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRole = "executor"
+	PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRoleViewer   PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRole = "viewer"
+)
+
+// Valid indicates whether the value is a known member of the PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRole enum.
+func (e PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRole) Valid() bool {
+	switch e {
+	case PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRoleEditor:
+		return true
+	case PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRoleExecutor:
+		return true
+	case PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRoleViewer:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesType.
+const (
+	PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesTypeUser PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesType = "user"
+)
+
+// Valid indicates whether the value is a known member of the PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesType enum.
+func (e PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesType) Valid() bool {
+	switch e {
+	case PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesTypeUser:
 		return true
 	default:
 		return false
@@ -104656,9 +104818,31 @@ type GetWorkflowsParamsSortOrder string
 
 // PostWorkflowsJSONBody defines body for PostWorkflows for application/json ContentType.
 type PostWorkflowsJSONBody struct {
+	// Workflows List of workflows to create in this batch.
 	Workflows []struct {
-		Id   *string `json:"id,omitempty"`
-		Yaml string  `json:"yaml"`
+		// AccessControl Sharing and access control settings for the workflow. When omitted, defaults to `public`.
+		AccessControl *struct {
+			// AccessMode Visibility mode for the workflow. `public` allows any user in the space to access the workflow according to their Workflows privileges. `private` limits access to the workflow owner, the users listed in `entries`, and superusers, who can view the workflow and change its sharing settings.
+			AccessMode PostWorkflowsJSONBodyWorkflowsAccessControlAccessMode `json:"access_mode"`
+
+			// Entries Per-user role grants applied when `access_mode` is `private`. Defaults to an empty array (owner-only). Ignored when `access_mode` is `public`.
+			Entries *[]struct {
+				// Id Kibana user profile UID of the user granted access.
+				Id string `json:"id"`
+
+				// Role Role to grant the user: `viewer` (read), `executor` (read and run), or `editor` (read, run, and edit). The user must already have the matching Workflows privileges in the space.
+				Role PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRole `json:"role"`
+
+				// Type Principal type for the access grant. Only `user` is supported.
+				Type PostWorkflowsJSONBodyWorkflowsAccessControlEntriesType `json:"type"`
+			} `json:"entries,omitempty"`
+		} `json:"access_control,omitempty"`
+
+		// Id Optional custom workflow ID. When omitted, Kibana generates a unique ID.
+		Id *string `json:"id,omitempty"`
+
+		// Yaml Workflow definition in YAML format.
+		Yaml string `json:"yaml"`
 	} `json:"workflows"`
 }
 
@@ -104670,6 +104854,15 @@ type PostWorkflowsParams struct {
 	// DryRun When true, performs a preflight conflict check only. Returns the subset of the supplied workflow IDs that already exist (including soft-deleted tombstones and cross-space documents) without writing anything. The response body is `{ existingIds: string[] }` instead of the normal `{ created, failed }` shape.
 	DryRun *bool `form:"dryRun,omitempty" json:"dryRun,omitempty"`
 }
+
+// PostWorkflowsJSONBodyWorkflowsAccessControlAccessMode defines model for PostWorkflowsJSONBody.Workflows.AccessControl.AccessMode.
+type PostWorkflowsJSONBodyWorkflowsAccessControlAccessMode string
+
+// PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRole defines model for PostWorkflowsJSONBody.Workflows.AccessControl.Entries.Role.
+type PostWorkflowsJSONBodyWorkflowsAccessControlEntriesRole string
+
+// PostWorkflowsJSONBodyWorkflowsAccessControlEntriesType defines model for PostWorkflowsJSONBody.Workflows.AccessControl.Entries.Type.
+type PostWorkflowsJSONBodyWorkflowsAccessControlEntriesType string
 
 // GetWorkflowsAggsParams defines parameters for GetWorkflowsAggs.
 type GetWorkflowsAggsParams struct {
@@ -104780,11 +104973,26 @@ type PostWorkflowsExportJSONBody struct {
 
 // PutWorkflowsManagedWorkflowIdJSONBody defines body for PutWorkflowsManagedWorkflowId for application/json ContentType.
 type PutWorkflowsManagedWorkflowIdJSONBody struct {
-	Description *string   `json:"description,omitempty"`
-	Enabled     *bool     `json:"enabled,omitempty"`
-	Name        *string   `json:"name,omitempty"`
-	Tags        *[]string `json:"tags,omitempty"`
-	Yaml        *string   `json:"yaml,omitempty"`
+	// Description Human-readable description of the workflow. Ignored when `yaml` is also sent.
+	Description *string `json:"description,omitempty"`
+
+	// Enabled Whether the workflow is enabled and eligible to run.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// IfLastUpdatedAt Expected `lastUpdatedAt` ISO-8601 timestamp for optimistic concurrency control. Returns `409 Conflict` if the workflow was modified since this timestamp, including sharing-only (`access_control`) updates that do not increment `version`.
+	IfLastUpdatedAt *string `json:"if_last_updated_at,omitempty"`
+
+	// Name Display name of the workflow. Ignored when `yaml` is also sent.
+	Name *string `json:"name,omitempty"`
+
+	// Tags Tags used to organize and filter the workflow. Ignored when `yaml` is also sent.
+	Tags *[]string `json:"tags,omitempty"`
+
+	// Version Expected workflow definition version for optimistic concurrency control. Returns `409 Conflict` if the stored version differs. Does not advance on sharing-only (`access_control`) updates; use `if_last_updated_at` to detect those.
+	Version *int `json:"version,omitempty"`
+
+	// Yaml Workflow definition in YAML format. It replaces the current definition, so `name`, `description`, and `tags` sent in the same request are ignored.
+	Yaml *string `json:"yaml,omitempty"`
 }
 
 // PostWorkflowsMgetJSONBody defines body for PostWorkflowsMget for application/json ContentType.
@@ -104843,9 +105051,39 @@ type PostWorkflowsTestJSONBody struct {
 
 // PostWorkflowsWorkflowJSONBody defines body for PostWorkflowsWorkflow for application/json ContentType.
 type PostWorkflowsWorkflowJSONBody struct {
-	Id   *string `json:"id,omitempty"`
-	Yaml string  `json:"yaml"`
+	// AccessControl Sharing and access control settings for the workflow. When omitted, defaults to `public`.
+	AccessControl *struct {
+		// AccessMode Visibility mode for the workflow. `public` allows any user in the space to access the workflow according to their Workflows privileges. `private` limits access to the workflow owner, the users listed in `entries`, and superusers, who can view the workflow and change its sharing settings.
+		AccessMode PostWorkflowsWorkflowJSONBodyAccessControlAccessMode `json:"access_mode"`
+
+		// Entries Per-user role grants applied when `access_mode` is `private`. Defaults to an empty array (owner-only). Ignored when `access_mode` is `public`.
+		Entries *[]struct {
+			// Id Kibana user profile UID of the user granted access.
+			Id string `json:"id"`
+
+			// Role Role to grant the user: `viewer` (read), `executor` (read and run), or `editor` (read, run, and edit). The user must already have the matching Workflows privileges in the space.
+			Role PostWorkflowsWorkflowJSONBodyAccessControlEntriesRole `json:"role"`
+
+			// Type Principal type for the access grant. Only `user` is supported.
+			Type PostWorkflowsWorkflowJSONBodyAccessControlEntriesType `json:"type"`
+		} `json:"entries,omitempty"`
+	} `json:"access_control,omitempty"`
+
+	// Id Optional custom workflow ID. When omitted, Kibana generates a unique ID.
+	Id *string `json:"id,omitempty"`
+
+	// Yaml Workflow definition in YAML format.
+	Yaml string `json:"yaml"`
 }
+
+// PostWorkflowsWorkflowJSONBodyAccessControlAccessMode defines model for PostWorkflowsWorkflowJSONBody.AccessControl.AccessMode.
+type PostWorkflowsWorkflowJSONBodyAccessControlAccessMode string
+
+// PostWorkflowsWorkflowJSONBodyAccessControlEntriesRole defines model for PostWorkflowsWorkflowJSONBody.AccessControl.Entries.Role.
+type PostWorkflowsWorkflowJSONBodyAccessControlEntriesRole string
+
+// PostWorkflowsWorkflowJSONBodyAccessControlEntriesType defines model for PostWorkflowsWorkflowJSONBody.AccessControl.Entries.Type.
+type PostWorkflowsWorkflowJSONBodyAccessControlEntriesType string
 
 // GetWorkflowsWorkflowExecutionsParams defines parameters for GetWorkflowsWorkflowExecutions.
 type GetWorkflowsWorkflowExecutionsParams struct {
@@ -104933,12 +105171,54 @@ type DeleteWorkflowsWorkflowIdParams struct {
 
 // PutWorkflowsWorkflowIdJSONBody defines body for PutWorkflowsWorkflowId for application/json ContentType.
 type PutWorkflowsWorkflowIdJSONBody struct {
-	Description *string   `json:"description,omitempty"`
-	Enabled     *bool     `json:"enabled,omitempty"`
-	Name        *string   `json:"name,omitempty"`
-	Tags        *[]string `json:"tags,omitempty"`
-	Yaml        *string   `json:"yaml,omitempty"`
+	// AccessControl Updated sharing and access control settings. When omitted, existing sharing settings are kept.
+	AccessControl *struct {
+		// AccessMode Visibility mode for the workflow. `public` allows any user in the space to access the workflow according to their Workflows privileges. `private` limits access to the workflow owner, the users listed in `entries`, and superusers, who can view the workflow and change its sharing settings.
+		AccessMode PutWorkflowsWorkflowIdJSONBodyAccessControlAccessMode `json:"access_mode"`
+
+		// Entries Per-user role grants applied when `access_mode` is `private`. Defaults to an empty array (owner-only). Ignored when `access_mode` is `public`.
+		Entries *[]struct {
+			// Id Kibana user profile UID of the user granted access.
+			Id string `json:"id"`
+
+			// Role Role to grant the user: `viewer` (read), `executor` (read and run), or `editor` (read, run, and edit). The user must already have the matching Workflows privileges in the space.
+			Role PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRole `json:"role"`
+
+			// Type Principal type for the access grant. Only `user` is supported.
+			Type PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesType `json:"type"`
+		} `json:"entries,omitempty"`
+	} `json:"access_control,omitempty"`
+
+	// Description Human-readable description of the workflow. Ignored when `yaml` is also sent.
+	Description *string `json:"description,omitempty"`
+
+	// Enabled Whether the workflow is enabled and eligible to run.
+	Enabled *bool `json:"enabled,omitempty"`
+
+	// IfLastUpdatedAt Expected `lastUpdatedAt` ISO-8601 timestamp for optimistic concurrency control. Returns `409 Conflict` if the workflow was modified since this timestamp, including sharing-only (`access_control`) updates that do not increment `version`.
+	IfLastUpdatedAt *string `json:"if_last_updated_at,omitempty"`
+
+	// Name Display name of the workflow. Ignored when `yaml` is also sent.
+	Name *string `json:"name,omitempty"`
+
+	// Tags Tags used to organize and filter the workflow. Ignored when `yaml` is also sent.
+	Tags *[]string `json:"tags,omitempty"`
+
+	// Version Expected workflow definition version for optimistic concurrency control. Returns `409 Conflict` if the stored version differs. Does not advance on sharing-only (`access_control`) updates; use `if_last_updated_at` to detect those.
+	Version *int `json:"version,omitempty"`
+
+	// Yaml Workflow definition in YAML format. It replaces the current definition, so `name`, `description`, and `tags` sent in the same request are ignored.
+	Yaml *string `json:"yaml,omitempty"`
 }
+
+// PutWorkflowsWorkflowIdJSONBodyAccessControlAccessMode defines model for PutWorkflowsWorkflowIdJSONBody.AccessControl.AccessMode.
+type PutWorkflowsWorkflowIdJSONBodyAccessControlAccessMode string
+
+// PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRole defines model for PutWorkflowsWorkflowIdJSONBody.AccessControl.Entries.Role.
+type PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesRole string
+
+// PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesType defines model for PutWorkflowsWorkflowIdJSONBody.AccessControl.Entries.Type.
+type PutWorkflowsWorkflowIdJSONBodyAccessControlEntriesType string
 
 // PostWorkflowsWorkflowIdRunJSONBody defines body for PostWorkflowsWorkflowIdRun for application/json ContentType.
 type PostWorkflowsWorkflowIdRunJSONBody struct {
