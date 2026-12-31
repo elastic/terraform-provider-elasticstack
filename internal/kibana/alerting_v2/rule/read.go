@@ -22,6 +22,7 @@ import (
 
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients"
 	"github.com/elastic/terraform-provider-elasticstack/internal/clients/kibanaoapi"
+	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/alerting_v2/utils"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -49,27 +50,7 @@ func readRule(ctx context.Context, client *clients.KibanaScopedClient, resourceI
 	return model, true, diags
 }
 
-// withCompositeID prefixes every error detail with the rule's composite id so
-// that a failed read-after-write still tells the user which id to import: the
-// envelope discards state on that failure, and a generated rule_id would
-// otherwise be lost.
+// withCompositeID prefixes error details with the rule's composite id.
 func withCompositeID(in diag.Diagnostics, spaceID, resourceID string) diag.Diagnostics {
-	importID := clients.CompositeIDValue(spaceID, resourceID).ValueString()
-	out := make(diag.Diagnostics, 0, len(in))
-	for _, d := range in {
-		if d.Severity() != diag.SeverityError {
-			out = append(out, d)
-			continue
-		}
-		detail := "Rule \"" + importID + "\": " + d.Detail()
-		// Preserve the attribute path when the diagnostic carries one (e.g. a
-		// marshal failure on artifacts[i].data), so the user still sees which
-		// attribute is at fault rather than a path-less error.
-		if withPath, ok := d.(diag.DiagnosticWithPath); ok {
-			out = append(out, diag.NewAttributeErrorDiagnostic(withPath.Path(), d.Summary(), detail))
-			continue
-		}
-		out = append(out, diag.NewErrorDiagnostic(d.Summary(), detail))
-	}
-	return out
+	return utils.WithCompositeID(in, ruleNoun, spaceID, resourceID)
 }

@@ -21,8 +21,8 @@ import (
 	"context"
 	"encoding/json"
 	"strconv"
-	"unicode/utf8"
 
+	"github.com/elastic/terraform-provider-elasticstack/internal/kibana/alerting_v2/utils"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
 	"github.com/elastic/terraform-provider-elasticstack/internal/utils/validators"
 	"github.com/hashicorp/terraform-plugin-framework-validators/helpers/validatordiag"
@@ -73,7 +73,7 @@ func (artifactDataJSONObject) ValidateString(ctx context.Context, req validator.
 		return
 	}
 	for key := range object {
-		if length := utf8.RuneCountInString(key); length < 1 || length > maxArtifactDataKeyLength {
+		if length := utils.UTF16Length(key); length < 1 || length > maxArtifactDataKeyLength {
 			resp.Diagnostics.Append(validatordiag.InvalidAttributeValueDiagnostic(req.Path,
 				"must have top-level keys of 1-"+strconv.Itoa(maxArtifactDataKeyLength)+" characters", `key "`+key+`"`))
 			return
@@ -121,31 +121,4 @@ func (artifactIDsUnique) ValidateList(_ context.Context, req validator.ListReque
 		}
 		seen[id.ValueString()] = struct{}{}
 	}
-}
-
-// nonEmptyListValidator rejects a configured empty list. The API rejects
-// empty arrays, so the attribute must be omitted instead.
-func nonEmptyListValidator() validator.List {
-	return nonEmptyList{}
-}
-
-type nonEmptyList struct{}
-
-func (nonEmptyList) Description(_ context.Context) string {
-	return "must contain at least one item; omit the attribute instead of configuring an empty list"
-}
-
-func (v nonEmptyList) MarkdownDescription(ctx context.Context) string {
-	return v.Description(ctx)
-}
-
-func (nonEmptyList) ValidateList(_ context.Context, req validator.ListRequest, resp *validator.ListResponse) {
-	if !typeutils.IsKnown(req.ConfigValue) || len(req.ConfigValue.Elements()) > 0 {
-		return
-	}
-	resp.Diagnostics.AddAttributeError(
-		req.Path,
-		"Empty list not allowed",
-		"The list must contain at least one item. The API rejects empty lists, so omit the attribute instead of setting it to [].",
-	)
 }
