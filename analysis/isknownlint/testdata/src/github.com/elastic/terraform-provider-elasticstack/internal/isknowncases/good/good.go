@@ -43,3 +43,23 @@ func documentedLimits(ok bool, v attr.String) {
 	_ = !v.IsNull() && ok && !v.IsUnknown()
 	_ = !load().IsNull() && !load().IsUnknown()
 }
+
+// Every receive takes another value from the channel.
+func receives(ch chan attr.String) bool {
+	return !(<-ch).IsNull() && !(<-ch).IsUnknown()
+}
+
+// The literals differ, although a shortened form of them looks the same.
+func literals(a, b attr.Value) bool {
+	return ![]attr.Value{a}[0].IsNull() && ![]attr.Value{b}[0].IsUnknown()
+}
+
+func assertedTypes(v any) bool {
+	return !v.(interface {
+		attr.Value
+		A()
+	}).IsNull() && !v.(interface {
+		attr.Value
+		B()
+	}).IsUnknown()
+}

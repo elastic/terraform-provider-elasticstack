@@ -25,7 +25,8 @@
 //
 // Known limits, deliberately not detected: the negated form
 // !(x.IsNull() || x.IsUnknown()), a pair with another operand in between, and
-// an x that contains a call, because the two calls may return different values.
+// an x that is more than a plain read of variables, fields and elements: two
+// calls or two channel receives may give different values.
 package isknownlint
 
 import (
@@ -80,7 +81,7 @@ func checkChain(pass *analysis.Pass, chain []ast.Expr) {
 			continue
 		}
 		x := types.ExprString(first)
-		if x != types.ExprString(second) || containsCall(first) || !isFrameworkValue(pass, first) {
+		if x != types.ExprString(second) || !isPlainRead(first) || !isFrameworkValue(pass, first) {
 			continue
 		}
 		pass.Reportf(chain[i].Pos(), "use typeutils.IsKnown(%s) instead of !%s.%s() && !%s.%s()", x, x, firstMethod, x, secondMethod)
@@ -105,15 +106,24 @@ func negatedCheck(expr ast.Expr) (ast.Expr, string) {
 	return ast.Unparen(sel.X), sel.Sel.Name
 }
 
-func containsCall(expr ast.Expr) bool {
-	found := false
-	ast.Inspect(expr, func(n ast.Node) bool {
-		if _, ok := n.(*ast.CallExpr); ok {
-			found = true
+// isPlainRead reports whether x only reads variables, fields and elements, so
+// that evaluating it once or twice gives the same value. It also leaves out
+// composite and type literals, which types.ExprString shortens: two different
+// ones can have the same text.
+func isPlainRead(x ast.Expr) bool {
+	plain := true
+	ast.Inspect(x, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case nil, *ast.Ident, *ast.BasicLit, *ast.SelectorExpr, *ast.IndexExpr, *ast.ParenExpr,
+			*ast.StarExpr, *ast.BinaryExpr, *ast.TypeAssertExpr:
+		case *ast.UnaryExpr:
+			plain = plain && n.Op != token.ARROW
+		default:
+			plain = false
 		}
-		return !found
+		return plain
 	})
-	return found
+	return plain
 }
 
 // isFrameworkValue reports whether x implements attr.Value. The interface is

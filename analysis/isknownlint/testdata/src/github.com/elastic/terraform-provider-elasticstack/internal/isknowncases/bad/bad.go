@@ -36,3 +36,9 @@ func chains(ok bool, a, b attr.String) {
 	_ = ok && func() bool { return !a.IsNull() && !a.IsUnknown() }()   // want `typeutils.IsKnown\(a\)`
 	_ = !a.IsNull() && !a.IsUnknown() && !a.IsNull()                   // want `typeutils.IsKnown\(a\)`
 }
+
+func otherReceivers(values []attr.Value, i int, p *attr.String, v any) {
+	_ = !values[i+1].IsNull() && !values[i+1].IsUnknown()         // want `typeutils.IsKnown\(values\[i \+ 1\]\)`
+	_ = !(*p).IsNull() && !(*p).IsUnknown()                       // want `typeutils.IsKnown\(\*p\)`
+	_ = !v.(attr.String).IsNull() && !v.(attr.String).IsUnknown() // want `typeutils.IsKnown\(v.\(attr.String\)\)`
+}
