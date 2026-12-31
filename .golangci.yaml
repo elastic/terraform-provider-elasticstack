@@ -22,6 +22,7 @@ linters:
     - usetesting
     - revive
     - acctestconfigdirlint
+    - isknownlint
     - jsonresponseclosurelint
   exclusions:
     generated: lax
@@ -40,6 +41,9 @@ linters:
       - linters:
           - goconst
         path: _test\.go$
+      - linters:
+          - isknownlint
+        path: _test\.go$
       # jsonresponseclosurelint is scoped to non-generated code under internal/.
       - linters:
           - jsonresponseclosurelint
@@ -53,6 +57,9 @@ linters:
       acctestconfigdirlint:
         type: module
         description: Enforce directory-backed fixture usage in acceptance test steps.
+      isknownlint:
+        type: module
+        description: Flag !x.IsNull() && !x.IsUnknown() in place of typeutils.IsKnown(x).
       jsonresponseclosurelint:
         type: module
         description: Flag an unguarded &resp.JSON200.<Field> inside a function literal.

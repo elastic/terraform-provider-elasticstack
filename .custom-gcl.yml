@@ -5,6 +5,9 @@ plugins:
   - module: github.com/elastic/terraform-provider-elasticstack/analysis/acctestconfigdirlintplugin
     import: github.com/elastic/terraform-provider-elasticstack/analysis/acctestconfigdirlintplugin/plugin
     path: ./analysis/acctestconfigdirlintplugin
+  - module: github.com/elastic/terraform-provider-elasticstack/analysis/isknownlintplugin
+    import: github.com/elastic/terraform-provider-elasticstack/analysis/isknownlintplugin/plugin
+    path: ./analysis/isknownlintplugin
   - module: github.com/elastic/terraform-provider-elasticstack/analysis/jsonresponseclosurelintplugin
     import: github.com/elastic/terraform-provider-elasticstack/analysis/jsonresponseclosurelintplugin/plugin
     path: ./analysis/jsonresponseclosurelintplugin

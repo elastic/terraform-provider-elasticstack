@@ -21,6 +21,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
@@ -54,7 +55,7 @@ func (authCredentialsValidator) ValidateObject(_ context.Context, req validator.
 	attrs := req.ConfigValue.Attributes()
 	isSet := func(name string) bool {
 		v, ok := attrs[name]
-		return ok && !v.IsNull() && !v.IsUnknown()
+		return ok && typeutils.IsKnown(v)
 	}
 	isUnknown := func(name string) bool {
 		v, ok := attrs[name]

@@ -1003,7 +1003,7 @@ func toSSLConfig(ctx context.Context, dg diag.Diagnostics, v tfSSLConfig, p stri
 		ssl.CertificateAuthorities = typeutils.SliceNilIfEmpty(certAuths)
 	}
 
-	if !v.SslCertificate.IsUnknown() && !v.SslCertificate.IsNull() {
+	if typeutils.IsKnown(v.SslCertificate) {
 		if ssl == nil {
 			ssl = &kbapi.SyntheticsSslConfig{}
 		}
@@ -1011,7 +1011,7 @@ func toSSLConfig(ctx context.Context, dg diag.Diagnostics, v tfSSLConfig, p stri
 		ssl.Certificate = &value
 	}
 
-	if !v.SslKey.IsUnknown() && !v.SslKey.IsNull() {
+	if typeutils.IsKnown(v.SslKey) {
 		if ssl == nil {
 			ssl = &kbapi.SyntheticsSslConfig{}
 		}
@@ -1019,7 +1019,7 @@ func toSSLConfig(ctx context.Context, dg diag.Diagnostics, v tfSSLConfig, p stri
 		ssl.Key = &value
 	}
 
-	if !v.SslKeyPassphrase.IsUnknown() && !v.SslKeyPassphrase.IsNull() {
+	if typeutils.IsKnown(v.SslKeyPassphrase) {
 		if ssl == nil {
 			ssl = &kbapi.SyntheticsSslConfig{}
 		}

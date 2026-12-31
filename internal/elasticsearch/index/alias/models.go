@@ -248,7 +248,7 @@ func (model *tfModel) populateReadState(
 	}
 
 	var priorReadIndices []readIndexModel
-	if !model.ReadIndices.IsNull() && !model.ReadIndices.IsUnknown() {
+	if typeutils.IsKnown(model.ReadIndices) {
 		diags := model.ReadIndices.ElementsAs(ctx, &priorReadIndices, false)
 		if diags.HasError() {
 			return diags
