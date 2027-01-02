@@ -1,3 +1,22 @@
+## [Unreleased]
+
+### Breaking changes
+
+`elasticstack_elasticsearch_security_user`, `elasticstack_elasticsearch_security_role` and `elasticstack_elasticsearch_index_template` no longer take over an existing object of the same name on create. A configuration that relied on this now fails on apply: import the existing object first, with the `<cluster_uuid>/<name>` ID shown in the error (`terraform import` or an `import` block), then apply. Resources already in the state are not affected.
+
+### Changes
+
+- Fixed a provider crash when Kibana returned a non-JSON HTTP 400 while uninstalling a Fleet package; it now returns an error diagnostic. ([#5664](https://github.com/elastic/terraform-provider-elasticstack/pull/5664))
+- Add `acknowledge_breaking_changes` to `elasticstack_fleet_integration` (requires Kibana 9.5.7+). ([#5658](https://github.com/elastic/terraform-provider-elasticstack/pull/5658))
+- Return an error diagnostic instead of panicking when Kibana or Fleet answers 200 with a non-JSON body. ([#5653](https://github.com/elastic/terraform-provider-elasticstack/pull/5653))
+- Explain in the error that the Elasticsearch `monitor` cluster privilege is required when Kibana 9.5+ omits its version from the status response. ([#5657](https://github.com/elastic/terraform-provider-elasticstack/pull/5657))
+- Creating a security user, security role or index template that already exists on the cluster but not in the Terraform state now fails with an "already exists, import it" error instead of silently overwriting it. ([#5600](https://github.com/elastic/terraform-provider-elasticstack/pull/5600))
+- Add support for assigning maintenance windows to Kibana Synthetics monitors. ([#5622](https://github.com/elastic/terraform-provider-elasticstack/pull/5622))
+- Fix "Provider produced inconsistent result after apply" on `elasticstack_elasticsearch_watch` when `trigger` uses the schedule shorthand, such as a single `daily.at` time or a single `weekly` object. ([#5563](https://github.com/elastic/terraform-provider-elasticstack/pull/5563))
+- Fix `elasticstack_kibana_data_view` plan drift and "inconsistent result after apply" errors caused by Kibana popularity counts on unmanaged fields, and keep runtime field labels across updates. ([#5611](https://github.com/elastic/terraform-provider-elasticstack/pull/5611))
+- Fix `elasticstack_fleet_elastic_defend_integration_policy` failing on Kibana 9.6.0 when a `policy.windows`, `policy.mac` or `policy.linux` block is not configured; removing `advanced_settings` from configuration no longer clears advanced settings stored on the server (set `advanced_settings = {}` to clear them). ([#5603](https://github.com/elastic/terraform-provider-elasticstack/pull/5603))
+- Fix in-place updates of `elasticstack_elasticsearch_inference_endpoint` on Elasticsearch 9.5.0 and later by sending only the changed service settings, and plan a replacement for the changes the Inference Update API cannot apply. ([#5547](https://github.com/elastic/terraform-provider-elasticstack/pull/5547))
+
 ## [0.18.1] - 2026-12-17
 
 ### Changes
