@@ -53,7 +53,7 @@ func priorHasEmptyAllocateFilter(prior types.Object, filter string) bool {
 		return false
 	}
 	value, ok := allocate.Attributes()[filter].(jsontypes.Normalized)
-	return ok && !value.IsNull() && !value.IsUnknown() && value.ValueString() == "{}"
+	return ok && typeutils.IsKnown(value) && value.ValueString() == "{}"
 }
 
 func flattenPhase(ctx context.Context, phaseName string, minAge string, actions map[string]map[string]any, prior types.Object) (types.Object, diag.Diagnostics) {

@@ -6,6 +6,7 @@ require (
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/elastic/go-elasticsearch/v8 v8.19.7
 	github.com/elastic/terraform-provider-elasticstack/analysis/acctestconfigdirlintplugin v0.17.0
+	github.com/elastic/terraform-provider-elasticstack/analysis/isknownlintplugin v0.17.0
 	github.com/elastic/terraform-provider-elasticstack/analysis/jsonresponseclosurelintplugin v0.17.0
 	github.com/google/go-cmp v0.7.0
 	github.com/google/go-github/v93 v93.0.0
@@ -141,5 +142,7 @@ tool (
 )
 
 replace github.com/elastic/terraform-provider-elasticstack/analysis/acctestconfigdirlintplugin => ./analysis/acctestconfigdirlintplugin
+
+replace github.com/elastic/terraform-provider-elasticstack/analysis/isknownlintplugin => ./analysis/isknownlintplugin
 
 replace github.com/elastic/terraform-provider-elasticstack/analysis/jsonresponseclosurelintplugin => ./analysis/jsonresponseclosurelintplugin

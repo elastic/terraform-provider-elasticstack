@@ -52,16 +52,16 @@ func createTrainedModelDeployment(
 		AdaptiveAllocations: toAdaptiveAllocationsSettings(plan.AdaptiveAllocations),
 	}
 
-	if !plan.NumberOfAllocations.IsUnknown() && !plan.NumberOfAllocations.IsNull() {
+	if typeutils.IsKnown(plan.NumberOfAllocations) {
 		opts.NumberOfAllocations = typeutils.OptionalInt(plan.NumberOfAllocations)
 	}
-	if !plan.ThreadsPerAllocation.IsUnknown() && !plan.ThreadsPerAllocation.IsNull() {
+	if typeutils.IsKnown(plan.ThreadsPerAllocation) {
 		opts.ThreadsPerAllocation = typeutils.OptionalInt(plan.ThreadsPerAllocation)
 	}
-	if !plan.QueueCapacity.IsUnknown() && !plan.QueueCapacity.IsNull() {
+	if typeutils.IsKnown(plan.QueueCapacity) {
 		opts.QueueCapacity = typeutils.OptionalInt(plan.QueueCapacity)
 	}
-	if !plan.APITimeout.IsUnknown() && !plan.APITimeout.IsNull() {
+	if typeutils.IsKnown(plan.APITimeout) {
 		v := plan.APITimeout.ValueString()
 		opts.Timeout = &v
 	}

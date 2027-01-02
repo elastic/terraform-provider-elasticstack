@@ -21,6 +21,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/elastic/terraform-provider-elasticstack/internal/utils/typeutils"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
@@ -73,7 +74,7 @@ func kafkaCompressionFromPlanOrConfig(
 		return types.StringUnknown()
 	}
 
-	if !compression.IsUnknown() && !compression.IsNull() {
+	if typeutils.IsKnown(compression) {
 		return compression
 	}
 
